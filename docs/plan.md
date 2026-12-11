@@ -1,62 +1,153 @@
 # Plan
 
-Written 2026-12-11. Nothing is built yet.
+A short summary of `docs/plan.html`, the full plan with diagrams, published at
+https://claude.ai/artifact/2qAjNDySQgDmi69Tot7nzr. If the two differ,
+`plan.html` wins.
 
-The full plan with diagrams is `docs/plan.html`, published at
-https://claude.ai/artifact/2qAjNDySQgDmi69Tot7nzr. It has 6 phases, starts from the
-need-to-build trace, and is the current version. This file is the short early summary.
+## Status
+
+Updated 2026-12-12.
+
+- Phase 1, kit side: done. Plugin skeleton, the three project templates and
+  the gate contract ([gate-contract.md](gate-contract.md)).
+- Phase 1, Omiryn side: not started. Omiryn still needs its own three files.
+- Phases 2 to 6: not started.
 
 ## Goal
 
-Better code, shipped faster, with production releases that are safe.
-Everyone has AI. The edge is the setup around it: written rules, a gate nobody
-can skip, an independent reviewer, and a loop that turns mistakes into rules.
+Better code, shipped faster, with safe production releases. Everyone has the
+same models. The edge is the setup around them: every feature tied to a real
+need and a number, clear rules, a gate nobody can skip, a reviewer that did not
+write the code, and a habit of turning each mistake into a rule.
 
-## Where the idea comes from
+## The trace
 
-Partly from ECC (https://github.com/affaan-m/ECC), a large kit for Claude Code
-with 72 agents and 328 skills.
+Each feature can be followed from the person it is for to the result after release:
 
-Taken from ECC:
+need, target number, bet, roadmap item, build, release, reading
 
-- The loop: plan, tests first, build, review, verify, learn
-- A read-only planner and a reviewer with fresh context
-- Hooks that guard actions and run checks by themselves
-- Rules kept in files that every session loads
+- Need: who, and what pain. Written in `docs/needs.md`.
+- Target number: now and goal.
+- Bet and roadmap item: what we build, in `docs/roadmap.md`.
+- Build and release: the feature flow below, ending in a version tag.
+- Reading: 7 days after release, did the number move? Keep, change or remove,
+  written next to the need. With few users, watch 5 people try it instead.
 
-Ours, not from ECC:
+Rule: no trace, no build. A normal or risky feature names its need and target
+number. Pure tech work names the guardrail it protects. Tiny changes are exempt.
+A feature with no way to measure it is a review blocker.
 
-- One `check.sh` gate used the same way locally, in hooks and in CI
-- A one-command release with version tags and a changelog
-- A plain `docs/lessons.md` in place of ECC's automatic "instinct" system
-- Size: 3 agents and 2 commands
+## The shape
 
-Skipped from ECC: the hundreds of skills, the instinct system, agent teams
-with many writers, adapters for other tools.
+Shared, in devkit (a Claude Code plugin, with its own version tags):
 
-## Steps
+- 4 agents: architect, planner, reviewer, security
+- 4 commands: `/roadmap`, `/feature`, `/release`, `/reading`
+- 2 hooks: block edits to protected files, fast check on stop
+- Templates for the project files
 
-| Step | What gets built | Done when |
+Owned by each project:
+
+- `CLAUDE.md`: rules, under 100 lines
+- `scripts/check.sh`: the one gate, pass or fail
+- `docs/lessons.md`: past mistakes
+- `docs/vision.md`, `docs/needs.md`, `docs/architecture.md`, `docs/roadmap.md`
+  (from phase 3)
+- Optional: `scripts/deploy.sh` and `scripts/smoke.sh`, used by `/release`
+
+The kit knows nothing about a project's language. It only assumes
+`scripts/check.sh` exists and answers pass or fail.
+
+## The gate
+
+| Mode | Runs | Time target | Called by |
+|---|---|---|---|
+| `check.sh --fast` | lint, types, tests for the changed areas | under 1 minute | stop hook, you while working |
+| `check.sh` | lint, types, all tests, all builds | under 10 minutes | `/feature`, `/release`, CI |
+
+Exit 0 is pass. The last lines show one row per stage. Full rules:
+[gate-contract.md](gate-contract.md).
+
+## The feature flow
+
+Ask, planner writes the spec, you approve it, build (tests first), full check,
+review by 2 fresh agents (reviewer and security), you accept. You decide twice:
+what gets built and whether it is good enough. Review blockers get at most 2
+fix rounds, and each is logged in `docs/lessons.md`.
+
+Three lanes keep small changes cheap:
+
+| Lane | For | What it gets |
 |---|---|---|
-| 1. Base | Plugin skeleton. Templates for `CLAUDE.md`, `scripts/check.sh` and `docs/lessons.md`. The `check.sh` contract written down | A project can copy the templates and one command says pass or fail |
-| 2. Agents | `planner`, `reviewer`, `security`. A `/feature` command that runs spec, build, check, review in order | A feature goes through the full flow with one command |
-| 3. Release | `/release`: check, version bump, changelog from `feat(area):` commits, tag like `v0.2.0`, deploy script, smoke test. A CI file that runs the same `check.sh` | A release is one command and every release has a tag to roll back to |
-| 4. Guard and learn | Hooks: format on edit, block `.env` edits, fast check on stop. The lessons loop | Mistakes cannot repeat silently |
+| Tiny | a typo, copy text, one small file | fast check only |
+| Normal | a feature or a bug fix | spec you approve, tests first, fast and full check, reviewer |
+| Risky | login, private data, sharing, payments, database changes | all of normal, plus the security agent |
 
-Step 1 comes first because the agents, the release and the hooks all call
-`check.sh`.
+No agent gets a shell. The main session is the builder and writes agent drafts
+to disk. Two writers never touch the same files.
 
-## First project to use it
+## Guards
 
-Omiryn (`/Users/sourabh/nexus/work/p1/omiryn`).
+Two hooks that do not depend on the agent remembering a rule:
 
-Its state on 2026-12-10: no repo `CLAUDE.md`, no CI, no version tags, checks
-spread over about 10 commands (ruff, pytest with 196 test files, tsc, node
-tests, vite builds).
+- An edit to a protected file (`.env`, secrets) is blocked, with the reason.
+- When the agent says it is done, the fast check runs if files changed. On
+  fail the agent keeps fixing, up to 3 tries, then the turn ends and reports it.
 
-## Open calls
+## Release
 
-- Which Omiryn branch gets its 3 project files: `main` is suggested
-- CI needs GitHub Actions turned on for each project
-- Limits: the kit does not fix a wrong product idea, and it is only as good as
-  the tests in each project
+`/release`: clean main, full check, version and changelog from `feat(area):`
+and `fix(area):` commits, you confirm, tag (like `v0.2.0`), `deploy.sh`,
+`smoke.sh`. If the check fails nothing ships. If the smoke test fails, deploy
+the previous tag. Pushing to GitHub and saying yes to the deploy stay with you.
+
+## The lessons loop
+
+Every bug found in review, CI or production goes into `docs/lessons.md`, then
+becomes a test or a one-line rule. A lesson that keeps coming back moves into
+`CLAUDE.md`; one true for every project moves into the kit's agents.
+
+## How we know it works
+
+- Product: the target number per need, adoption, return.
+- Guardrails: errors, speed, cost per use. Must not get worse.
+- Engineering: first-try pass rate, escape rate, time from ask to accepted,
+  releases per week, rollbacks, and the reviewer test (it must catch 8 of 10
+  known bugs from our own history).
+
+## Build order
+
+| Phase | What gets built | Leave when |
+|---|---|---|
+| 1. Base | Plugin skeleton, templates, gate contract. Omiryn gets its own three files | Omiryn's full check passes on main with one command |
+| 2. Feature flow | planner, reviewer, security; `/feature` with the three lanes; spec and finding formats | Two real Omiryn features go through the flow, and the reviewer catches a planted bug |
+| 3. Need to roadmap | Vision, needs, architecture and roadmap templates; the architect agent and `/roadmap`; the "no trace, no build" rule; a check of what Omiryn can measure | Every Omiryn roadmap item traces to a need with a target number, and you signed off the vision and needs |
+| 4. Release | `/release`; deploy and smoke steps; a CI file that runs the gate | Omiryn is tagged `v0.2.0` through `/release` and CI is green |
+| 5. Guard and learn | Guard hook; stop hook with the fast check; lessons loop in `/feature` | An edit to `.env` is blocked, and a failing fast check keeps the agent working |
+| 6. Measure and tune | `/reading`; the reviewer test set; all three kinds of numbers recorded | One released feature has a reading with a keep, change or remove decision, and the reviewer catches 8 of 10 known bugs |
+
+Phase 1 comes first because every later part calls the gate. Each phase is
+usable alone.
+
+## Main risks
+
+Slow checks get skipped (fast mode). Noisy reviews (80% rule, 3 levels, 2
+rounds). Token cost (three lanes). Growing rule files (`CLAUDE.md` under 100
+lines, lessons become tests). A looping stop hook (3 tries). Thin tests (tests
+listed before code). A wrong product idea is reduced, not removed: the trace
+and the reading show whether the number moved.
+
+## Your calls
+
+Suggested answers are in `plan.html`, section 11: when you approve a spec,
+which Omiryn branch gets its files, CI with GitHub Actions, which model
+reviews, who writes the vision and needs, and whether the name devkit is fine.
+Decided on 2026-12-12: the need-to-roadmap phase stays phase 3.
+
+## Where the ideas come from
+
+The loop, the read-only planner, the fresh reviewer and the hooks come from the
+open-source ECC kit (https://github.com/affaan-m/ECC). The trace, the gate, the
+release flow, the lanes and the measures are our own. Skipped from ECC: its
+hundreds of skills, its automatic learning system, and agent teams with many
+writers.

@@ -19,4 +19,5 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Gate contract: `--since <ref>`, and why fast mode must see committed work.
+- `docs/plan.md` is now a short summary of the current `docs/plan.html`: 6 phases, 4 agents, 4 commands, 2 hooks, the trace.
 - README: what is built now, the layout, how a project adopts the templates.
