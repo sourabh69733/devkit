@@ -59,8 +59,9 @@ Say the lane and why in one line, like: "Lane: risky, it changes
 ## 4. Spec (normal and risky)
 
 1. Run the `devkit:planner` agent with the ask, the lane and today's date.
-2. Check that the spec it returns has every field below, in this order. If one
-   is missing, ask the planner again once.
+2. Check that the spec it returns has every field below, in this order, and
+   keeps to the limits after it. If not, ask the planner again once, saying
+   what is wrong.
 
 <!-- devkit:spec-format -->
 ```text
@@ -79,6 +80,16 @@ Files to touch:
   - <path>: <why>
 Risks: <risky paths touched and what could break, or "none">
 Questions for you: <what the planner could not decide, or "none">
+```
+
+<!-- devkit:spec-limits -->
+```text
+Size: at most 8 checks and at most 40 lines. If the ask needs more, it is
+more than one feature: plan the first part and name the rest in "Not in scope".
+A check is a result of this ask. A project rule from CLAUDE.md (style,
+docstrings, file layout) is not a check: the reviewer holds every change to
+those rules anyway.
+One check can hold several examples of the same result.
 ```
 
 3. Save it to `docs/specs/<YYYY-MM-DD>-<slug>.md`, with today's date and a

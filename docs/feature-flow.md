@@ -74,6 +74,18 @@ Risks: <risky paths touched and what could break, or "none">
 Questions for you: <what the planner could not decide, or "none">
 ```
 
+Limits, so a spec stays half a page and about this ask only:
+
+<!-- devkit:spec-limits -->
+```text
+Size: at most 8 checks and at most 40 lines. If the ask needs more, it is
+more than one feature: plan the first part and name the rest in "Not in scope".
+A check is a result of this ask. A project rule from CLAUDE.md (style,
+docstrings, file layout) is not a check: the reviewer holds every change to
+those rules anyway.
+One check can hold several examples of the same result.
+```
+
 Rules for a spec:
 
 - Every check is pass or fail, and a test can prove it. A check that cannot be

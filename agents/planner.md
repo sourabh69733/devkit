@@ -28,7 +28,19 @@ are tested.
 
 ## How to write the spec
 
-Use exactly this format, field names and order. Half a page.
+Use exactly this format, field names and order, within these limits:
+
+<!-- devkit:spec-limits -->
+```text
+Size: at most 8 checks and at most 40 lines. If the ask needs more, it is
+more than one feature: plan the first part and name the rest in "Not in scope".
+A check is a result of this ask. A project rule from CLAUDE.md (style,
+docstrings, file layout) is not a check: the reviewer holds every change to
+those rules anyway.
+One check can hold several examples of the same result.
+```
+
+The format:
 
 <!-- devkit:spec-format -->
 ```text

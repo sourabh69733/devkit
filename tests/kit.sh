@@ -158,11 +158,13 @@ check_result_lines() {
 
 # check_formats <root>: every copy of a format matches docs/feature-flow.md.
 check_formats() {
-  for b in spec-format finding-format result-lines; do
+  for b in spec-format spec-limits finding-format result-lines; do
     [ -n "$(block "$1/$flow_doc" "$b")" ] || oops "$flow_doc has no devkit:$b block"
   done
   same_block "$1" spec-format agents/planner.md
   same_block "$1" spec-format "$skill"
+  same_block "$1" spec-limits agents/planner.md
+  same_block "$1" spec-limits "$skill"
   same_block "$1" finding-format agents/reviewer.md
   same_block "$1" finding-format agents/security.md
   same_block "$1" result-lines "$skill"
@@ -320,6 +322,12 @@ test_catches_a_spec_field_that_drifted() {
   broken_copy "$1/b"
   edit "$1/b/$flow_doc" 's/^Missing test: /Has a test: /'
   expect_caught "doc finding format changed alone" check_formats "$1/b"
+}
+
+test_catches_spec_limits_that_drifted() {
+  broken_copy "$1"
+  edit "$1/agents/planner.md" 's/at most 8 checks/at most 12 checks/'
+  expect_caught "planner with 12 checks" check_formats "$1"
 }
 
 test_catches_a_wrong_result_line() {
