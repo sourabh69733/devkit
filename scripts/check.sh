@@ -57,9 +57,12 @@ sys.exit(0 if ok else "%s must have a name and a version" % sys.argv[1])
   printf '%s: ok\n' "$manifest"
 }
 
-# Tests: the template gate's tests.
+# Tests: the template gate's tests, and the tests for the agents, the
+# /devkit:feature skill and the flow formats.
 stage_tests() {
-  tests/run.sh
+  step tests/run.sh
+  step tests/kit.sh
+  finish
 }
 
 # Build: Claude Code's own plugin check, if the claude CLI is on PATH.
