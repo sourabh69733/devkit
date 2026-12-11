@@ -287,6 +287,87 @@ test_project_in_a_subfolder_of_the_repo() {
 src/a.txt" ] || oops "paths are not relative to the project, or include files outside it"
 }
 
+# since_project <dir>: a project with its stages filled and committed, a
+# "base" branch at that commit, and a later commit that changes src/a.txt.
+since_project() {
+  new_project "$1/p"
+  fill_all true
+  fill tests "printf '%s\\n' \"\$CHECK_MODE\" \"\$@\" >'$1/args'"
+  fill build "touch '$1/build-ran'"
+  (
+    cd "$1/p" || exit 1
+    git add -A && git commit -q -m filled
+    git branch base
+    printf 'changed\n' >>src/a.txt
+    git commit -q -am "change a"
+  ) || oops "could not set up the commits"
+}
+
+test_since_sees_committed_and_uncommitted_files() {
+  since_project "$1"
+  printf 'new\n' >"$1/p/src/new.txt"
+  gate --since base
+  expect_code 0
+  expect_stage build SKIP
+  expect_last "check: RESULT PASS (fast)"
+  [ ! -e "$1/build-ran" ] || oops "build ran with --since"
+  want=$(printf 'fast\nsrc/a.txt\nsrc/new.txt')
+  args=$(cat "$1/args" 2>/dev/null)
+  [ "$args" = "$want" ] || oops "stage got '$(printf '%s' "$args" | tr '\n' ',')'"
+}
+
+test_since_uses_the_merge_base() {
+  since_project "$1"
+  (
+    cd "$1/p" || exit 1
+    git checkout -q base
+    printf 'other\n' >src/b.txt
+    git commit -q -am "change b on base"
+    git checkout -q -
+  ) || oops "could not set up the branches"
+  gate --since base
+  expect_code 0
+  [ "$(cat "$1/args" 2>/dev/null)" = "$(printf 'fast\nsrc/a.txt')" ] ||
+    oops "--since counted files changed only on the ref's side"
+}
+
+test_plain_fast_does_not_see_committed_files() {
+  since_project "$1"
+  gate --fast
+  expect_code 0
+  [ "$(cat "$1/args" 2>/dev/null)" = "fast" ] || oops "plain --fast saw committed files"
+}
+
+test_since_bad_ref_exits_2() {
+  since_project "$1"
+  gate --since no-such-ref
+  expect_code 2
+  expect_out "git cannot find the ref 'no-such-ref'"
+  expect_no_out "==> lint"
+  expect_no_out "check: RESULT"
+}
+
+test_since_with_no_value_exits_2() {
+  since_project "$1"
+  gate --since
+  expect_code 2
+  expect_out "--since needs a git ref"
+  expect_no_out "check: RESULT"
+  gate --since --fast
+  expect_code 2
+  expect_no_out "check: RESULT"
+}
+
+test_since_outside_git_acts_like_fast() {
+  new_project "$1/p"
+  rm -rf "$1/p/.git"
+  fill_all true
+  gate --since main
+  expect_code 0
+  expect_out "not a git repo"
+  expect_last "check: RESULT PASS (fast)"
+}
+
 test_unknown_flag_exits_2() {
   new_project "$1/p"
   fill_all true

@@ -4,6 +4,9 @@
 #
 #   scripts/check.sh          full check: lint, types, tests, build
 #   scripts/check.sh --fast   fast check: lint, types, tests on changed files
+#   scripts/check.sh --since main
+#                             fast check that also sees files changed in
+#                             commits since this branch left main
 #
 # Exit code: 0 pass, 1 fail, 2 usage error.
 #
@@ -51,29 +54,43 @@ stage_build() {
 
 usage() {
   cat <<'EOF'
-Usage: scripts/check.sh [--fast]
+Usage: scripts/check.sh [--fast | --since <ref>]
 
-  (no flag)   full check: lint, types, tests, build
-  --fast      fast check: lint, types, tests on changed files; build skipped
-  -h, --help  show this help
+  (no flag)      full check: lint, types, tests, build
+  --fast         fast check: lint, types, tests on changed files; build skipped
+                 (changed: staged, unstaged and untracked files)
+  --since <ref>  fast check that also counts files changed in commits since
+                 the merge base of <ref> and HEAD
+  -h, --help     show this help
 
 Exit code: 0 pass, 1 fail, 2 usage error.
 EOF
 }
 
+usage_error() {
+  printf 'check.sh: %s\n\n' "$1" >&2
+  usage >&2
+  exit 2
+}
+
 mode=full
+since=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --fast) mode=fast ;;
+    --since)
+      case "${2:-}" in
+        "" | -*) usage_error "--since needs a git ref, for example: --since main" ;;
+      esac
+      since=$2
+      mode=fast
+      shift
+      ;;
     -h | --help)
       usage
       exit 0
       ;;
-    *)
-      printf 'check.sh: unknown argument: %s\n\n' "$1" >&2
-      usage >&2
-      exit 2
-      ;;
+    *) usage_error "unknown argument: $1" ;;
   esac
   shift
 done
@@ -82,6 +99,18 @@ done
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || exit 1
 root=$(cd "$script_dir/.." && pwd) || exit 1
 cd "$root" || exit 1
+
+in_git=0
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 && in_git=1
+
+# --since: find where this work left <ref>, before any stage runs.
+since_base=""
+if [ -n "$since" ] && [ "$in_git" -eq 1 ]; then
+  git rev-parse --verify --quiet "$since^{commit}" >/dev/null ||
+    usage_error "--since: git cannot find the ref '$since'"
+  since_base=$(git merge-base "$since" HEAD 2>/dev/null) ||
+    usage_error "--since: '$since' and HEAD have no commit in common"
+fi
 
 CHECK_MODE=$mode
 export CHECK_MODE
@@ -96,10 +125,11 @@ skip() {
   exit 0
 }
 
-# Fast mode: staged, unstaged and untracked files that still exist.
+# Fast mode: staged, unstaged and untracked files that still exist, plus
+# with --since, files changed in commits since the merge base.
 changed=()
 if [ "$mode" = fast ]; then
-  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  if [ "$in_git" -eq 1 ]; then
     while IFS= read -r -d '' file; do
       [ -e "$file" ] && changed+=("$file")
     done < <(
@@ -107,9 +137,12 @@ if [ "$mode" = fast ]; then
         git diff --name-only --relative -z
         git diff --cached --name-only --relative -z
         git ls-files --others --exclude-standard -z
+        if [ -n "$since_base" ]; then
+          git diff --name-only --relative -z "$since_base" HEAD
+        fi
       } 2>/dev/null | LC_ALL=C sort -z -u
     )
-    printf '==> fast mode: %d changed file(s)\n' "${#changed[@]}"
+    printf '==> fast mode%s: %d changed file(s)\n' "${since:+ since $since}" "${#changed[@]}"
   else
     printf '==> fast mode: not a git repo, no changed files\n'
   fi

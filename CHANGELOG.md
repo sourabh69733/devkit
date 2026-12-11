@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Templates `templates/CLAUDE.md` (project rules) and `templates/docs/lessons.md` (past mistakes).
 - Tests for the template gate: `tests/run.sh`, plain bash and git.
 - devkit's own gate `scripts/check.sh`, built from the template: lint, types, tests, build.
+- Gate option `--since <ref>`: a fast check that also sees files changed in commits since the merge base of `<ref>` and HEAD.
 
 ### Changed
 
