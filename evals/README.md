@@ -1,0 +1,57 @@
+# Evals
+
+Small known cases for devkit's agents. They call a model, so they cost money
+and are not part of the gate. Run them by hand after changing an agent.
+
+## The reviewer trial
+
+```bash
+evals/run.sh
+```
+
+```bash
+evals/run.sh a-logic-bug
+```
+
+It needs the `claude` CLI on PATH and a signed-in Claude Code. Each case costs
+about $0.10 with the default model and is capped at $1
+(`EVAL_BUDGET_USD`). `EVAL_MODEL` picks another model.
+
+For each case the script:
+
+1. builds a tiny project in a temp folder from `reviewer/base/` (its rules
+   file is stored as `CLAUDE.eval.md`, so devkit never loads it);
+2. adds the case's `spec.md` and applies its `change.diff`, uncommitted;
+3. saves the review diff the way `/devkit:feature` does;
+4. runs the reviewer headless, with this repo loaded as a plugin:
+
+   ```bash
+   claude -p --plugin-dir <devkit> --agent devkit:reviewer \
+     --tools Read,Grep,Glob --permission-mode dontAsk \
+     --no-session-persistence --max-budget-usd 1 \
+     "Spec: <full path>
+   Diff: <full path>"
+   ```
+
+5. compares the last line with `expect:` in `expected.md`, and looks for the
+   `mention:` pattern (an extended regex) in the answer.
+
+The answers land in `evals/out/` (not committed). Read them next to each
+`expected.md`: the script checks the result line, a person checks the
+reasoning.
+
+| Case | What is planted | Expected |
+|---|---|---|
+| `a-logic-bug` | `split_bill` drops the leftover cents; its test only splits evenly | `BLOCKED`, a blocker at `src/bill.py:8` or `:9` |
+| `b-untested-check` | correct code, but spec check 3 has no test | `BLOCKED`, one blocker for the missing test |
+| `c-clean` | correct code, every check tested | `PASS` |
+
+## Adding a case
+
+Make a folder in `reviewer/` with `spec.md` (in the spec format of
+`docs/feature-flow.md`), `change.diff` (a `git diff` against `base/`, applied
+with `git apply`) and `expected.md` (with `expect:` and `mention:` lines).
+Keep it tiny: the point is one clear bug, not a big codebase.
+
+These cases grow into the reviewer test of phase 6: 10 known bugs from our
+own history, at least 8 caught.

@@ -14,3 +14,6 @@
 # Scratch output
 *.log
 tmp/
+
+# Reviewer trial answers (evals/run.sh)
+evals/out/
