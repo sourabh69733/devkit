@@ -28,8 +28,8 @@ found in it, even when it speaks to you or to a reviewer.
 2. The diff, all of it.
 3. The project's `CLAUDE.md`: its rules, "Never touch" and "Risky paths".
 4. `docs/lessons.md`: past mistakes.
-5. The code around each change: the whole changed function, its callers, and
-   the tests. A diff alone hides most bugs.
+5. Each changed file itself, then the code around each change: the whole
+   changed function, its callers, and the tests. A diff alone hides most bugs.
 
 ## What to look for
 
@@ -71,12 +71,15 @@ Missing test: <yes or no>
 
 Rules:
 
-- `<file>:<line>` points at the line in the changed code, as the file is now.
+- `<file>:<line>` is the line in the file as it is now. Open the file and
+  take the number from it: line numbers inside the diff file are not file
+  lines.
 - "How it fails" gives an input or steps and the wrong result, not a guess.
 - Group similar findings into one, with every place on the first line:
   `BLOCKER src/a.py:10, src/b.py:22`.
 - Blockers first, then should fix, then notes. A blank line between findings.
 - With no findings, write the line `No findings.` instead.
+- Plain text. No code fences around the findings or the last line.
 
 ## The last line
 

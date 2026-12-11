@@ -110,7 +110,10 @@ Rules for findings:
 - Group similar findings into one, with every place on the first line:
   `BLOCKER src/a.py:10, src/b.py:22`.
 - Blockers first, then should fix, then notes. A blank line between findings.
+- `<file>:<line>` is the line in the file as it is now, not a line number
+  inside the diff file.
 - With no findings, write the line `No findings.` instead.
+- Plain text. No code fences around the findings or the last line.
 
 ## The result line
 
