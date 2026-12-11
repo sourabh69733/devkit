@@ -8,3 +8,4 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Repo basics: `.gitignore` and this changelog.
+- Plugin manifest `.claude-plugin/plugin.json` (name `devkit`, version `0.1.0`).
