@@ -143,6 +143,8 @@ export CHECK_MODE
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/check.XXXXXX") || exit 1
 trap 'rm -rf "$work_dir"' EXIT
 skip_marker="$work_dir/skip"
+step_ran_marker="$work_dir/step-ran"
+step_failed_marker="$work_dir/step-failed"
 
 # Called by a stage to end it as SKIP.
 skip() {
@@ -150,13 +152,60 @@ skip() {
   exit 0
 }
 
+# step CMD...: runs one command of a stage, notes a failure and goes on.
+# The command runs in a subshell with `set -e`, so a failing line inside a
+# shell function fails the step too. A noted failure fails the stage even if
+# the stage never calls `finish`.
+step() {
+  : >"$step_ran_marker"
+  printf -- '--> %s\n' "$*"
+  case $- in
+    *e*) step_errexit=1 ;;
+    *) step_errexit=0 ;;
+  esac
+  set +e
+  (
+    set -e
+    "$@"
+  )
+  step_rc=$?
+  if [ "$step_errexit" -eq 1 ]; then set -e; fi
+  if [ "$step_rc" -ne 0 ]; then
+    : >"$step_failed_marker"
+    printf -- '--> failed (exit %d): %s\n' "$step_rc" "$*"
+  fi
+  return 0
+}
+
+# finish: ends a stage that uses `step`. SKIP when no step ran, FAIL when a
+# step failed, else PASS.
+finish() {
+  if [ ! -e "$step_ran_marker" ]; then skip; fi
+  if [ -e "$step_failed_marker" ]; then return 1; fi
+  return 0
+}
+
+# changed PATTERN...: true in full mode. In fast mode, true when a changed
+# file matches one of the shell patterns.
+changed() {
+  if [ "$CHECK_MODE" = full ]; then return 0; fi
+  local file pattern
+  for file in ${changed_files[@]+"${changed_files[@]}"}; do
+    for pattern in "$@"; do
+      # shellcheck disable=SC2254 # the pattern is meant to match
+      case "$file" in $pattern) return 0 ;; esac
+    done
+  done
+  return 1
+}
+
 # Fast mode: staged, unstaged and untracked files that still exist, plus
 # with --since, files changed in commits since the merge base.
-changed=()
+changed_files=()
 if [ "$mode" = fast ]; then
   if [ "$in_git" -eq 1 ]; then
     while IFS= read -r -d '' file; do
-      [ -e "$file" ] && changed+=("$file")
+      [ -e "$file" ] && changed_files+=("$file")
     done < <(
       {
         git diff --name-only --relative -z
@@ -167,7 +216,7 @@ if [ "$mode" = fast ]; then
         fi
       } 2>/dev/null | LC_ALL=C sort -z -u
     )
-    printf '==> fast mode%s: %d changed file(s)\n' "${since:+ since $since}" "${#changed[@]}"
+    printf '==> fast mode%s: %d changed file(s)\n' "${since:+ since $since}" "${#changed_files[@]}"
   else
     printf '==> fast mode: not a git repo, no changed files\n'
   fi
@@ -189,15 +238,15 @@ record() { # record <stage> <PASS|FAIL|SKIP> <seconds>
 run_stage() { # run_stage <stage>
   stage=$1
   printf '==> %s\n' "$stage"
-  rm -f "$skip_marker"
+  rm -f "$skip_marker" "$step_ran_marker" "$step_failed_marker"
   start=$(date +%s)
   (
     set -e -o pipefail
-    "stage_$stage" ${changed[@]+"${changed[@]}"}
+    "stage_$stage" ${changed_files[@]+"${changed_files[@]}"}
   )
   rc=$?
   seconds=$(($(date +%s) - start))
-  if [ "$rc" -ne 0 ]; then
+  if [ "$rc" -ne 0 ] || [ -e "$step_failed_marker" ]; then
     record "$stage" FAIL "$seconds"
   elif [ -e "$skip_marker" ]; then
     record "$stage" SKIP "$seconds"

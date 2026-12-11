@@ -368,6 +368,98 @@ test_since_outside_git_acts_like_fast() {
   expect_last "check: RESULT PASS (fast)"
 }
 
+test_step_keeps_going_and_the_stage_fails() {
+  new_project "$1/p"
+  fill_all true
+  fill tests "step false; step touch '$1/second-ran'; finish"
+  fill build "touch '$1/build-ran'"
+  gate
+  expect_code 1
+  expect_stage tests FAIL
+  expect_stage build PASS
+  expect_out "--> failed (exit 1): false"
+  [ -e "$1/second-ran" ] || oops "step stopped the stage at the first failure"
+  [ -e "$1/build-ran" ] || oops "a failed step stopped later stages"
+  expect_last "check: RESULT FAIL (full)"
+}
+
+test_steps_that_pass_end_pass() {
+  new_project "$1/p"
+  fill_all true
+  fill tests "step true; step true; finish"
+  gate
+  expect_code 0
+  expect_stage tests PASS
+  expect_out "--> true"
+}
+
+test_failed_step_fails_the_stage_without_finish() {
+  new_project "$1/p"
+  fill_all true
+  fill tests "step false; true"
+  gate
+  expect_code 1
+  expect_stage tests FAIL
+}
+
+test_step_runs_a_function_with_set_e() {
+  new_project "$1/p"
+  fill_all true
+  fill tests "f() { false; true; }; step f; finish"
+  gate
+  expect_code 1
+  expect_stage tests FAIL
+}
+
+test_finish_with_no_step_skips() {
+  new_project "$1/p"
+  fill_all true
+  fill tests "finish"
+  fill build "if changed 'no/such/*'; then :; fi; finish"
+  gate
+  expect_code 0
+  expect_stage tests SKIP
+  expect_stage build SKIP
+}
+
+test_changed_is_true_in_full_mode() {
+  new_project "$1/p"
+  fill_all true
+  fill tests "if changed 'no/such/*'; then touch '$1/match'; fi"
+  gate
+  expect_code 0
+  [ -e "$1/match" ] || oops "changed was false in full mode"
+}
+
+test_changed_in_fast_mode_matches_patterns() {
+  new_project "$1/p"
+  fill_all true
+  fill tests "if changed '*.md' 'src/*'; then step touch '$1/match'; fi; if changed '*.md' 'docs/*'; then step touch '$1/no-match'; fi; finish"
+  (cd "$1/p" && git add -A && git commit -q -m filled && printf 'x\n' >>src/a.txt)
+  gate --fast
+  expect_code 0
+  expect_stage tests PASS
+  [ -e "$1/match" ] || oops "changed was false for a matching file"
+  [ ! -e "$1/no-match" ] || oops "changed was true with no matching file"
+  (cd "$1/p" && git checkout -q src/a.txt)
+  rm -f "$1/match"
+  gate --fast
+  expect_code 0
+  expect_stage tests SKIP
+  [ ! -e "$1/match" ] || oops "changed was true with no changed files"
+}
+
+test_plain_stage_without_helpers_still_works() {
+  new_project "$1/p"
+  fill_all true
+  fill tests "touch '$1/one'; touch '$1/two'"
+  gate
+  expect_code 0
+  expect_stage tests PASS
+  [ -e "$1/one" ] && [ -e "$1/two" ] || oops "a plain stage did not run all its commands"
+  expect_no_out "-->"
+}
+
 test_unknown_flag_exits_2() {
   new_project "$1/p"
   fill_all true

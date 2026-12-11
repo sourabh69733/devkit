@@ -15,6 +15,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Tests for the template gate: `tests/run.sh`, plain bash and git.
 - devkit's own gate `scripts/check.sh`, built from the template: lint, types, tests, build.
 - Gate option `--since <ref>`: a fast check that also sees files changed in commits since the merge base of `<ref>` and HEAD.
+- Gate helpers in the template: `step` (run a command, note a failure, go on), `finish` (end a stage that uses steps), `changed` (does a change match these paths?).
 
 ### Changed
 
