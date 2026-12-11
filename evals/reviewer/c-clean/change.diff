@@ -1,0 +1,42 @@
+diff --git a/src/clamp.py b/src/clamp.py
+new file mode 100644
+index 0000000..3e447bd
+--- /dev/null
++++ b/src/clamp.py
+@@ -0,0 +1,8 @@
++"""Keep a number inside a range."""
++
++
++def clamp(value: int, low: int, high: int) -> int:
++    """Return value moved into the range low to high, both ends included."""
++    if low > high:
++        raise ValueError("low must not be more than high")
++    return max(low, min(value, high))
+diff --git a/tests/test_clamp.py b/tests/test_clamp.py
+new file mode 100644
+index 0000000..99f6fd5
+--- /dev/null
++++ b/tests/test_clamp.py
+@@ -0,0 +1,22 @@
++import pytest
++
++from src.clamp import clamp
++
++
++def test_value_inside_the_range_is_unchanged():
++    assert clamp(5, 0, 10) == 5
++
++
++def test_value_outside_the_range_moves_to_the_nearest_end():
++    assert clamp(-3, 0, 10) == 0
++    assert clamp(12, 0, 10) == 10
++
++
++def test_both_ends_are_included():
++    assert clamp(0, 0, 10) == 0
++    assert clamp(10, 0, 10) == 10
++
++
++def test_low_above_high_is_an_error():
++    with pytest.raises(ValueError):
++        clamp(5, 10, 0)
