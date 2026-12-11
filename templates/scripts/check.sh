@@ -107,7 +107,7 @@ if [ "$mode" = fast ]; then
         git diff --name-only --relative -z
         git diff --cached --name-only --relative -z
         git ls-files --others --exclude-standard -z
-      } 2>/dev/null | sort -z -u
+      } 2>/dev/null | LC_ALL=C sort -z -u
     )
     printf '==> fast mode: %d changed file(s)\n' "${#changed[@]}"
   else
