@@ -92,10 +92,12 @@ those rules anyway.
 One check can hold several examples of the same result.
 ```
 
-3. Save it to `docs/specs/<YYYY-MM-DD>-<slug>.md`, with today's date and a
-   slug of 2 to 5 lowercase words joined by dashes.
-4. Show the user the spec and its path. Ask the planner's "Questions for you"
-   as they are.
+3. Save it to `docs/specs/<YYYY-MM-DD>-<slug>.md` with the Write tool (no
+   shell needed), using today's date and a slug of 2 to 5 lowercase words
+   joined by dashes. Save the planner's text as it is.
+4. Show the user the saved spec word for word, not a summary, then its path.
+   The user approves the file, so they must see the file. Ask the planner's
+   "Questions for you" as they are.
 5. Stop and wait for the user's yes. Change the spec if they ask, then wait
    again. Build nothing before the yes.
 
