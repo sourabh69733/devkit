@@ -1,0 +1,154 @@
+# The feature flow
+
+This is the one place that defines how `/devkit:feature` works: the lanes, the
+spec, the review finding and the result lines. The agents and the skill carry
+their own copy of the parts they need, since an agent cannot count on reading
+this file. `tests/kit.sh` checks that those copies match this file, so they
+cannot drift apart.
+
+The blocks marked `<!-- devkit:... -->` are copied word for word. Change one
+here, then change every copy, or the gate fails.
+
+## The lanes
+
+The lane decides how much of the flow a change gets, so small changes stay
+cheap.
+
+| Lane | For |
+|---|---|
+| Tiny | a typo, copy text, one small file |
+| Normal | a feature or a bug fix |
+| Risky | login, private data, sharing, payments, database changes |
+
+Which steps each lane runs:
+
+| Step | Tiny | Normal | Risky |
+|---|---|---|---|
+| Note the starting commit (the base) | yes | yes | yes |
+| Planner writes the spec | | yes | yes |
+| You approve the spec | | yes | yes |
+| Tests first, then code | | yes | yes |
+| Fast check, `scripts/check.sh --since <base>` | yes | while building | while building |
+| Full check, `scripts/check.sh` | | yes | yes |
+| Reviewer | | yes | yes |
+| Security | | | yes |
+| Each blocker goes into `docs/lessons.md` | | yes | yes |
+| Short report, you accept | report only | yes | yes |
+
+How the lane is picked, from the ask and the files it will touch:
+
+1. Risky: the work touches a path listed under "Risky paths" in the project's
+   `CLAUDE.md`, or it is about login, sessions, private data, sharing,
+   payments or database changes, listed or not.
+2. Tiny: a typo, copy text, or a small change in one file, with no new logic
+   and no risky path.
+3. Normal: everything else.
+
+When unsure between two lanes, pick the higher one. The user can override the
+lane with `--lane tiny`, `--lane normal` or `--lane risky`. If a tiny change
+turns out to need more than one file or any logic, stop and move it to normal.
+
+## The spec
+
+The planner writes it, the main session saves it to
+`docs/specs/<YYYY-MM-DD>-<slug>.md` in the project, and you approve it before
+any code is written. Half a page. The slug is 2 to 5 lowercase words joined by
+dashes, like `share-link-expiry`.
+
+<!-- devkit:spec-format -->
+```text
+# Spec: <short title>
+
+Goal: <one sentence>
+Serves: <the need and its target number, like "need N3, first-chat rate 40% to 70%", or "not stated">
+Measured by: <which events or counts show it worked>
+Not in scope: <what this work leaves alone>
+Checks (each is pass or fail):
+  1. <one result a test can prove>
+  2. <...>
+Tests to write first:
+  - <test file and name>: proves check <n>
+Files to touch:
+  - <path>: <why>
+Risks: <risky paths touched and what could break, or "none">
+Questions for you: <what the planner could not decide, or "none">
+```
+
+Rules for a spec:
+
+- Every check is pass or fail, and a test can prove it. A check that cannot be
+  tested is rewritten until it can.
+- Every check has at least one test in "Tests to write first".
+- "Serves" says "not stated" until the project has `docs/needs.md` (phase 3).
+- "Risks" names every risky path from `CLAUDE.md` that the work touches.
+- The planner asks in "Questions for you" instead of guessing.
+
+## The review finding
+
+The reviewer and the security agent both report findings in this format.
+
+<!-- devkit:finding-format -->
+```text
+<LEVEL> <file>:<line>
+What is wrong: <one or two lines>
+How it fails: <concrete steps or input, and what happens then>
+Missing test: <yes or no>
+```
+
+`<LEVEL>` is one of three:
+
+| Level | Meaning |
+|---|---|
+| `BLOCKER` | It breaks for a user, loses or leaks data, misses a spec check, or a spec check has no test. Must be fixed before you accept |
+| `SHOULD FIX` | A real problem, but small or unlikely. Fix it now if it is cheap |
+| `NOTE` | Worth knowing. No action needed |
+
+Rules for findings:
+
+- Report a finding only when more than 80% sure it is real.
+- No style opinions. Lint and type problems are the gate's job.
+- Group similar findings into one, with every place on the first line:
+  `BLOCKER src/a.py:10, src/b.py:22`.
+- Blockers first, then should fix, then notes. A blank line between findings.
+- With no findings, write the line `No findings.` instead.
+
+## The result line
+
+The last line of a review, so a script can grep it, in the style of the gate's
+`check: RESULT` line. Nothing comes after it.
+
+<!-- devkit:result-lines -->
+```text
+review: RESULT PASS
+review: RESULT BLOCKED (<n> blockers)
+security: RESULT PASS
+security: RESULT BLOCKED (<n> blockers)
+```
+
+- `PASS` means no `BLOCKER`. Should fix and notes do not block.
+- `<n>` is the number of `BLOCKER` findings. The word is always `blockers`,
+  even for 1, so one pattern matches every case:
+  `^(review|security): RESULT (PASS|BLOCKED \([0-9]+ blockers\))$`.
+
+## Handing work to the reviewers
+
+The reviewer and the security agent get only two paths, so they judge the
+code and not the story of how it was written:
+
+```text
+Spec: docs/specs/2026-12-12-share-link-expiry.md
+Diff: <path to the diff file>
+```
+
+The diff holds every change since the base, committed or not, new files
+included. The main session saves it outside the work tree's tracked files,
+under git's own folder: `$(git rev-parse --git-path devkit)/review.diff`. It is
+never committed, and in a normal clone it sits inside the project, so the
+agents can read it without a permission prompt.
+
+## Limits
+
+- Full check fails: fix and run again, at most 3 tries, then stop and report.
+- Review blockers: fix, run the full check and the review again, at most 2
+  rounds, then stop and report what is left.
+- The gate is never weakened or edited to make it pass.
