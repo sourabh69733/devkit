@@ -3,8 +3,10 @@
 A small shared kit that helps AI agents write high quality code and ship it fast.
 It is built as a Claude Code plugin, so every project can use the same kit.
 
-Status: phase 1 of 6 (the base) is built on the kit side. The agents,
-commands, hooks and release come in later phases. See
+Status: phases 1 (the base) and 2 (the feature flow) of 6 are built on the
+kit side: the gate, the planner, reviewer and security agents, and
+`/devkit:feature`. The architect, `/roadmap`, `/release`, `/reading` and the
+hooks come in later phases. See
 [docs/plan.md](docs/plan.md) and [CHANGELOG.md](CHANGELOG.md).
 
 Ideas for later: [one top brain, one manager per project](docs/ideas/brain-and-managers.md).
@@ -25,7 +27,7 @@ The rule: no trace, no build.
 | 6. Release | `/release` | check, version bump, changelog, tag, deploy, smoke test |
 | 7. Reading | `/reading`, 7 days later | did the number move? keep, change or remove |
 
-Steps 2 to 5 run as one command: `/feature`.
+Steps 2 to 5 run as one command: `/devkit:feature`.
 Every bug found in review, CI or production becomes a test or a one-line rule
 in the project's `docs/lessons.md`.
 
@@ -33,8 +35,10 @@ in the project's `docs/lessons.md`.
 
 Shared, in this repo:
 
-- 4 agents: architect, planner, reviewer, security (later)
-- 4 commands: `/roadmap`, `/feature`, `/release`, `/reading` (later)
+- 4 agents: architect, planner, reviewer, security (planner, reviewer and
+  security are built)
+- 4 commands: `/roadmap`, `/feature`, `/release`, `/reading` (`/feature` is
+  built, as the skill `/devkit:feature`)
 - 2 hooks: block edits to protected files, fast check when the agent stops (later)
 - Templates for the project files below (built for the first three)
 
@@ -59,20 +63,32 @@ The exact rules are in [docs/gate-contract.md](docs/gate-contract.md).
 | `docs/gate-contract.md` | The `scripts/check.sh` contract |
 | `templates/` | The 3 project files, in the folders they land in |
 | `scripts/check.sh` | devkit's own gate, built from the template |
+| `docs/feature-flow.md` | The lanes, the spec, the finding and the result lines |
+| `agents/` | `planner`, `reviewer`, `security`: read only, no shell |
+| `skills/feature/SKILL.md` | `/devkit:feature`: lane, spec, tests first, check, review |
+| `tests/kit.sh` | Tests for the agents, the skill and the formats, no model needed |
+| `evals/` | The reviewer trial: 3 small cases, run by hand, calls a model |
 | `tests/run.sh` | Tests for the template gate |
 
 ```text
 devkit/
   .claude-plugin/plugin.json
+  agents/
+    planner.md, reviewer.md, security.md
   docs/
+    feature-flow.md
     gate-contract.md
     plan.md, plan.html
+  evals/
+    run.sh, README.md
+    reviewer/base/, a-logic-bug/, b-untested-check/, c-clean/
   scripts/check.sh
+  skills/feature/SKILL.md
   templates/
     CLAUDE.md
     scripts/check.sh
     docs/lessons.md
-  tests/run.sh
+  tests/run.sh, kit.sh
 ```
 
 ## Use it in a project
@@ -98,6 +114,28 @@ chmod +x scripts/check.sh
 3. In `docs/lessons.md`, delete the example entry when the first real one lands.
 4. Run `scripts/check.sh` until the last line is `check: RESULT PASS (full)`.
 
+## Try /devkit:feature on a project
+
+The project needs the three files from above, with a full check that passes.
+From the project's root, load devkit for one session:
+
+```bash
+claude --plugin-dir /path/to/devkit
+```
+
+Then type, for example:
+
+```text
+/devkit:feature add an expiry date to share links
+```
+
+It says the lane and why, has the planner write a spec to `docs/specs/`, and
+waits for your yes. Then it writes the tests first, the code, runs the full
+check and the review, and ends with a short report for you to accept. Add
+`--lane tiny`, `--lane normal` or `--lane risky` to pick the lane yourself.
+It never pushes. The formats and limits are in
+[docs/feature-flow.md](docs/feature-flow.md).
+
 ## Check devkit itself
 
 ```bash
@@ -117,3 +155,8 @@ scripts/check.sh --since main
 It runs `bash -n` on every shell script (and `shellcheck` if installed),
 checks `plugin.json`, runs `tests/run.sh`, and runs `claude plugin validate .`
 if the `claude` CLI is on PATH. It installs nothing.
+
+`tests/kit.sh`, run by the gate, checks the agents and the skill with no
+model: their frontmatter, read-only tools, and that every copy of a format
+matches `docs/feature-flow.md`. The reviewer trial calls a model, so it runs
+only by hand: see [evals/README.md](evals/README.md).
