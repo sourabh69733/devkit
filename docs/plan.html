@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Devkit build plan</title>
+<meta name="claude:search" content="A build plan for devkit, a small shared Claude Code plugin that helps AI agents write good code and release it fast. It shows the design as diagrams: the shared kit and project files, the feature flow, the guards, the release pipeline, the lessons loop, build phases, risks and open decisions. A light or dark technical plan page with inline diagrams and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column, each section opens with its diagram, tables carry the detail. */
+:root {
+  --bg: #f2f4f7;
+  --surface: #ffffff;
+  --ink: #17212c;
+  --muted: #5b6877;
+  --line: #d3dae2;
+  --accent: #1d5bd0;
+  --accent-soft: #e3ebfb;
+  --on-accent: #ffffff;
+  --gate: #a85400;
+  --gate-soft: #fbeedd;
+  --pass: #1c7448;
+  --fail: #b03a31;
+  --fail-soft: #fbe7e5;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f141a;
+    --surface: #171e27;
+    --ink: #e5eaf0;
+    --muted: #95a2b1;
+    --line: #2b3542;
+    --accent: #74a6ff;
+    --accent-soft: #1a2a45;
+    --on-accent: #0b1220;
+    --gate: #f0a352;
+    --gate-soft: #33260f;
+    --pass: #5cc791;
+    --fail: #f08077;
+    --fail-soft: #3a1c1a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f141a;
+  --surface: #171e27;
+  --ink: #e5eaf0;
+  --muted: #95a2b1;
+  --line: #2b3542;
+  --accent: #74a6ff;
+  --accent-soft: #1a2a45;
+  --on-accent: #0b1220;
+  --gate: #f0a352;
+  --gate-soft: #33260f;
+  --pass: #5cc791;
+  --fail: #f08077;
+  --fail-soft: #3a1c1a;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+}
+main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 72px; display: flex; flex-direction: column; gap: 44px; }
+header { display: flex; flex-direction: column; gap: 14px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 1.2; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--font-display); font-weight: 600; font-size: 16px; margin: 0; }
+p { margin: 0; max-width: 68ch; }
+.lede { font-size: 18px; color: var(--muted); }
+code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
+code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 13px; font-weight: 500; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.chip.warn { border-color: var(--gate); color: var(--gate); background: var(--gate-soft); }
+nav { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; padding-top: 6px; border-top: 1px solid var(--line); }
+nav a { color: var(--accent); text-decoration: none; }
+nav a:hover, nav a:focus-visible { text-decoration: underline; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+section { display: flex; flex-direction: column; gap: 16px; }
+.num { font-family: var(--font-mono); font-size: 13px; color: var(--accent); font-weight: 500; }
+.head { display: flex; flex-direction: column; gap: 4px; }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 760px; height: auto; color: var(--ink); }
+figcaption { font-size: 14px; color: var(--muted); max-width: 80ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--ink); background: var(--surface); display: inline-block; }
+.sw.agent { border-color: var(--accent); background: var(--accent-soft); }
+.sw.gate { border-color: var(--gate); background: var(--gate-soft); }
+.sw.key { border-color: var(--accent); background: var(--accent); }
+/* diagram marks */
+.d-box { fill: var(--surface); stroke: currentColor; stroke-width: 1.3; }
+.d-agent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.d-gate { fill: var(--gate-soft); stroke: var(--gate); stroke-width: 1.5; }
+.d-key { fill: var(--accent); stroke: var(--accent); stroke-width: 1.5; }
+.d-bad { fill: var(--fail-soft); stroke: var(--fail); stroke-width: 1.5; }
+.d-opt { fill: var(--surface); stroke: currentColor; stroke-width: 1.3; stroke-dasharray: 5 4; }
+.d-group { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.d-line { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.d-t { fill: currentColor; font-family: var(--font-body); font-size: 13.5px; font-weight: 600; }
+.d-s { fill: var(--muted); font-family: var(--font-body); font-size: 12px; }
+.d-m { fill: currentColor; font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; }
+.d-l { fill: var(--muted); font-family: var(--font-body); font-size: 12px; }
+.d-cap { fill: var(--muted); font-family: var(--font-body); font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; }
+.d-on { fill: var(--on-accent); }
+.d-on.d-s { opacity: 0.9; }
+/* tables */
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font-size: 12.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+tbody th { font-weight: 600; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+td.grp { font-size: 12.5px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--accent); background: var(--accent-soft); padding: 7px 14px; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+.dot.gate { background: var(--gate); }
+.none { color: var(--line); }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+pre { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; overflow-x: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.phase { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.phase .n { font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
+.phase ul, .card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; }
+.exit { font-size: 14px; background: var(--accent-soft); border-radius: 8px; padding: 8px 10px; }
+.exit b { font-weight: 600; }
+.where { font-size: 12.5px; color: var(--muted); }
+.decide { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--gate); border-radius: 12px; padding: 4px 16px; }
+.decide ol { margin: 0; padding: 0; list-style: none; counter-reset: d; }
+.decide li { counter-increment: d; padding: 12px 0 12px 34px; border-bottom: 1px solid var(--line); position: relative; }
+.decide li:last-child { border-bottom: 0; }
+.decide li::before { content: counter(d); position: absolute; left: 0; top: 12px; width: 22px; height: 22px; border-radius: 50%; background: var(--gate-soft); color: var(--gate); font: 600 13px/22px var(--font-mono); text-align: center; }
+.decide b { font-weight: 600; }
+.decide span { color: var(--muted); display: block; font-size: 14.5px; }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+@media (max-width: 520px) { main { padding: 28px 16px 56px; gap: 36px; } h2 { font-size: 21px; } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="chips">
+    <span class="chip warn">Plan only. Nothing is built yet.</span>
+    <span class="chip">11 Dec 2026</span>
+    <span class="chip">First project: Omiryn</span>
+  </div>
+  <h1>Devkit build plan</h1>
+  <p class="lede">A small shared kit that makes AI agents write better code and ship it faster. Everyone has the same models. The edge is the setup around the model: every feature tied to a real need and a number, clear rules, a gate nobody can skip, a reviewer that did not write the code, and a habit of turning each mistake into a rule.</p>
+  <nav aria-label="Sections">
+    <a href="#trace">0 The trace</a>
+    <a href="#shape">1 Shape</a>
+    <a href="#gate">2 The gate</a>
+    <a href="#feature">3 Feature flow</a>
+    <a href="#agents">4 Agents</a>
+    <a href="#guards">5 Guards</a>
+    <a href="#release">6 Release</a>
+    <a href="#lessons">7 Lessons</a>
+    <a href="#measure">8 Measures</a>
+    <a href="#phases">9 Build order</a>
+    <a href="#risks">10 Risks</a>
+    <a href="#decide">11 Your calls</a>
+  </nav>
+</header>
+
+<section id="trace">
+  <div class="head"><span class="num">00</span><h2>The trace: from a real need to what we build, and back</h2></div>
+  <p>Good code for the wrong thing is waste. So the chain starts above the code, with a person and a problem. It ends after the release, with a number that shows whether the problem got smaller.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 990 185" role="img" aria-label="A chain of seven steps: need, target number, bet, roadmap item, build flow, release, reading. The reading loops back to the need with a decision to keep, change or remove.">
+      <defs><marker id="a0" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+      <rect class="d-gate" x="10" y="64" width="120" height="64" rx="8"/><text class="d-t" x="70" y="92" text-anchor="middle">Need</text><text class="d-s" x="70" y="112" text-anchor="middle">who, what pain</text>
+      <rect class="d-gate" x="150" y="64" width="120" height="64" rx="8"/><text class="d-t" x="210" y="92" text-anchor="middle">Target number</text><text class="d-s" x="210" y="112" text-anchor="middle">now and goal</text>
+      <rect class="d-gate" x="290" y="64" width="120" height="64" rx="8"/><text class="d-t" x="350" y="92" text-anchor="middle">Bet</text><text class="d-s" x="350" y="112" text-anchor="middle">what we build</text>
+      <rect class="d-agent" x="430" y="64" width="120" height="64" rx="8"/><text class="d-t" x="490" y="92" text-anchor="middle">Roadmap item</text><text class="d-s" x="490" y="112" text-anchor="middle">one feature</text>
+      <rect class="d-key" x="570" y="64" width="120" height="64" rx="8"/><text class="d-t d-on" x="630" y="92" text-anchor="middle">Build flow</text><text class="d-s d-on" x="630" y="112" text-anchor="middle">spec to accepted</text>
+      <rect class="d-box" x="710" y="64" width="120" height="64" rx="8"/><text class="d-t" x="770" y="92" text-anchor="middle">Release</text><text class="d-s" x="770" y="112" text-anchor="middle">tagged and live</text>
+      <rect class="d-agent" x="850" y="64" width="120" height="64" rx="8"/><text class="d-t" x="910" y="92" text-anchor="middle">Reading</text><text class="d-s" x="910" y="112" text-anchor="middle">did it move?</text>
+      <line class="d-line" x1="130" y1="96" x2="148" y2="96" marker-end="url(#a0)"/>
+      <line class="d-line" x1="270" y1="96" x2="288" y2="96" marker-end="url(#a0)"/>
+      <line class="d-line" x1="410" y1="96" x2="428" y2="96" marker-end="url(#a0)"/>
+      <line class="d-line" x1="550" y1="96" x2="568" y2="96" marker-end="url(#a0)"/>
+      <line class="d-line" x1="690" y1="96" x2="708" y2="96" marker-end="url(#a0)"/>
+      <line class="d-line" x1="830" y1="96" x2="848" y2="96" marker-end="url(#a0)"/>
+      <path class="d-line" d="M910 64 V32 H70 V61" marker-end="url(#a0)"/>
+      <text class="d-l" x="490" y="22" text-anchor="middle">keep, change or remove. The result is written next to the need</text>
+      <line class="d-line" x1="10" y1="142" x2="410" y2="142" stroke-dasharray="3 4"/>
+      <text class="d-l" x="210" y="162" text-anchor="middle">docs/needs.md</text>
+      <text class="d-l" x="490" y="162" text-anchor="middle">docs/roadmap.md</text>
+      <text class="d-l" x="630" y="162" text-anchor="middle">sections 3 to 5</text>
+      <text class="d-l" x="770" y="162" text-anchor="middle">version tag</text>
+      <text class="d-l" x="910" y="162" text-anchor="middle">7 days later</text>
+    </svg>
+    </div>
+    <div class="legend">
+      <span><i class="sw gate"></i>yours to decide</span>
+      <span><i class="sw agent"></i>drafted or gathered by an agent</span>
+      <span><i class="sw key"></i>the build flow in this plan</span>
+    </div>
+    <figcaption>Every feature can be followed in both directions: up to the person it is for and the number it should move, and down to the code, the release and the result.</figcaption>
+  </figure>
+
+  <h3>One trace, written out</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Step</th><th>What is written down (a made-up example)</th></tr></thead>
+    <tbody>
+      <tr><th>Need</th><td>New people leave before their first real chat</td></tr>
+      <tr><th>Evidence</th><td>6 of 10 testers stopped at the sign-up screen</td></tr>
+      <tr><th>Target number</th><td>First-chat rate: 40% now, 70% goal</td></tr>
+      <tr><th>Bet</th><td>Let people chat before they sign up</td></tr>
+      <tr><th>Roadmap items</th><td>Guest chat. Keep the chat when the guest signs up</td></tr>
+      <tr><th>Tech choice, and why</th><td>A short-lived store for guest chats, because a guest has no account to save to</td></tr>
+      <tr><th>Measured by</th><td>Two events: chat started, sign-up done</td></tr>
+      <tr><th>Guardrails</th><td>Cost per chat and reply time must not get worse</td></tr>
+      <tr><th>Reading</th><td>62% after 7 days. Keep it. Next bet: a shorter intro</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="two">
+    <div class="card"><h3>The rule: no trace, no build</h3><ul><li>A normal or risky feature names its need and its target number in the spec</li><li>Pure tech work (speed, cost, safety) names the guardrail it protects</li><li>Tiny changes are exempt</li><li>A feature that ships with no way to measure it is a review blocker</li></ul></div>
+    <div class="card"><h3>From problem to tech</h3>
+<pre>Decision: stream replies
+Because:  need N2,
+          first word in 2 s
+Costs us: a harder client
+Look again when:
+          replies are under 1 s</pre>
+      <p>A made-up example. Each choice in <code>docs/architecture.md</code> carries its reason. A choice with no need or limit behind it is a guess, and the architect flags it.</p></div>
+    <div class="card"><h3>When users are few</h3><p>A percentage means little with 20 users. Then the reading is direct: watch 5 people try the feature and count how many finish. The trace stays the same. Only the kind of evidence changes.</p></div>
+  </div>
+</section>
+
+<section id="shape">
+  <div class="head"><span class="num">01</span><h2>The shape: one shared kit, a few files per project</h2></div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 940 390" role="img" aria-label="The shared devkit holds agents, hooks and commands. Each project holds its own rules, its check script and optional deploy scripts. Everything meets at the project's check script.">
+      <defs><marker id="a1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+      <rect class="d-group" x="20" y="30" width="300" height="330" rx="12"/>
+      <text class="d-cap" x="36" y="56">DEVKIT: ONE SHARED COPY</text>
+      <rect class="d-agent" x="40" y="72" width="260" height="72" rx="8"/>
+      <text class="d-t" x="56" y="102">Agents</text><text class="d-s" x="56" y="124">architect, planner, reviewer, security</text>
+      <rect class="d-box" x="40" y="168" width="260" height="72" rx="8"/>
+      <text class="d-t" x="56" y="198">Hooks</text><text class="d-s" x="56" y="220">guard files, fast check on stop</text>
+      <rect class="d-box" x="40" y="264" width="260" height="72" rx="8"/>
+      <text class="d-t" x="56" y="294">Commands</text><text class="d-s" x="56" y="316">/roadmap, /feature, /release, /reading</text>
+
+      <rect class="d-group" x="470" y="30" width="290" height="330" rx="12"/>
+      <text class="d-cap" x="486" y="56">EACH PROJECT: FILES IT OWNS</text>
+      <rect class="d-box" x="490" y="72" width="250" height="72" rx="8"/>
+      <text class="d-m" x="506" y="102">CLAUDE.md, docs/</text><text class="d-s" x="506" y="124">rules, lessons, needs, roadmap</text>
+      <rect class="d-key" x="490" y="168" width="250" height="72" rx="8"/>
+      <text class="d-m d-on" x="506" y="198">scripts/check.sh</text><text class="d-s d-on" x="506" y="220">the one gate: pass or fail</text>
+      <rect class="d-opt" x="490" y="264" width="250" height="72" rx="8"/>
+      <text class="d-m" x="506" y="294">scripts/deploy.sh, smoke.sh</text><text class="d-s" x="506" y="316">optional, used by /release</text>
+
+      <line class="d-line" x1="300" y1="108" x2="488" y2="108" marker-end="url(#a1)"/>
+      <text class="d-l" x="394" y="100" text-anchor="middle">read</text>
+      <line class="d-line" x1="300" y1="196" x2="488" y2="196" marker-end="url(#a1)"/>
+      <text class="d-l" x="394" y="188" text-anchor="middle">run fast mode</text>
+      <path class="d-line" d="M300 284 H400 V222 H488" marker-end="url(#a1)"/>
+      <text class="d-l" x="408" y="258">run full mode</text>
+      <line class="d-line" x1="300" y1="316" x2="488" y2="316" marker-end="url(#a1)"/>
+      <text class="d-l" x="394" y="334" text-anchor="middle">release</text>
+
+      <rect class="d-box" x="822" y="168" width="98" height="30" rx="6"/><text class="d-t" x="871" y="188" text-anchor="middle">CI</text>
+      <rect class="d-box" x="822" y="210" width="98" height="30" rx="6"/><text class="d-t" x="871" y="230" text-anchor="middle">You</text>
+      <line class="d-line" x1="822" y1="183" x2="742" y2="183" marker-end="url(#a1)"/>
+      <line class="d-line" x1="822" y1="225" x2="742" y2="225" marker-end="url(#a1)"/>
+      <text class="d-l" x="871" y="156" text-anchor="middle">same gate</text>
+    </svg>
+    </div>
+    <figcaption>The kit knows nothing about a project's language or tools. It only assumes that <code>scripts/check.sh</code> exists and answers pass or fail. That is why one kit can serve Omiryn (Python and TypeScript) and any later project.</figcaption>
+  </figure>
+  <div class="two">
+    <div class="card"><h3>Shared, in devkit</h3><ul><li>4 agents, 4 commands, 2 hooks</li><li>Templates for the project files</li><li>Its own version tags, so a project can stay on a version it trusts</li></ul></div>
+    <div class="card"><h3>Owned by each project</h3><ul><li><code>CLAUDE.md</code>: rules, under 100 lines</li><li><code>scripts/check.sh</code>: its own lint, type, test and build commands</li><li><code>docs/lessons.md</code>: its own mistakes</li><li><code>docs/vision.md</code>, <code>needs.md</code>, <code>architecture.md</code>, <code>roadmap.md</code>: why, for whom, how, in what order</li><li>Optional: <code>scripts/deploy.sh</code> and <code>scripts/smoke.sh</code></li></ul></div>
+    <div class="card"><h3>How the kit is packaged</h3>
+<pre>devkit/
+  .claude-plugin/
+    plugin.json
+  agents/     4 agents
+  skills/     4 commands
+  hooks/      hooks.json
+  scripts/    hook scripts
+  templates/  project files</pre>
+      <p>A Claude Code plugin. Commands are typed with the kit's name in front, like <code>/devkit:feature</code>. A plugin cannot ship always-on rules, which is one more reason the rules live in each project.</p></div>
+  </div>
+</section>
+
+<section id="gate">
+  <div class="head"><span class="num">02</span><h2>The gate: one command, two modes</h2></div>
+  <p>Today Omiryn's checks are spread over about 10 commands, so they are easy to skip. The gate puts them behind one command that people, hooks, commands and CI all call the same way.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Mode</th><th>Runs</th><th>Time budget</th><th>Called by</th></tr></thead>
+    <tbody>
+      <tr><th><code>check.sh --fast</code></th><td>Lint and types, plus tests for the areas that changed</td><td>Under 1 minute</td><td>The stop hook, you while working</td></tr>
+      <tr><th><code>check.sh</code></th><td>Lint, types, all tests, all builds</td><td>Under 10 minutes</td><td><code>/feature</code>, <code>/release</code>, CI</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p><b>The contract:</b> exit code 0 means pass, anything else means fail. The last lines print one row per stage, so a person or an agent can see which stage broke. The time budgets are targets to test in phase 1, not measured numbers.</p>
+</section>
+
+<section id="feature">
+  <div class="head"><span class="num">03</span><h2>One feature, from ask to accepted</h2></div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 980 320" role="img" aria-label="Feature flow: ask, planner writes a spec, you approve it, build with tests first, full check, review by two fresh agents, you accept, done. A failed check or a review blocker loops back to build. Each blocker is logged in the lessons file.">
+      <defs><marker id="a2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+      <rect class="d-box" x="10" y="120" width="104" height="64" rx="8"/><text class="d-t" x="62" y="148" text-anchor="middle">Ask</text><text class="d-s" x="62" y="168" text-anchor="middle">one line</text>
+      <rect class="d-agent" x="132" y="120" width="104" height="64" rx="8"/><text class="d-t" x="184" y="148" text-anchor="middle">Planner</text><text class="d-s" x="184" y="168" text-anchor="middle">writes the spec</text>
+      <rect class="d-gate" x="254" y="120" width="104" height="64" rx="32"/><text class="d-t" x="306" y="148" text-anchor="middle">You</text><text class="d-s" x="306" y="168" text-anchor="middle">approve spec</text>
+      <rect class="d-box" x="376" y="120" width="104" height="64" rx="8"/><text class="d-t" x="428" y="148" text-anchor="middle">Build</text><text class="d-s" x="428" y="168" text-anchor="middle">tests, then code</text>
+      <rect class="d-key" x="498" y="120" width="104" height="64" rx="8"/><text class="d-t d-on" x="550" y="148" text-anchor="middle">Check</text><text class="d-s d-on" x="550" y="168" text-anchor="middle">full gate</text>
+      <rect class="d-agent" x="620" y="120" width="104" height="64" rx="8"/><text class="d-t" x="672" y="148" text-anchor="middle">Review</text><text class="d-s" x="672" y="168" text-anchor="middle">2 fresh agents</text>
+      <rect class="d-gate" x="742" y="120" width="104" height="64" rx="32"/><text class="d-t" x="794" y="148" text-anchor="middle">You</text><text class="d-s" x="794" y="168" text-anchor="middle">accept</text>
+      <rect class="d-box" x="864" y="120" width="104" height="64" rx="8"/><text class="d-t" x="916" y="148" text-anchor="middle">Done</text><text class="d-s" x="916" y="168" text-anchor="middle">commits ready</text>
+
+      <line class="d-line" x1="114" y1="152" x2="130" y2="152" marker-end="url(#a2)"/>
+      <line class="d-line" x1="236" y1="152" x2="252" y2="152" marker-end="url(#a2)"/>
+      <line class="d-line" x1="358" y1="152" x2="374" y2="152" marker-end="url(#a2)"/>
+      <line class="d-line" x1="480" y1="152" x2="496" y2="152" marker-end="url(#a2)"/>
+      <line class="d-line" x1="602" y1="152" x2="618" y2="152" marker-end="url(#a2)"/>
+      <line class="d-line" x1="724" y1="152" x2="740" y2="152" marker-end="url(#a2)"/>
+      <line class="d-line" x1="846" y1="152" x2="862" y2="152" marker-end="url(#a2)"/>
+
+      <path class="d-line" d="M550 184 V226 H440 V187" marker-end="url(#a2)"/>
+      <text class="d-l" x="495" y="244" text-anchor="middle">fail: fix, run again</text>
+      <path class="d-line" d="M672 120 V78 H428 V117" marker-end="url(#a2)"/>
+      <text class="d-l" x="550" y="68" text-anchor="middle">blocker found: fix, at most 2 rounds</text>
+
+      <line class="d-line" x1="690" y1="184" x2="690" y2="262" marker-end="url(#a2)"/>
+      <text class="d-l" x="700" y="228">each blocker is logged</text>
+      <rect class="d-box" x="618" y="264" width="144" height="40" rx="8"/><text class="d-m" x="690" y="289" text-anchor="middle">docs/lessons.md</text>
+    </svg>
+    </div>
+    <div class="legend">
+      <span><i class="sw agent"></i>agent with fresh context</span>
+      <span><i class="sw gate"></i>your decision</span>
+      <span><i class="sw key"></i>the gate</span>
+      <span><i class="sw"></i>main session</span>
+    </div>
+    <figcaption>You decide twice: what gets built, and whether it is good enough. Everything between those two points runs without you. The reviewers see only the spec and the diff, so they judge the code and not the story of how it was written.</figcaption>
+  </figure>
+
+  <h3>Three lanes, so small changes stay cheap</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Lane</th><th>For</th><th class="c">Spec</th><th class="c">Tests first</th><th class="c">Fast check</th><th class="c">Full check</th><th class="c">Reviewer</th><th class="c">Security</th><th class="c">You approve spec</th></tr></thead>
+    <tbody>
+      <tr><th>Tiny</th><td>A typo, copy text, one small file</td><td class="c none">·</td><td class="c none">·</td><td class="c"><i class="dot"></i></td><td class="c none">·</td><td class="c none">·</td><td class="c none">·</td><td class="c none">·</td></tr>
+      <tr><th>Normal</th><td>A feature or a bug fix</td><td class="c"><i class="dot"></i></td><td class="c"><i class="dot"></i></td><td class="c"><i class="dot"></i></td><td class="c"><i class="dot"></i></td><td class="c"><i class="dot"></i></td><td class="c none">·</td><td class="c"><i class="dot gate"></i></td></tr>
+      <tr><th>Risky</th><td>Login, private data, sharing, payments, database changes</td><td class="c"><i class="dot"></i></td><td class="c"><i class="dot"></i></td><td class="c"><i class="dot"></i></td><td class="c"><i class="dot"></i></td><td class="c"><i class="dot"></i></td><td class="c"><i class="dot"></i></td><td class="c"><i class="dot gate"></i></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The lane comes from the ask and from the files it will touch. Each project lists its own risky paths in <code>CLAUDE.md</code>.</p>
+
+  <div class="two">
+    <div class="card">
+      <h3>What a spec looks like</h3>
+      <pre>Goal: one sentence
+Serves: need N3, first-chat rate 40% to 70%
+Measured by: which events or counts
+Not in scope: what we leave alone
+Checks (each is pass or fail):
+  1. ...
+  2. ...
+Tests to write first: ...
+Files to touch: ...
+Risks: ...
+Questions for you: ...</pre>
+      <p>Half a page. If a check cannot be tested, it is rewritten until it can.</p>
+    </div>
+    <div class="card">
+      <h3>What a review finding looks like</h3>
+      <pre>BLOCKER  src/share/card.py:88
+A deleted note still shows on the card.
+How it fails: delete a note, reload the
+card, the line is still there.
+Missing test: yes</pre>
+      <p>An example with made-up details. Three levels: blocker, should fix, note. A finding is reported only when the reviewer is more than 80% sure.</p>
+    </div>
+  </div>
+</section>
+
+<section id="agents">
+  <div class="head"><span class="num">04</span><h2>Four agents, each with one job</h2></div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Agent</th><th>Job</th><th>Sees</th><th>Can</th><th>Cannot</th><th>Hands back</th></tr></thead>
+    <tbody>
+      <tr><th>architect</th><td>Turn needs into an architecture and a roadmap. Challenge weak bets</td><td>The vision, the needs, the code</td><td>Read and search</td><td>Edit files, run commands</td><td>Drafts of the architecture and roadmap, each item tied to a need</td></tr>
+      <tr><th>planner</th><td>Turn a roadmap item into a spec</td><td>The ask, the code, the rules, the lessons</td><td>Read and search</td><td>Edit files, run commands</td><td>A spec with pass or fail checks</td></tr>
+      <tr><th>reviewer</th><td>Find real bugs and missing tests</td><td>The spec and the diff, then the code around it</td><td>Read and search</td><td>Edit files</td><td>Findings with file, line and how it fails</td></tr>
+      <tr><th>security</th><td>Find ways data leaks or access breaks</td><td>The diff and the project's security notes</td><td>Read and search</td><td>Edit files</td><td>The same finding format</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>None of the four gets a shell, because a shell can write files. The main session hands them what they need and writes their drafts to disk. The builder is the main session, not a fourth agent. Reviewer and security run at the same time. No agent that writes code runs in parallel with another one that writes code, so two writers never touch the same files.</p>
+</section>
+
+<section id="guards">
+  <div class="head"><span class="num">05</span><h2>Guards that run by themselves</h2></div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Two guards. Before an edit, a hook blocks protected files such as .env. When the agent says it is done, a hook runs the fast check and makes the agent keep fixing if it fails.">
+      <defs><marker id="a3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+      <rect class="d-box" x="20" y="38" width="200" height="48" rx="8"/><text class="d-t" x="120" y="67" text-anchor="middle">Agent wants to edit a file</text>
+      <rect class="d-key" x="290" y="38" width="200" height="48" rx="8"/><text class="d-t d-on" x="390" y="58" text-anchor="middle">Guard hook</text><text class="d-s d-on" x="390" y="76" text-anchor="middle">is the path protected?</text>
+      <rect class="d-box" x="650" y="12" width="170" height="40" rx="8"/><text class="d-t" x="735" y="37" text-anchor="middle">Edit runs</text>
+      <rect class="d-bad" x="650" y="72" width="170" height="40" rx="8"/><text class="d-t" x="735" y="97" text-anchor="middle">Blocked, with the reason</text>
+      <line class="d-line" x1="220" y1="62" x2="288" y2="62" marker-end="url(#a3)"/>
+      <line class="d-line" x1="490" y1="54" x2="648" y2="33" marker-end="url(#a3)"/>
+      <line class="d-line" x1="490" y1="70" x2="648" y2="91" marker-end="url(#a3)"/>
+      <text class="d-l" x="565" y="30" text-anchor="middle">no</text>
+      <text class="d-l" x="560" y="102" text-anchor="middle">yes: .env, secrets</text>
+
+      <rect class="d-box" x="20" y="166" width="200" height="48" rx="8"/><text class="d-t" x="120" y="195" text-anchor="middle">Agent says it is done</text>
+      <rect class="d-key" x="290" y="166" width="200" height="48" rx="8"/><text class="d-t d-on" x="390" y="186" text-anchor="middle">Stop hook: fast check</text><text class="d-s d-on" x="390" y="204" text-anchor="middle">only if files changed</text>
+      <rect class="d-box" x="650" y="140" width="170" height="40" rx="8"/><text class="d-t" x="735" y="165" text-anchor="middle">Turn ends</text>
+      <rect class="d-bad" x="650" y="200" width="170" height="40" rx="8"/><text class="d-t" x="735" y="225" text-anchor="middle">Agent keeps fixing</text>
+      <line class="d-line" x1="220" y1="190" x2="288" y2="190" marker-end="url(#a3)"/>
+      <line class="d-line" x1="490" y1="182" x2="648" y2="161" marker-end="url(#a3)"/>
+      <line class="d-line" x1="490" y1="198" x2="648" y2="219" marker-end="url(#a3)"/>
+      <text class="d-l" x="565" y="158" text-anchor="middle">pass</text>
+      <text class="d-l" x="556" y="232" text-anchor="middle">fail, up to 3 tries</text>
+    </svg>
+    </div>
+    <figcaption>These two guards do not depend on the agent remembering a rule. After 3 failed tries the stop hook lets the turn end and reports the failure, so it can never loop forever.</figcaption>
+  </figure>
+</section>
+
+<section id="release">
+  <div class="head"><span class="num">06</span><h2>Release: one command, one tag, one way back</h2></div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 980 230" role="img" aria-label="Release pipeline: clean main, full check, version and changelog, you confirm, tag, deploy, smoke test, live. A failed smoke test redeploys the previous tag.">
+      <defs><marker id="a4" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+      <rect class="d-box" x="10" y="50" width="104" height="64" rx="8"/><text class="d-t" x="62" y="78" text-anchor="middle">main</text><text class="d-s" x="62" y="98" text-anchor="middle">clean tree</text>
+      <rect class="d-key" x="132" y="50" width="104" height="64" rx="8"/><text class="d-t d-on" x="184" y="78" text-anchor="middle">Check</text><text class="d-s d-on" x="184" y="98" text-anchor="middle">full gate</text>
+      <rect class="d-box" x="254" y="50" width="104" height="64" rx="8"/><text class="d-t" x="306" y="78" text-anchor="middle">Version</text><text class="d-s" x="306" y="98" text-anchor="middle">and changelog</text>
+      <rect class="d-gate" x="376" y="50" width="104" height="64" rx="32"/><text class="d-t" x="428" y="78" text-anchor="middle">You</text><text class="d-s" x="428" y="98" text-anchor="middle">confirm</text>
+      <rect class="d-box" x="498" y="50" width="104" height="64" rx="8"/><text class="d-t" x="550" y="78" text-anchor="middle">Tag</text><text class="d-s" x="550" y="98" text-anchor="middle">v0.2.0</text>
+      <rect class="d-box" x="620" y="50" width="104" height="64" rx="8"/><text class="d-t" x="672" y="78" text-anchor="middle">Deploy</text><text class="d-s" x="672" y="98" text-anchor="middle">deploy.sh</text>
+      <rect class="d-box" x="742" y="50" width="104" height="64" rx="8"/><text class="d-t" x="794" y="78" text-anchor="middle">Smoke test</text><text class="d-s" x="794" y="98" text-anchor="middle">smoke.sh</text>
+      <rect class="d-box" x="864" y="50" width="104" height="64" rx="8"/><text class="d-t" x="916" y="78" text-anchor="middle">Live</text><text class="d-s" x="916" y="98" text-anchor="middle">release done</text>
+      <line class="d-line" x1="114" y1="82" x2="130" y2="82" marker-end="url(#a4)"/>
+      <line class="d-line" x1="236" y1="82" x2="252" y2="82" marker-end="url(#a4)"/>
+      <line class="d-line" x1="358" y1="82" x2="374" y2="82" marker-end="url(#a4)"/>
+      <line class="d-line" x1="480" y1="82" x2="496" y2="82" marker-end="url(#a4)"/>
+      <line class="d-line" x1="602" y1="82" x2="618" y2="82" marker-end="url(#a4)"/>
+      <line class="d-line" x1="724" y1="82" x2="740" y2="82" marker-end="url(#a4)"/>
+      <line class="d-line" x1="846" y1="82" x2="862" y2="82" marker-end="url(#a4)"/>
+      <text class="d-l" x="184" y="136" text-anchor="middle">fail: stop,</text><text class="d-l" x="184" y="152" text-anchor="middle">nothing ships</text>
+      <text class="d-l" x="306" y="136" text-anchor="middle">feat: minor</text><text class="d-l" x="306" y="152" text-anchor="middle">fix: patch</text>
+      <path class="d-line" d="M794 114 V168 H672 V117" marker-end="url(#a4)"/>
+      <text class="d-l" x="733" y="188" text-anchor="middle">fail: deploy the previous tag</text>
+    </svg>
+    </div>
+    <figcaption>The version number and the changelog come from the commit messages, which already follow the <code>feat(area):</code> and <code>fix(area):</code> style. Every release has a tag, so going back is the same command with an older tag.</figcaption>
+  </figure>
+  <div class="two">
+    <div class="card"><h3>What keeps main ready to ship</h3><ul><li>Unfinished work sits behind a switch that is off</li><li>Nothing lands on main without a passing full check</li><li>CI runs the same check on every push</li></ul></div>
+    <div class="card"><h3>What stays with you</h3><ul><li>Confirming the version and the changelog</li><li>Pushing to GitHub</li><li>Saying yes to the deploy</li></ul></div>
+  </div>
+</section>
+
+<section id="lessons">
+  <div class="head"><span class="num">07</span><h2>The lessons loop: the part that compounds</h2></div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 780 300" role="img" aria-label="A loop: a bug is found, it is logged in the lessons file, it becomes a test or a one-line rule, every session loads it, and fewer bugs repeat.">
+      <defs><marker id="a5" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
+      <rect class="d-bad" x="40" y="30" width="250" height="64" rx="8"/><text class="d-t" x="165" y="58" text-anchor="middle">A bug is found</text><text class="d-s" x="165" y="78" text-anchor="middle">in review, CI or production</text>
+      <rect class="d-box" x="490" y="30" width="250" height="64" rx="8"/><text class="d-m" x="615" y="58" text-anchor="middle">docs/lessons.md</text><text class="d-s" x="615" y="78" text-anchor="middle">what broke and where it was found</text>
+      <rect class="d-key" x="490" y="206" width="250" height="64" rx="8"/><text class="d-t d-on" x="615" y="234" text-anchor="middle">A test or a one-line rule</text><text class="d-s d-on" x="615" y="254" text-anchor="middle">the fix that stays</text>
+      <rect class="d-agent" x="40" y="206" width="250" height="64" rx="8"/><text class="d-t" x="165" y="234" text-anchor="middle">Loaded every session</text><text class="d-s" x="165" y="254" text-anchor="middle">by the builder and the reviewer</text>
+      <line class="d-line" x1="290" y1="62" x2="488" y2="62" marker-end="url(#a5)"/><text class="d-l" x="389" y="54" text-anchor="middle">log it</text>
+      <line class="d-line" x1="615" y1="94" x2="615" y2="204" marker-end="url(#a5)"/><text class="d-l" x="625" y="154">turn it into</text>
+      <line class="d-line" x1="490" y1="238" x2="292" y2="238" marker-end="url(#a5)"/><text class="d-l" x="391" y="230" text-anchor="middle">lives in the repo</text>
+      <line class="d-line" x1="165" y1="206" x2="165" y2="96" marker-end="url(#a5)"/><text class="d-l" x="155" y="154" text-anchor="end">fewer repeats</text>
+      <text class="d-t" x="390" y="138" text-anchor="middle">Escape rate</text>
+      <text class="d-s" x="390" y="158" text-anchor="middle">production bugs ÷ all logged bugs</text>
+      <text class="d-s" x="390" y="176" text-anchor="middle">should fall over time</text>
+    </svg>
+    </div>
+    <figcaption>A plain file replaces ECC's automatic learning system. It is slower to fill but every line was a real mistake, and a person can read all of it.</figcaption>
+  </figure>
+  <div class="two">
+    <div class="card"><h3>One entry</h3><pre>2026-12-11 | found in: review
+What: deleted note still shown on card
+Fix: test added in tests/share/
+Rule: none needed</pre><p>An example with made-up details.</p></div>
+    <div class="card"><h3>How the files stay small</h3><ul><li>A lesson that became a test can be shortened to one line</li><li>A lesson that keeps coming back moves into <code>CLAUDE.md</code></li><li>A lesson true for every project moves into the kit's agents</li></ul></div>
+  </div>
+</section>
+
+<section id="measure">
+  <div class="head"><span class="num">08</span><h2>How we know it works: three kinds of numbers</h2></div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Measure</th><th>Where the number comes from</th><th>Should go</th></tr></thead>
+    <tbody>
+      <tr><td colspan="3" class="grp">Product: is the person better off?</td></tr>
+      <tr><th>Target number</th><td>Set per need in <code>docs/needs.md</code>, read 7 days after release</td><td>To its goal</td></tr>
+      <tr><th>Adoption</th><td>Share of active users who use the new feature in its first week</td><td>Up</td></tr>
+      <tr><th>Return</th><td>Share of those users who come back the week after</td><td>Up</td></tr>
+      <tr><td colspan="3" class="grp">Guardrails: what must not get worse</td></tr>
+      <tr><th>Errors and speed</th><td>Production logs: failed requests, reply time</td><td>Flat or better</td></tr>
+      <tr><th>Cost per use</th><td>Model and hosting cost ÷ usage</td><td>Flat or better</td></tr>
+      <tr><td colspan="3" class="grp">Engineering: is the kit doing its job?</td></tr>
+      <tr><th>First-try pass</th><td>Share of features where the full check passes on the first run</td><td>Up</td></tr>
+      <tr><th>Escape rate</th><td>Lessons marked production ÷ all lessons</td><td>Down</td></tr>
+      <tr><th>Ask to accepted</th><td>Time from the ask to your yes</td><td>Down</td></tr>
+      <tr><th>Releases per week</th><td>Count of version tags</td><td>Up</td></tr>
+      <tr><th>Rollbacks</th><td>Count of deploys of an older tag</td><td>Near zero</td></tr>
+      <tr><th>Reviewer test</th><td>10 past diffs, each with a known bug from our own history. How many the reviewer catches</td><td>8 or more</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Product numbers decide what to build next. Guardrails decide whether a release stays. Engineering numbers decide how to improve the kit. I have not yet checked what Omiryn can measure in production today, so phase 3 starts with that check.</p>
+  <p>The reviewer test is how the kit itself gets better with proof. Each new version of an agent must score at least as well as the last one before a project moves to it.</p>
+</section>
+
+<section id="phases">
+  <div class="head"><span class="num">09</span><h2>Build order: six phases, each with a test to leave it</h2></div>
+  <div class="phases">
+    <div class="phase"><span class="n">Phase 1</span><h3>Base</h3>
+      <ul><li>Plugin skeleton</li><li>Templates: <code>CLAUDE.md</code>, <code>check.sh</code>, <code>lessons.md</code></li><li>The gate contract, written down</li><li>Omiryn gets its own three files</li></ul>
+      <div class="exit"><b>Leave when:</b> Omiryn's full check passes on main with one command.</div><span class="where">devkit, then Omiryn</span></div>
+    <div class="phase"><span class="n">Phase 2</span><h3>Feature flow</h3>
+      <ul><li>planner, reviewer, security</li><li><code>/feature</code> with the three lanes</li><li>Spec and finding formats</li></ul>
+      <div class="exit"><b>Leave when:</b> two real Omiryn features go through the flow, and the reviewer catches a bug we plant on purpose.</div><span class="where">devkit, tried on Omiryn</span></div>
+    <div class="phase"><span class="n">Phase 3</span><h3>Need to roadmap</h3>
+      <ul><li>Templates: vision, needs, architecture, roadmap</li><li>The architect agent and <code>/roadmap</code></li><li>The "no trace, no build" rule in the planner and reviewer</li><li>A check of what Omiryn can measure today</li></ul>
+      <div class="exit"><b>Leave when:</b> every Omiryn roadmap item traces to a need with a target number, and you have signed off the vision and the needs.</div><span class="where">devkit, then Omiryn. It can start from Omiryn's existing problem, architecture and roadmap docs.</span></div>
+    <div class="phase"><span class="n">Phase 4</span><h3>Release</h3>
+      <ul><li><code>/release</code>: version, changelog, tag</li><li>Deploy and smoke steps through the project's scripts</li><li>CI file that runs the gate</li></ul>
+      <div class="exit"><b>Leave when:</b> Omiryn is tagged <code>v0.2.0</code> through <code>/release</code> and CI is green.</div><span class="where">devkit, then Omiryn</span></div>
+    <div class="phase"><span class="n">Phase 5</span><h3>Guard and learn</h3>
+      <ul><li>Guard hook for protected files</li><li>Stop hook with the fast check</li><li>Lessons loop wired into <code>/feature</code></li></ul>
+      <div class="exit"><b>Leave when:</b> an edit to <code>.env</code> is blocked, and a failing fast check keeps the agent working.</div><span class="where">devkit</span></div>
+    <div class="phase"><span class="n">Phase 6</span><h3>Measure and tune</h3>
+      <ul><li><code>/reading</code>: after a release, compare each target number with its goal and write the result next to the need</li><li>The reviewer test set</li><li>All three kinds of numbers, recorded</li></ul>
+      <div class="exit"><b>Leave when:</b> one released feature has a reading with a keep, change or remove decision, and the reviewer catches 8 of 10 known bugs.</div><span class="where">devkit and Omiryn</span></div>
+  </div>
+  <p>Phase 1 comes first because every later part calls the gate. Each phase is usable by itself, so we can stop after any of them and still be better off.</p>
+</section>
+
+<section id="risks">
+  <div class="head"><span class="num">10</span><h2>What can go wrong, and the answer built into the plan</h2></div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Risk</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><th>Checks are slow, so they get skipped</th><td>A fast mode with a time budget. The full check runs only at the gates.</td></tr>
+      <tr><th>The reviewer floods us with noise</th><td>The 80% rule, three levels, and at most 2 review rounds.</td></tr>
+      <tr><th>Agents cost too many tokens</th><td>Three lanes. A tiny change uses no agent at all.</td></tr>
+      <tr><th>Rule files grow until nobody reads them</th><td><code>CLAUDE.md</code> stays under 100 lines. Lessons turn into tests.</td></tr>
+      <tr><th>The stop hook loops</th><td>3 tries, then it lets go and reports the failure.</td></tr>
+      <tr><th>A green check with thin tests</th><td>The planner lists tests before code. The reviewer flags any check with no test.</td></tr>
+      <tr><th>Two sessions in one checkout</th><td>One writer per set of files, and a private test database per session.</td></tr>
+      <tr><th>A wrong product idea</th><td>Reduced, not removed. Each feature names its need and target number, and a reading after release shows if the number moved. Choosing the bet stays your call.</td></tr>
+      <tr><th>Numbers that mean nothing with few users</th><td>With few users the reading is direct: watch 5 people try it and count who finishes.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="decide">
+  <div class="head"><span class="num">11</span><h2>Your calls before phase 1</h2></div>
+  <div class="decide">
+    <ol>
+      <li><b>When do you approve a spec?</b><span>Suggested: normal and risky lanes. Tiny changes skip it.</span></li>
+      <li><b>Which Omiryn branch gets its three files?</b><span>Suggested: <code>main</code>, since tooling touches everything.</span></li>
+      <li><b>Turn on CI in phase 3?</b><span>Suggested: yes, with GitHub Actions. You do the push.</span></li>
+      <li><b>Which model reviews?</b><span>Suggested: the same model as the builder for now. A different model later gives a more independent second opinion.</span></li>
+      <li><b>Who writes the vision and the needs?</b><span>Suggested: you do. The architect agent drafts from what exists and challenges weak parts, and nothing counts until you sign it off.</span></li>
+      <li><b>Should the need-to-roadmap phase move earlier?</b><span>Decided on 12 Dec 2026: no. It stays phase 3, after the feature flow works.</span></li>
+      <li><b>Is the name devkit fine?</b><span>It shows up in the command names, so it is cheaper to change now than later.</span></li>
+    </ol>
+  </div>
+</section>
+
+<footer>Source: <span class="mono">docs/plan.html</span> in the devkit repo. Ideas for the loop, the read-only planner, the fresh reviewer and the hooks come from the open-source ECC kit. The trace from need to reading, the gate, the release flow, the lanes and the measures are our own.</footer>
+
+</main>
+</body>
+</html>
