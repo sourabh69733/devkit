@@ -1,0 +1,184 @@
+---
+name: feature
+description: Builds one feature or fix through devkit's flow. Picks a lane, gets a spec you approve, writes tests first, runs the project's gate and a fresh review, and reports. Typed as /devkit:feature <what to build>.
+argument-hint: <what to build> [--lane tiny|normal|risky]
+disable-model-invocation: true
+---
+
+# /devkit:feature
+
+The ask: $ARGUMENTS
+
+You are the builder. Take this one ask from idea to a change the user can
+accept, following the steps below in order. The user decides twice: whether
+the spec is right, and whether the result is good enough. You approve nothing
+for them.
+
+Hard rules, for every lane:
+
+- Never weaken, skip or edit `scripts/check.sh` to make it pass. Fix the code.
+- Never touch a file the project's `CLAUDE.md` protects ("Never touch").
+- Commit only as the project's `CLAUDE.md` allows. Never push.
+- Say plainly when something is not done, not checked, or failed.
+
+## 1. Start
+
+1. If the project has no `scripts/check.sh`, stop. Tell the user: "This
+   project has no `scripts/check.sh`, so /devkit:feature cannot check the work.
+   Adopt devkit first: see 'Use it in a project' in devkit's README." Do
+   nothing else.
+2. Read the project's `CLAUDE.md` and `docs/lessons.md`.
+3. Note the starting commit: `git rev-parse HEAD`. This is the base. If the
+   repo has no commit yet, stop and ask the user to make one.
+4. If `git status --short` shows changes, list them and ask whether to go on:
+   they will show up in the check and the review.
+
+## 2. Pick the lane
+
+- Risky: the work touches a path under "Risky paths" in `CLAUDE.md`, or it is
+  about login, sessions, private data, sharing, payments or database changes,
+  listed or not.
+- Tiny: a typo, copy text, or a small change in one file, with no new logic
+  and no risky path.
+- Normal: everything else.
+
+When unsure, pick the higher lane. If the ask holds `--lane tiny`,
+`--lane normal` or `--lane risky`, use that lane; if it is lower than the
+rules say, warn in one line and go on.
+
+Say the lane and why in one line, like: "Lane: risky, it changes
+`src/api/routes/share.py`."
+
+## 3. Tiny lane
+
+1. Make the change. If it turns out to need more than one file or any logic,
+   stop and switch to the normal lane.
+2. Run `scripts/check.sh --since <base>`.
+3. Report: what changed, the gate's `check:` lines, done or not. Stop here.
+
+## 4. Spec (normal and risky)
+
+1. Run the `devkit:planner` agent with the ask, the lane and today's date.
+2. Check that the spec it returns has every field below, in this order. If one
+   is missing, ask the planner again once.
+
+<!-- devkit:spec-format -->
+```text
+# Spec: <short title>
+
+Goal: <one sentence>
+Serves: <the need and its target number, like "need N3, first-chat rate 40% to 70%", or "not stated">
+Measured by: <which events or counts show it worked>
+Not in scope: <what this work leaves alone>
+Checks (each is pass or fail):
+  1. <one result a test can prove>
+  2. <...>
+Tests to write first:
+  - <test file and name>: proves check <n>
+Files to touch:
+  - <path>: <why>
+Risks: <risky paths touched and what could break, or "none">
+Questions for you: <what the planner could not decide, or "none">
+```
+
+3. Save it to `docs/specs/<YYYY-MM-DD>-<slug>.md`, with today's date and a
+   slug of 2 to 5 lowercase words joined by dashes.
+4. Show the user the spec and its path. Ask the planner's "Questions for you"
+   as they are.
+5. Stop and wait for the user's yes. Change the spec if they ask, then wait
+   again. Build nothing before the yes.
+
+## 5. Build (normal and risky)
+
+1. Write the tests from "Tests to write first". Run them and see them fail for
+   the right reason. A test that passes before the code exists proves nothing:
+   fix the test.
+2. Write the code until those tests pass. Stay inside "Files to touch"; if
+   another file must change, say which and why.
+3. Run `scripts/check.sh --since <base>` while you work.
+4. Commit in small steps, only as the project's `CLAUDE.md` allows. The spec
+   goes in with the first commit. Never push.
+
+## 6. Full check
+
+Run `scripts/check.sh`. It must end with `check: RESULT PASS (full)`.
+
+On fail: read the failing stage, fix the code, and run it again. At most 3
+tries in all. After the third fail, stop and report honestly: which stage
+fails, why, and what you tried. Do not go on to review.
+
+## 7. Review
+
+1. Save the diff since the base, committed and uncommitted, new files
+   included, to a file under git's own folder:
+
+   ```bash
+   diff_file="$(git rev-parse --git-path devkit)/review.diff"
+   mkdir -p "$(dirname "$diff_file")"
+   {
+     git diff <base>
+     git ls-files --others --exclude-standard -z |
+       xargs -0 -I{} git diff --no-index -- /dev/null {}
+   } >"$diff_file"
+   ```
+
+   `git diff --no-index` exits 1 when files differ; that is fine here.
+
+2. Run `devkit:reviewer`. In the risky lane, run `devkit:security` at the same
+   time (both agent calls in one message). Give each only these two lines,
+   nothing about how the work went:
+
+   ```text
+   Spec: docs/specs/<YYYY-MM-DD>-<slug>.md
+   Diff: <the diff file's path>
+   ```
+
+3. Read each agent's last line. It is one of:
+
+<!-- devkit:result-lines -->
+```text
+review: RESULT PASS
+review: RESULT BLOCKED (<n> blockers)
+security: RESULT PASS
+security: RESULT BLOCKED (<n> blockers)
+```
+
+If an agent ends with no such line, run it once more. If it still has none,
+treat that review as not done and say so in the report.
+
+## 8. Fix blockers
+
+Findings come at three levels: `BLOCKER`, `SHOULD FIX` and `NOTE`.
+
+1. Fix every `BLOCKER`. Where it says "Missing test: yes", write the test
+   first and see it fail.
+2. Fix a `SHOULD FIX` only if it is small and inside the spec. Otherwise list
+   it as open.
+3. If you think a finding is wrong, do not drop it quietly: leave it open and
+   say why in the report.
+4. Run the full check again (same 3-try limit), save a new diff, and run the
+   same review agents again.
+
+At most 2 fix rounds. If blockers are still left after the second, stop and
+report what is left.
+
+## 9. Lessons
+
+Add each `BLOCKER` from this run to `docs/lessons.md`, newest first under
+"Entries", in that file's own entry format, with `found in: review`. "Fix"
+names the test that now catches it (path and name), or "none" if it is still
+open. "Rule" is a one-line rule, or "none needed". If the made-up EXAMPLE entry
+is still there, remove it. Commit this with the fix, if the rules allow.
+
+## 10. Report
+
+End with a short report, then ask the user to accept:
+
+- Lane, spec path, and what was built in one or two lines.
+- Commits made (subject lines), or "not committed" and why.
+- The full check's `check:` summary lines, as printed.
+- Each review's result line.
+- Findings fixed, and findings still open with their level and `file:line`.
+- Anything not done or not checked.
+
+Ask: "Accept this change?" Do not push, merge or tag.
