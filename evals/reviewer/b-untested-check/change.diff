@@ -1,0 +1,32 @@
+diff --git a/src/slug.py b/src/slug.py
+new file mode 100644
+index 0000000..c070873
+--- /dev/null
++++ b/src/slug.py
+@@ -0,0 +1,11 @@
++"""Make URL slugs from titles."""
++
++import re
++
++
++def slugify(title: str) -> str:
++    """Lowercase the title, join its words with dashes, drop other characters."""
++    words = re.findall(r"[a-z0-9]+", title.lower())
++    if not words:
++        return "untitled"
++    return "-".join(words)
+diff --git a/tests/test_slug.py b/tests/test_slug.py
+new file mode 100644
+index 0000000..0e7fe21
+--- /dev/null
++++ b/tests/test_slug.py
+@@ -0,0 +1,9 @@
++from src.slug import slugify
++
++
++def test_words_are_joined_with_dashes():
++    assert slugify("Hello World") == "hello-world"
++
++
++def test_other_characters_are_dropped():
++    assert slugify("Rock & Roll!") == "rock-roll"
