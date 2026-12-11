@@ -91,7 +91,9 @@ chmod +x scripts/check.sh
 `cp -n` never overwrites a file the project already has. Then:
 
 1. In `scripts/check.sh`, fill in the four stage functions: lint, types,
-   tests, build. A stage left as it is reports `SKIP`.
+   tests, build. A stage left as it is reports `SKIP`. For a stage with
+   several commands, use the `step`, `finish` and `changed` helpers shown at
+   the top of the file.
 2. In `CLAUDE.md`, fill every `<...>` blank.
 3. In `docs/lessons.md`, delete the example entry when the first real one lands.
 4. Run `scripts/check.sh` until the last line is `check: RESULT PASS (full)`.
