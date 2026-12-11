@@ -10,8 +10,15 @@ Updated 2026-12-12.
 
 - Phase 1, kit side: done. Plugin skeleton, the three project templates and
   the gate contract ([gate-contract.md](gate-contract.md)).
-- Phase 1, Omiryn side: not started. Omiryn still needs its own three files.
-- Phases 2 to 6: not started.
+- Phase 1, Omiryn side: its three files are in place but not committed. Its
+  full check still fails on older problems, which an Omiryn session is fixing.
+- Phase 2, kit side: done (version 0.2.0). The formats in
+  [feature-flow.md](feature-flow.md); the read-only planner, reviewer and
+  security agents; `/devkit:feature` with the three lanes; model-free tests in
+  the gate; and a first reviewer trial in `evals/` (3 of 3 cases as expected).
+- Phase 2, real test: still to do. Two real Omiryn features through the flow,
+  and a planted bug caught.
+- Phases 3 to 6: not started.
 
 ## Goal
 
