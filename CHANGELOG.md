@@ -18,4 +18,5 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Gate contract: `--since <ref>`, and why fast mode must see committed work.
 - README: what is built now, the layout, how a project adopts the templates.

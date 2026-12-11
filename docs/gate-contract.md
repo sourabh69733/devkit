@@ -10,7 +10,23 @@ The kit knows nothing about a project's language. It only relies on this contrac
 |---|---|---|---|
 | `scripts/check.sh` | full | lint, types, tests, build | under 10 minutes |
 | `scripts/check.sh --fast` | fast | lint, types, tests on the changed files; build is skipped | under 1 minute |
+| `scripts/check.sh --since <ref>` | fast | as `--fast`, and the changed files also hold work committed since `<ref>` | under 1 minute |
 | `scripts/check.sh --help` | | none, prints usage | |
+
+The usage text it prints:
+
+```text
+Usage: scripts/check.sh [--fast | --since <ref>]
+
+  (no flag)      full check: lint, types, tests, build
+  --fast         fast check: lint, types, tests on changed files; build skipped
+                 (changed: staged, unstaged and untracked files)
+  --since <ref>  fast check that also counts files changed in commits since
+                 the merge base of <ref> and HEAD
+  -h, --help     show this help
+
+Exit code: 0 pass, 1 fail, 2 usage error.
+```
 
 - It needs no arguments.
 - It works from any current directory. It finds the project root by its own
@@ -49,8 +65,14 @@ project.
 Outside a git repo, or with no changed files, the list is empty. A stage may
 then check everything, check nothing and report `SKIP`, or anything in between.
 
-Fast mode does not see changes that are already committed. That is on purpose:
-it is for the edit loop. CI and releases use full mode.
+Plain `--fast` does not see changes that are already committed. Work is
+committed in small steps, so a hook or a command that runs at the end of a
+piece of work uses `--since <ref>`, for example `--since main`. The list then
+also holds every file changed in commits between the merge base of `<ref>` and
+HEAD. Deleted files are still left out, and the list stays sorted and unique.
+
+`--since` with no value, or with a ref git cannot find, is a usage error: exit
+2 and no stage runs. Outside a git repo, `--since` acts like `--fast` there.
 
 ## Output
 
@@ -77,7 +99,7 @@ check: RESULT FAIL (full)
 |---|---|
 | 0 | RESULT PASS |
 | 1 | RESULT FAIL |
-| 2 | Usage error, for example an unknown flag. No stage runs and no summary is printed |
+| 2 | Usage error: an unknown flag, or `--since` with no ref or a ref git cannot find. No stage runs and no summary is printed |
 
 ## When the result is PASS
 
@@ -86,8 +108,8 @@ no stage passed (all four are `SKIP`).
 
 ## Changes from the first draft
 
-The first draft of this contract came with the phase 1 plan. Two changes, each
-for a real problem found while building it:
+The first draft of this contract came with the phase 1 plan. Three changes,
+each for a real problem found while building or reviewing it:
 
 1. **A full check where nothing ran is a FAIL, not a PASS.** A project that
    copies the template and fills in nothing would otherwise get a green gate
@@ -96,6 +118,10 @@ for a real problem found while building it:
 2. **A stage fails if any command in it fails, not only the last one.** A stage
    like `pytest; npm test` would otherwise pass when `pytest` fails. The
    template runs each stage with `set -e` and `pipefail` to make this true.
+3. **`--since <ref>` lets fast mode see committed work.** Our commit rule has a
+   worker commit in small steps while it works. By the time a stop hook or
+   `/feature` runs the fast check, the work is already committed, so plain
+   `--fast` would see no changed files and check nothing.
 
 ## What the template adds
 
@@ -103,7 +129,8 @@ for a real problem found while building it:
 stage functions; the rest is shared. Inside a stage:
 
 - The current directory is the project root.
-- `"$@"` holds the changed files in fast mode. In full mode it is empty.
+- `"$@"` holds the changed files in fast mode (`--fast` or `--since`). In full
+  mode it is empty.
 - `$CHECK_MODE` is `full` or `fast`.
 - `skip` ends the stage as `SKIP`.
 - Each stage runs in its own subshell, so a `cd` or `exit` in one stage cannot
