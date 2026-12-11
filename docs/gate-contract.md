@@ -123,6 +123,22 @@ each for a real problem found while building or reviewing it:
    `/feature` runs the fast check, the work is already committed, so plain
    `--fast` would see no changed files and check nothing.
 
+## Changes after first adoption
+
+Omiryn was the first project to fill in the template. Its worker had to write
+three helpers that every project with several commands per stage needs, so
+they moved into the template. The contract itself did not change.
+
+1. **`step` and `finish`.** Under `set -e` a stage stops at its first failing
+   command, so one run did not show every problem inside a stage. `step` runs
+   one command, notes a failure and goes on; the stage still ends `FAIL`.
+2. **`changed`.** In fast mode each stage has to decide what a change needs,
+   for example "run the web tests only when `web/` changed". `changed` answers
+   that from the list the gate already has.
+3. **A warning about `grep`.** Under `set -e` and `pipefail`, a `grep` with no
+   match ended a stage as `FAIL` with no message. The template now says so,
+   next to where a stage is filled in.
+
 ## What the template adds
 
 `templates/scripts/check.sh` follows this contract. A project fills in four
@@ -135,5 +151,19 @@ stage functions; the rest is shared. Inside a stage:
 - `skip` ends the stage as `SKIP`.
 - Each stage runs in its own subshell, so a `cd` or `exit` in one stage cannot
   break the others.
+
+Helpers for a stage with several commands. All are optional; a stage that uses
+none of them works as before.
+
+| Helper | What it does |
+|---|---|
+| `step CMD...` | Runs one command in its own subshell with `set -e`. A failure is printed and noted, and the stage goes on. A noted failure makes the stage `FAIL`, even if the stage never calls `finish` |
+| `finish` | The last line of a stage that uses `step`: `SKIP` when no step ran, `FAIL` when one failed, else `PASS` |
+| `changed PATTERN...` | True in full mode. In fast mode, true when a changed file matches one of the shell patterns, like `'*.py'` or `'web/*'` |
+
+Use `changed` as `if changed ...; then step ...; fi`.
+
+A `grep` that finds nothing fails the stage under `set -e` and `pipefail`. Add
+`|| true` where no match is fine.
 
 It runs on macOS's default bash 3.2 and on Linux bash.

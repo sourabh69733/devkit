@@ -22,5 +22,6 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Gate contract: `--since <ref>`, and why fast mode must see committed work.
 - `docs/plan.md` is now a short summary of the current `docs/plan.html`: 6 phases, 4 agents, 4 commands, 2 hooks, the trace.
 - devkit's own lint stage uses `step`, so one run lists every script that fails.
+- Gate contract: the template helpers, and a new "Changes after first adoption" section.
 - README: what is built now, the layout, how a project adopts the templates.
 - README: the flow table and "what lives where" match the 6-phase plan; "format on edit" is dropped.
