@@ -16,6 +16,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - devkit's own gate `scripts/check.sh`, built from the template: lint, types, tests, build.
 - Gate option `--since <ref>`: a fast check that also sees files changed in commits since the merge base of `<ref>` and HEAD.
 - Gate helpers in the template: `step` (run a command, note a failure, go on), `finish` (end a stage that uses steps), `changed` (does a change match these paths?).
+- Phase 2, the feature flow (version 0.2.0):
+  - `docs/feature-flow.md`: the three lanes and their steps, the spec format, the finding format and the `review:` and `security:` result lines.
+  - Read-only agents `planner`, `reviewer` and `security` in `agents/` (tools Read, Grep, Glob; no model set).
+  - `/devkit:feature` in `skills/feature/SKILL.md`: user-started only; lane, spec you approve, tests first, full check, fresh review, lessons, report.
+  - `tests/kit.sh`, run by the gate: agent and skill frontmatter, read-only tools, and every copy of a format matches `docs/feature-flow.md`.
+  - The reviewer trial in `evals/`: 3 small cases and `evals/run.sh`, run by hand since it calls a model.
 
 ### Changed
 
@@ -25,3 +31,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Gate contract: the template helpers, and a new "Changes after first adoption" section.
 - README: what is built now, the layout, how a project adopts the templates.
 - README: the flow table and "what lives where" match the 6-phase plan; "format on edit" is dropped.
+- Plugin version 0.2.0.
+- devkit's own tests stage runs `tests/run.sh` and `tests/kit.sh` as two steps.
+- Review findings take their line number from the file, not from the diff (found in the first reviewer trial).
+- README: phase 2 status, the new files, and how to try `/devkit:feature` with `claude --plugin-dir`.
+- `docs/plan.md`: status for phases 1 and 2.
