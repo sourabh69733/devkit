@@ -110,21 +110,18 @@ fails, why, and what you tried. Do not go on to review.
 ## 7. Review
 
 1. Save the diff since the base, committed and uncommitted, new files
-   included, to a file under git's own folder:
+   included, with the script that comes with this skill. It is one command,
+   so a permission rule can allow it:
 
    ```bash
-   diff_file="$(git rev-parse --absolute-git-dir)/devkit/review.diff"
-   mkdir -p "$(dirname "$diff_file")"
-   {
-     git diff <base>
-     git ls-files --others --exclude-standard -z |
-       xargs -0 -I{} git diff --no-index -- /dev/null {}
-   } >"$diff_file"
+   bash "${CLAUDE_SKILL_DIR}/review-diff.sh" <base>
    ```
 
-   `git diff --no-index` exits 1 when files differ; that is fine here. The
-   file is never committed, and in a normal clone it sits inside the project,
-   so the agents can read it without a permission prompt.
+   It prints the diff file's full path, under git's own folder. The file is
+   never committed, and in a normal clone it sits inside the project, so the
+   agents can read it without a permission prompt. If the script is denied
+   or fails, stop and report it. Do not build the diff another way: a diff
+   that misses new files gets a review that misses them too.
 
 2. Run `devkit:reviewer`. In the risky lane, run `devkit:security` at the same
    time (both agent calls in one message). Give each only these two lines,

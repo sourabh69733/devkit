@@ -201,6 +201,56 @@ check_no_dashes() {
 # Tests on the kit itself
 # ---------------------------------------------------------------------------
 
+test_review_diff_saves_every_change_since_the_base() {
+  (
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+    export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com
+    export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+    cd "$1" || exit 1
+    git init -q && mkdir sub &&
+      printf 'a\n' >a.txt && printf 'b\n' >b.txt && printf 'c\n' >c.txt &&
+      printf '*.log\n' >.gitignore && git add -A && git commit -q -m base
+  ) || {
+    oops "could not set up the repo"
+    return
+  }
+  base=$(git -C "$1" rev-parse HEAD)
+  (
+    cd "$1" || exit 1
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com
+    export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+    printf 'committed\n' >>a.txt && git commit -q -am "change a"
+    printf 'staged\n' >>b.txt && git add b.txt
+    printf 'unstaged\n' >>c.txt
+    mkdir -p "new dir" && printf 'untracked\n' >"new dir/n.txt"
+    printf 'ignored\n' >x.log
+  )
+  out=$(cd "$1/sub" && bash "$kit_root/skills/feature/review-diff.sh" "$base")
+  code=$?
+  [ "$code" -eq 0 ] || oops "review-diff.sh exited $code"
+  want="$(cd "$1" && git rev-parse --absolute-git-dir)/devkit/review.diff"
+  [ "$out" = "$want" ] || oops "review-diff.sh printed '$out', wanted '$want'"
+  for line in '+committed' '+staged' '+unstaged' '+untracked'; do
+    grep -qxF -- "$line" "$want" 2>/dev/null || oops "the review diff has no line '$line'"
+  done
+  # git ends a path with a space in it with a tab on this line.
+  grep -q '^+++ b/new dir/n.txt' "$want" 2>/dev/null || oops "the review diff misses the untracked file's path"
+  if grep -qF 'ignored' "$want" 2>/dev/null; then oops "the review diff holds an ignored file"; fi
+  [ -z "$(git -C "$1" status --porcelain --ignored | grep devkit)" ] ||
+    oops "the review diff shows up in git status"
+  (cd "$1" && bash "$kit_root/skills/feature/review-diff.sh" no-such-ref >/dev/null 2>&1)
+  [ $? -eq 2 ] || oops "a bad base did not exit 2"
+}
+
+test_skill_saves_the_diff_with_the_script() {
+  # One plain command, so a narrow permission rule can allow it.
+  grep -qF '"${CLAUDE_SKILL_DIR}/review-diff.sh" <base>' "$kit_root/$skill" ||
+    oops "$skill does not save the diff with review-diff.sh"
+  if grep -qF 'git ls-files --others' "$kit_root/$skill"; then
+    oops "$skill still spells out the diff commands"
+  fi
+}
+
 test_agents_have_valid_frontmatter_and_read_only_tools() { check_agent_set "$kit_root"; }
 test_skill_has_frontmatter_and_argument_hint() { check_skill "$kit_root"; }
 test_formats_match_the_flow_doc() { check_formats "$kit_root"; }
