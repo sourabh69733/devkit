@@ -9,3 +9,4 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 - Repo basics: `.gitignore` and this changelog.
 - Plugin manifest `.claude-plugin/plugin.json` (name `devkit`, version `0.1.0`).
+- The gate contract for `scripts/check.sh`: `docs/gate-contract.md`.
