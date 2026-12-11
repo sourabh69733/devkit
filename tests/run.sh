@@ -132,6 +132,13 @@ test_template_has_fill_in_markers() {
   done
 }
 
+test_kit_gate_matches_template() {
+  part() { sed -n '/^# The gate itself/,$p' "$1"; }
+  [ -n "$(part "$template")" ] || oops "template has no '# The gate itself' line"
+  [ "$(part "$template")" = "$(part "$kit_root/scripts/check.sh")" ] ||
+    oops "scripts/check.sh no longer matches the template below '# The gate itself'"
+}
+
 test_all_pass() {
   new_project "$1/p"
   fill_all true

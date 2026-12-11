@@ -13,3 +13,4 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Template gate `templates/scripts/check.sh`: four stages to fill in, full and fast modes, bash 3.2 safe.
 - Templates `templates/CLAUDE.md` (project rules) and `templates/docs/lessons.md` (past mistakes).
 - Tests for the template gate: `tests/run.sh`, plain bash and git.
+- devkit's own gate `scripts/check.sh`, built from the template: lint, types, tests, build.
