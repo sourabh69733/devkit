@@ -1,0 +1,16 @@
+# OS and editor files
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Secrets: never commit these
+.env
+.env.*
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Scratch output
+*.log
+tmp/

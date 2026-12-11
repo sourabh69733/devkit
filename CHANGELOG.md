@@ -1,0 +1,10 @@
+# Changelog
+
+All notable changes to devkit are listed here.
+Versions follow [Semantic Versioning](https://semver.org/).
+
+## Unreleased
+
+### Added
+
+- Repo basics: `.gitignore` and this changelog.
