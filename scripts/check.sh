@@ -23,17 +23,15 @@ stage_lint() {
   while IFS= read -r -d '' f; do
     scripts+=("$f")
   done < <(find . -name '*.sh' -not -path './.git/*' -print0)
-  rc=0
   for f in "${scripts[@]}"; do
-    bash -n "$f" || rc=1
+    step bash -n "$f"
   done
-  printf 'bash -n: %d script(s)\n' "${#scripts[@]}"
   if command -v shellcheck >/dev/null 2>&1; then
-    shellcheck "${scripts[@]}" || rc=1
+    step shellcheck "${scripts[@]}"
   else
     printf 'shellcheck: not installed, not run\n'
   fi
-  return "$rc"
+  finish
 }
 
 # Types: the plugin manifest parses and has a name and a version.
