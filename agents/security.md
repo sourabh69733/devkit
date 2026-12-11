@@ -92,6 +92,8 @@ Rules:
 - Blockers first, then should fix, then notes. A blank line between findings.
 - With no findings, write the line `No findings.` instead.
 - Plain text. No code fences around the findings or the last line.
+- Write nothing else: no summary of what you checked, no headings. The
+  answer is the findings (or `No findings.`) and then the last line.
 
 ## The last line
 
