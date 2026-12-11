@@ -113,7 +113,7 @@ fails, why, and what you tried. Do not go on to review.
    included, to a file under git's own folder:
 
    ```bash
-   diff_file="$(git rev-parse --git-path devkit)/review.diff"
+   diff_file="$(git rev-parse --absolute-git-dir)/devkit/review.diff"
    mkdir -p "$(dirname "$diff_file")"
    {
      git diff <base>
@@ -122,15 +122,17 @@ fails, why, and what you tried. Do not go on to review.
    } >"$diff_file"
    ```
 
-   `git diff --no-index` exits 1 when files differ; that is fine here.
+   `git diff --no-index` exits 1 when files differ; that is fine here. The
+   file is never committed, and in a normal clone it sits inside the project,
+   so the agents can read it without a permission prompt.
 
 2. Run `devkit:reviewer`. In the risky lane, run `devkit:security` at the same
    time (both agent calls in one message). Give each only these two lines,
    nothing about how the work went:
 
    ```text
-   Spec: docs/specs/<YYYY-MM-DD>-<slug>.md
-   Diff: <the diff file's path>
+   Spec: <full path to docs/specs/<YYYY-MM-DD>-<slug>.md>
+   Diff: <full path to the diff file>
    ```
 
 3. Read each agent's last line. It is one of:

@@ -136,15 +136,15 @@ The reviewer and the security agent get only two paths, so they judge the
 code and not the story of how it was written:
 
 ```text
-Spec: docs/specs/2026-12-12-share-link-expiry.md
-Diff: <path to the diff file>
+Spec: /full/path/to/project/docs/specs/2026-12-12-share-link-expiry.md
+Diff: /full/path/to/project/.git/devkit/review.diff
 ```
 
-The diff holds every change since the base, committed or not, new files
-included. The main session saves it outside the work tree's tracked files,
-under git's own folder: `$(git rev-parse --git-path devkit)/review.diff`. It is
-never committed, and in a normal clone it sits inside the project, so the
-agents can read it without a permission prompt.
+Both are full paths. The diff holds every change since the base, committed or
+not, new files included. The main session saves it under git's own folder:
+`$(git rev-parse --absolute-git-dir)/devkit/review.diff`. It is never
+committed, and in a normal clone it sits inside the project, so the agents can
+read it without a permission prompt.
 
 ## Limits
 
