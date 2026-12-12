@@ -38,5 +38,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Review findings take their line number from the file, not from the diff (found in the first reviewer trial).
 - From the first `/devkit:feature` trial: specs are capped at 8 checks and 40 lines with no checks copied from project rules; the spec is saved with Write and shown word for word; a review holds only its findings and the result line.
 - From the planted-blocker trial: a finding's level comes from its harm, not from the spec's scope (a shared block in the doc, both review agents and the skill); the builder fixes every blocker, also in code the spec puts out of scope; the skill gives the exact, quoted permission rule for `review-diff.sh`. `evals/feature/README.md` describes the trial.
+- The planted-blocker trial passes after those fixes: with only plain "yes" answers, the builder fixed the review blocker test first, re-ran the check and the review, and logged the lesson.
+- `docs/plan.md`: Omiryn's full check now passes.
 - README: phase 2 status, the new files, and how to try `/devkit:feature` with `claude --plugin-dir`.
 - `docs/plan.md`: status for phases 1 and 2.
