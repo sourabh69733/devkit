@@ -168,10 +168,22 @@ treat that review as not done and say so in the report.
 
 ## 8. Fix blockers
 
-Findings come at three levels: `BLOCKER`, `SHOULD FIX` and `NOTE`.
+Findings come at three levels: `BLOCKER`, `SHOULD FIX` and `NOTE`. The
+reviewers rate them by this rule:
 
-1. Fix every `BLOCKER`. Where it says "Missing test: yes", write the test
-   first and see it fail.
+<!-- devkit:level-rule -->
+```text
+The level comes from the harm, not from the spec. A bug in code the diff adds
+or changes is a BLOCKER when it breaks for a user, or loses or leaks data,
+even if the spec puts that code out of scope. "Not in scope" means: do not ask
+for more features. It never makes a shipped bug smaller.
+```
+
+1. Fix every `BLOCKER`, without asking first, also one in code the spec puts
+   out of scope: the diff ships that code. The user's yes to the spec is not a
+   yes to shipping a blocker. Where it says "Missing test: yes", write the
+   test first and see it fail. Stop and ask only when the fix needs a choice
+   that only the user can make; then the blocker stays open.
 2. Fix a `SHOULD FIX` only if it is small and inside the spec. Otherwise list
    it as open.
 3. If you think a finding is wrong, do not drop it quietly: leave it open and

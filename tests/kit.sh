@@ -169,6 +169,7 @@ check_formats() {
   same_block "$1" finding-format agents/security.md
   same_block "$1" level-rule agents/reviewer.md
   same_block "$1" level-rule agents/security.md
+  same_block "$1" level-rule "$skill"
   same_block "$1" result-lines "$skill"
 
   check_result_lines "$1" agents/reviewer.md review
