@@ -22,6 +22,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `/devkit:feature` in `skills/feature/SKILL.md`: user-started only; lane, spec you approve, tests first, full check, fresh review, lessons, report.
   - `tests/kit.sh`, run by the gate: agent and skill frontmatter, read-only tools, and every copy of a format matches `docs/feature-flow.md`.
   - The reviewer trial in `evals/`: 3 small cases and `evals/run.sh`, run by hand since it calls a model.
+  - `skills/feature/review-diff.sh`: saves the review diff in one command that a permission rule can allow, tested in `tests/kit.sh`.
+  - The end to end trial of `/devkit:feature` in `evals/feature/`: a scratch project builder and the steps to repeat it.
 
 ### Changed
 
@@ -34,5 +36,6 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Plugin version 0.2.0.
 - devkit's own tests stage runs `tests/run.sh` and `tests/kit.sh` as two steps.
 - Review findings take their line number from the file, not from the diff (found in the first reviewer trial).
+- From the first `/devkit:feature` trial: specs are capped at 8 checks and 40 lines with no checks copied from project rules; the spec is saved with Write and shown word for word; a review holds only its findings and the result line.
 - README: phase 2 status, the new files, and how to try `/devkit:feature` with `claude --plugin-dir`.
 - `docs/plan.md`: status for phases 1 and 2.
