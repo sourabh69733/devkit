@@ -244,10 +244,14 @@ test_review_diff_saves_every_change_since_the_base() {
   [ $? -eq 2 ] || oops "a bad base did not exit 2"
 }
 
+# shellcheck disable=SC2016 # the literal ${CLAUDE_SKILL_DIR} is meant
 test_skill_saves_the_diff_with_the_script() {
   # One plain command, so a narrow permission rule can allow it.
   grep -qF '"${CLAUDE_SKILL_DIR}/review-diff.sh" <base>' "$kit_root/$skill" ||
     oops "$skill does not save the diff with review-diff.sh"
+  # The rule a user adds must match the command as written, quotes included.
+  grep -qF 'Bash(bash "${CLAUDE_SKILL_DIR}/review-diff.sh":*)' "$kit_root/$skill" ||
+    oops "$skill does not give the permission rule for review-diff.sh"
   if grep -qF 'git ls-files --others' "$kit_root/$skill"; then
     oops "$skill still spells out the diff commands"
   fi

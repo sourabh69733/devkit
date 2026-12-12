@@ -136,6 +136,14 @@ fails, why, and what you tried. Do not go on to review.
    or fails, stop and report it. Do not build the diff another way: a diff
    that misses new files gets a review that misses them too.
 
+   When it is denied, give the user the exact permission rule that allows
+   it, quotes included, with the real path in place of `${CLAUDE_SKILL_DIR}`.
+   A rule without the quotes does not match this command:
+
+   ```text
+   Bash(bash "${CLAUDE_SKILL_DIR}/review-diff.sh":*)
+   ```
+
 2. Run `devkit:reviewer`. In the risky lane, run `devkit:security` at the same
    time (both agent calls in one message). Give each only these two lines,
    nothing about how the work went:
