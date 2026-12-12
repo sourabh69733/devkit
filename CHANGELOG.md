@@ -37,5 +37,6 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - devkit's own tests stage runs `tests/run.sh` and `tests/kit.sh` as two steps.
 - Review findings take their line number from the file, not from the diff (found in the first reviewer trial).
 - From the first `/devkit:feature` trial: specs are capped at 8 checks and 40 lines with no checks copied from project rules; the spec is saved with Write and shown word for word; a review holds only its findings and the result line.
+- From the planted-blocker trial: a finding's level comes from its harm, not from the spec's scope (a shared block in the doc, both review agents and the skill); the builder fixes every blocker, also in code the spec puts out of scope; the skill gives the exact, quoted permission rule for `review-diff.sh`. `evals/feature/README.md` describes the trial.
 - README: phase 2 status, the new files, and how to try `/devkit:feature` with `claude --plugin-dir`.
 - `docs/plan.md`: status for phases 1 and 2.
