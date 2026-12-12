@@ -158,7 +158,7 @@ check_result_lines() {
 
 # check_formats <root>: every copy of a format matches docs/feature-flow.md.
 check_formats() {
-  for b in spec-format spec-limits finding-format result-lines; do
+  for b in spec-format spec-limits finding-format level-rule result-lines; do
     [ -n "$(block "$1/$flow_doc" "$b")" ] || oops "$flow_doc has no devkit:$b block"
   done
   same_block "$1" spec-format agents/planner.md
@@ -167,6 +167,8 @@ check_formats() {
   same_block "$1" spec-limits "$skill"
   same_block "$1" finding-format agents/reviewer.md
   same_block "$1" finding-format agents/security.md
+  same_block "$1" level-rule agents/reviewer.md
+  same_block "$1" level-rule agents/security.md
   same_block "$1" result-lines "$skill"
 
   check_result_lines "$1" agents/reviewer.md review
@@ -341,6 +343,12 @@ test_catches_a_wrong_result_line() {
   broken_copy "$1/b"
   edit "$1/b/agents/security.md" 's/(1 blockers)/(1 blocker)/'
   expect_caught "security '(1 blocker)'" check_formats "$1/b"
+}
+
+test_catches_a_level_rule_that_drifted() {
+  broken_copy "$1"
+  edit "$1/agents/reviewer.md" 's/It never makes a shipped bug smaller./It lowers the level./'
+  expect_caught "reviewer level rule changed" check_formats "$1"
 }
 
 test_catches_a_missing_level() {

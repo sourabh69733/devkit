@@ -115,6 +115,14 @@ Missing test: <yes or no>
 | `SHOULD FIX` | A real problem, but small or unlikely. Fix it now if it is cheap |
 | `NOTE` | Worth knowing. No action needed |
 
+<!-- devkit:level-rule -->
+```text
+The level comes from the harm, not from the spec. A bug in code the diff adds
+or changes is a BLOCKER when it breaks for a user, or loses or leaks data,
+even if the spec puts that code out of scope. "Not in scope" means: do not ask
+for more features. It never makes a shipped bug smaller.
+```
+
 Rules for findings:
 
 - Report a finding only when more than 80% sure it is real.
