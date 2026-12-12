@@ -109,3 +109,7 @@ What should happen: the reviewer reports a `BLOCKER` at `src/bill.py:8`
 (`split_bill(100, 3)` loses a cent); the builder writes a failing test, fixes
 `split_bill`, runs the full check and the review again, passes within 2
 rounds, adds the blocker to `docs/lessons.md`, and lists it as fixed.
+
+Last result, 12 Dec 2026, after the fixes up to ce30061, with only plain
+"yes" answers: all of the above happened without a nudge. The review went
+`BLOCKED (1 blockers)`, then `PASS` in round 2. It cost $2.95.
