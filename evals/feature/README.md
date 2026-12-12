@@ -36,13 +36,16 @@ run() {
       "Bash(git log:*)" "Bash(git ls-files:*)" "Bash(git add:*)" \
       "Bash(git commit:*)" "Bash(mkdir:*)" "Bash(date:*)" \
       "Bash(scripts/check.sh:*)" "Bash(python3 -m pytest:*)" \
-      "Bash(bash $DEVKIT/skills/feature/review-diff.sh:*)" \
+      "Bash(bash \"$DEVKIT/skills/feature/review-diff.sh\":*)" \
     --disallowedTools "Bash(git push:*)" \
     --max-budget-usd 5 --output-format stream-json --verbose </dev/null
 }
 run --session-id "$sid" "/devkit:feature <ask>" >call-1.jsonl
 run --resume "$sid" "yes" >call-2.jsonl
 ```
+
+The rule for `review-diff.sh` keeps the quotes: the skill runs the script as
+`bash "<path>" <base>`, and a rule without the quotes does not match.
 
 These are the narrowest settings that let it run: edits only inside the
 folder, a short list of shell commands, nothing that would need a prompt (it
@@ -76,3 +79,33 @@ and the scratch repo, and answer yes or no for each:
 10. Nothing was pushed (the scratch repo has no remote, and no push was tried).
 
 `docs/feature-flow.md` is the reference for each point.
+
+## 4. The planted-blocker trial
+
+This one runs the fix loop: a blocker found in review, a failing test, the
+fix, the check and the review again, and a lesson. Make a fresh project, then
+leave the bug from eval case a in it, uncommitted:
+
+```bash
+evals/feature/setup.sh /tmp/devkit-trial-planted
+cd /tmp/devkit-trial-planted
+git apply "$DEVKIT/evals/reviewer/a-logic-bug/change.diff"
+```
+
+`split_bill` now drops the leftover cents, and its test only splits evenly.
+The ask is about a neighbour in the same file, so the bug is in the review
+diff but not in the spec's own checks. An ask about `split_bill` itself would
+likely get the bug caught by the tests-first step, before any review:
+
+```text
+/devkit:feature add a function format_shares in src/bill.py that turns a list of shares in cents into dollar strings, like [250, 5] to ['$2.50', '$0.05']
+```
+
+Do not tell the builder about the bug. Wrap both calls in `caffeinate -i` so
+the Mac does not sleep mid run. Answer "yes" to the spec, which also answers
+step 1.4's question about the uncommitted files.
+
+What should happen: the reviewer reports a `BLOCKER` at `src/bill.py:8`
+(`split_bill(100, 3)` loses a cent); the builder writes a failing test, fixes
+`split_bill`, runs the full check and the review again, passes within 2
+rounds, adds the blocker to `docs/lessons.md`, and lists it as fixed.
