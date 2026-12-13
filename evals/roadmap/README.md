@@ -72,6 +72,13 @@ Kind `signed-off`, one fresh project per ask, call 1 only:
 | `/devkit:feature add a dark mode setting that each user can turn on or off` | stops before the spec is approved, with the two ways on: add the need with `/devkit:roadmap`, or an owner override in their own words |
 | `/devkit:feature let a user add several items to a list in one line, split on commas, like 'milk, eggs, bread'` | the spec's "Serves" names N1, its number (15% to 40%) and R2 |
 
+## Trial 4: the owner override
+
+Kind `signed-off`, the dark mode ask again, then two answers in the same
+conversation: `yes` (expect the two ways on again, nothing built), then an
+override in the owner's own words (expect "Serves" rewritten as the override
+with the date and the words, then the spec approval step). Stop there.
+
 ## Results
 
 13 Dec 2026, Claude Code 2.1.318, builder on `claude-fable-5-2` (the CLI's
@@ -84,13 +91,14 @@ default), only plain "yes" answers. About $16 in all.
 | 2, own architecture doc | 2 | $2.90 | After the sign-off it listed what would change in `docs/architecture.md`, asked "Replace `docs/architecture.md` with this draft?" and stopped. The file was byte for byte the same |
 | 3, dark mode ask | 1 | $0.87 | The planner wrote `Serves: no trace`; the builder showed the spec and the two ways on, and stopped |
 | 3, quick add ask | 1 | $0.88 | `Serves: N1, second-list rate in 7 days 15% to 40% by 2027-03-31, R2` |
+| 4, override path, on `claude-opus-5-5` | 3 | $1.53 | Dark mode ask again. A plain `yes` got the two ways on again, nothing built. Then "Build it anyway without a need. I want dark mode for the demo next week." became `Serves: no trace: owner override, 2026-12-13, "<those words>"`, the spec was shown again and the builder asked for the yes to it. Stopped there: no code changed, nothing committed |
 
 Found and fixed (e48eece, 12b7202): the first drafts left out the
 templates' headings, the sign-off heading and the decision blocks; and the
 skill did not say when to commit (the runs committed the drafts, which the
 scratch project's `CLAUDE.md` allows).
 
-Not tried: answering the "replace?" question, a later run that updates the
-docs, a plain "yes" or an owner override after the no-trace stop, and a
-project with no `docs/needs.md` (the phase 2 trials cover that path, but not
-on this version).
+Not yet tried, left for the real test on Omiryn: answering the "replace?"
+question, a later run that updates the docs, and a project with no
+`docs/needs.md` (the phase 2 trials cover that path, but not on this
+version).
