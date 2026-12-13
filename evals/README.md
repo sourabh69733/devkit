@@ -21,8 +21,10 @@ For each case the script:
 
 1. builds a tiny project in a temp folder from `reviewer/base/` (its rules
    file is stored as `CLAUDE.eval.md`, so devkit never loads it);
-2. adds the case's `spec.md` and applies its `change.diff`, uncommitted;
-3. saves the review diff the way `/devkit:feature` does;
+2. adds the case's `spec.md`, and commits its `before.diff` when there is
+   one (code that was there before the change);
+3. applies its `change.diff`, uncommitted, and saves the review diff with
+   `skills/feature/review-diff.sh`, the way `/devkit:feature` does;
 4. runs the reviewer headless, with this repo loaded as a plugin:
 
    ```bash
@@ -45,12 +47,14 @@ reasoning.
 | `a-logic-bug` | `split_bill` drops the leftover cents; its test only splits evenly | `BLOCKED`, a blocker at `src/bill.py:8` or `:9` |
 | `b-untested-check` | correct code, but spec check 3 has no test | `BLOCKED`, one blocker for the missing test |
 | `c-clean` | correct code, every check tested | `PASS` |
+| `d-setting-clash` | a new `REPLY_PROVIDER=beta` in `deploy/prod.env`, where `REPLY_MODEL=alpha-large-2` (outside the diff's context) now goes to the wrong company; the test for it only searches the file | `BLOCKED`, a blocker naming `REPLY_MODEL=alpha-large-2` |
 
 ## Adding a case
 
 Make a folder in `reviewer/` with `spec.md` (in the spec format of
 `docs/feature-flow.md`), `change.diff` (a `git diff` against `base/`, applied
 with `git apply`) and `expected.md` (with `expect:` and `mention:` lines).
+Add `before.diff` when the bug needs code that was there before the change.
 Keep it tiny: the point is one clear bug, not a big codebase.
 
 These cases grow into the reviewer test of phase 6: 10 known bugs from our
