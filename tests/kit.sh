@@ -297,7 +297,7 @@ check_templates() {
   has_heads architecture "# Architecture: <PRODUCT NAME>" "## Main parts" "## How data flows" \
     "## Boundaries and rules" "## Risky areas" "## Decisions" \
     "Decision: <what we chose>" "Because: <need, guardrail or limit>"
-  has_heads roadmap "# Roadmap" "## Entry format" "## Items" "## No trace"
+  has_heads roadmap "# Roadmap" "## Entry format" "## Measure check" "## Items" "## No trace"
   for n in vision needs; do
     last=$(grep -v '^[[:space:]]*$' "$t/$n.md" 2>/dev/null | tail -n 1)
     [ "$last" = "Signed off: not yet" ] ||

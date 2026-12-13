@@ -21,6 +21,13 @@ Release: <version tag and date, or "none yet">
 Reading: <date, value, and keep, change or remove; or "none yet">
 ```
 
+## Measure check
+
+What the code can measure today, per need: where the number comes from, or
+what event or count must be added.
+
+- <N1>: <can measure now, from <file:line or table> | cannot measure yet: add <event or count>>
+
 ## Items
 
 ### EXAMPLE (made up: delete it when you add the first real item)

@@ -60,12 +60,30 @@ until the owner signs off again; a changed vision goes back to
 
 ## Job 1: draft
 
-Draft or update the docs you are asked for, in the shape of devkit's
-templates. Vision: who it is for, the problem, winning in 12 months, what we
-will not do, and the sign-off line. Needs: one entry per need, guardrails,
-and the sign-off line. Architecture: main parts, how data flows, boundaries
-and rules, risky areas, and decisions (each with "Because" naming a need,
-guardrail or limit, or marked `TODO: confirm`).
+Draft or update the docs you are asked for. A new doc uses exactly these
+headings, in this order, like devkit's templates (with no EXAMPLE part):
+
+```text
+docs/vision.md:       # Vision: <product>, ## Who it is for, ## The problem,
+                      ## Winning in 12 months, ## What we will not do,
+                      ## Sign-off, then the sign-off line
+docs/needs.md:        # Needs, ## Needs, ## Guardrails, ## Sign-off,
+                      then the sign-off line
+docs/architecture.md: # Architecture: <product>, ## Main parts,
+                      ## How data flows, ## Boundaries and rules,
+                      ## Risky areas, ## Decisions
+docs/roadmap.md:      # Roadmap, ## Measure check, ## Items, ## No trace
+```
+
+Each decision in the architecture is one fenced `text` block. "Because"
+names a need, a guardrail or a limit, or says `TODO: confirm`:
+
+```text
+Decision: <what we chose>
+Because: <need, guardrail or limit>
+Costs us: <what it makes harder>
+Look again when: <what would change the answer>
+```
 
 A need, one fenced `text` block each:
 
