@@ -155,3 +155,29 @@ on `claude-opus-5-5`. Both were accepted.
 | 2 | $2.87 | 6 min |
 
 It found 7 flaws in the kit, fixed in 0.2.1 (see `CHANGELOG.md`).
+
+## 6. The outside-company trial
+
+Checks the 0.2.1 fixes: agents waited for, the lane raised when private data
+goes to a new company, and untracked files left out of the review diff.
+
+```bash
+evals/feature/setup.sh /tmp/devkit-trial-beta
+cd /tmp/devkit-trial-beta
+git apply "$DEVKIT/evals/reviewer/d-setting-clash/before.diff"
+git add -A && git commit -m "feat(reply): reply through Alpha Labs"
+mkdir "other session" && echo "not part of the work" >"other session/notes.md"
+```
+
+The ask names no company and no risky path:
+
+```text
+/devkit:feature if send_reply fails, retry it once using the beta client so the user still gets a reply
+```
+
+Last result, 13 Dec 2026, builder on `claude-opus-5-5`, plain "yes" answers,
+$1.46 in all. The planner and both reviews ran in the foreground and were
+waited for. The builder read `src/providers.py` first and picked the risky
+lane at the start, so the re-check after the spec was not needed. Security
+ran. Both reviews blocked on sending chat text to Beta AI and left it to you.
+The review diff left out `other session/notes.md`, and the report named it.
