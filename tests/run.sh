@@ -520,6 +520,81 @@ test_gate_does_not_edit_files() {
 }
 
 # ---------------------------------------------------------------------------
+# Growth kit files: templates and commands exist and keep their shape.
+# ---------------------------------------------------------------------------
+
+# has_lines <file> <line>...: each line is in the file, exactly, on its own.
+has_lines() {
+  f=$1
+  shift
+  [ -f "$f" ] || {
+    oops "missing file ${f#"$kit_root"/}"
+    return
+  }
+  for l in "$@"; do
+    grep -qxF -- "$l" "$f" || oops "${f#"$kit_root"/} has no line '$l'"
+  done
+}
+
+test_growth_templates_have_their_sections() {
+  t="$kit_root/templates/docs/growth"
+  has_lines "$t/founder.md" "# Founder sheet" "## Who I am" "## What I build and why" \
+    "## How I talk" "## Where I show up" "## What I never do"
+  has_lines "$t/brand.md" "# Brand: <PRODUCT NAME>" "## Promise" "## Audience" "## Voice" \
+    "## Look" "## Face" "## Proof" "## Consistency"
+  has_lines "$t/aim.md" "# Aim: <PRODUCT NAME>" "## Promise under test" "## Audience" \
+    "## Where they gather" "## Activation event" "## 30-day target" "## Rules" "## Dates"
+  grep -qF 'docs/growth/founder.md' "$t/brand.md" 2>/dev/null ||
+    oops "brand.md does not point to the founder sheet"
+}
+
+test_commands_have_frontmatter() {
+  for c in brand reach feedback; do
+    f="$kit_root/commands/$c.md"
+    [ -f "$f" ] || {
+      oops "missing file commands/$c.md"
+      continue
+    }
+    [ "$(head -n 1 "$f")" = "---" ] || oops "commands/$c.md does not start with ---"
+    front=$(sed -n '2,/^---$/p' "$f")
+    printf '%s\n' "$front" | tail -n 1 | grep -qx -- '---' || oops "commands/$c.md frontmatter is not closed"
+    for k in 'description: .' 'argument-hint: .' 'allowed-tools: .' 'disable-model-invocation: true'; do
+      printf '%s\n' "$front" | grep -q -- "^$k" || oops "commands/$c.md frontmatter has no '$k'"
+    done
+    grep -q '^## Before you start$' "$f" || oops "commands/$c.md has no '## Before you start'"
+  done
+}
+
+test_commands_stop_without_their_inputs() {
+  for c in reach feedback; do
+    f="$kit_root/commands/$c.md"
+    grep -qF 'If `docs/growth/aim.md` is missing, stop' "$f" 2>/dev/null ||
+      oops "commands/$c.md does not stop when aim.md is missing"
+    grep -qF 'If `docs/growth/brand.md` is missing, stop' "$f" 2>/dev/null ||
+      oops "commands/$c.md does not stop when brand.md is missing"
+  done
+  grep -qF 'If `docs/growth/founder.md` is missing, stop' "$kit_root/commands/brand.md" 2>/dev/null ||
+    oops "commands/brand.md does not stop when founder.md is missing"
+}
+
+test_commands_never_send() {
+  grep -qF 'Never post, send, submit' "$kit_root/commands/reach.md" 2>/dev/null ||
+    oops "commands/reach.md does not forbid sending"
+  for c in brand feedback; do
+    grep -qiE 'do not (post|send)' "$kit_root/commands/$c.md" 2>/dev/null ||
+      oops "commands/$c.md does not forbid sending"
+  done
+}
+
+test_growth_files_have_no_dashes() {
+  for f in "$kit_root"/commands/*.md "$kit_root"/templates/docs/growth/*.md "$kit_root/docs/growth.md"; do
+    if LC_ALL=C grep -qE $'\xe2\x80[\x93\x94]' "$f"; then
+      oops "${f#"$kit_root"/} has an em dash or en dash"
+    fi
+  done
+}
+
+# ---------------------------------------------------------------------------
 # Runner
 # ---------------------------------------------------------------------------
 
