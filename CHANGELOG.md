@@ -24,6 +24,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - The reviewer trial in `evals/`: 3 small cases and `evals/run.sh`, run by hand since it calls a model.
   - `skills/feature/review-diff.sh`: saves the review diff in one command that a permission rule can allow, tested in `tests/kit.sh`.
   - The end to end trial of `/devkit:feature` in `evals/feature/`: a scratch project builder and the steps to repeat it.
+- Phase 3, need to roadmap (version 0.3.0):
+  - `docs/trace.md`: the trace from need to reading, the ids `N`, `G` and `R`, the need and roadmap item formats, the sign-off rule and "no trace, no build".
+  - Templates `templates/docs/vision.md`, `needs.md`, `architecture.md` and `roadmap.md`, each with a made-up example; vision and needs end in `Signed off: not yet`.
+  - Read-only agent `architect`: drafts the four docs from the code, existing docs and the owner's notes, marks guesses `TODO: confirm`, checks what the code can measure, and proposes a roadmap where every item names a need and its number.
+  - `/devkit:roadmap` in `skills/roadmap/SKILL.md`: user-started only; stops for the owner's sign-off on the vision and needs, never replaces an existing doc without a yes, and builds nothing.
+  - "No trace, no build" in `/devkit:feature`: with signed-off needs, a normal or risky spec names an open need, its number and its roadmap item, or the flow stops with two ways on (add the need, or an owner override in their own words). Tiny changes and projects without signed-off needs are not blocked.
+  - `tests/kit.sh`: the trace blocks kept in step across the doc, the templates, the architect, the planner and both skills; template fields and sign-off lines; the roadmap skill's frontmatter.
+  - The roadmap and trace trials in `evals/roadmap/`: a scratch project builder, three planted cases and the results.
 
 ### Changed
 
@@ -42,6 +50,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `docs/plan.md`: Omiryn's full check now passes.
 - README: phase 2 status, the new files, and how to try `/devkit:feature` with `claude --plugin-dir`.
 - `docs/plan.md`: status for phases 1 and 2.
+- Plugin version 0.3.0. `docs/plan.md`: phase 3 kit side built, its real test in Omiryn still to do. README: phase 3, the layout, the adopt steps for the four docs and how to try `/devkit:roadmap`.
+- From the roadmap trial: the architect uses the templates' exact headings and decision blocks; the roadmap template has a measure check section; `/devkit:roadmap` commits only as the project's `CLAUDE.md` allows.
 
 ### Fixed
 
