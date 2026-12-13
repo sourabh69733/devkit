@@ -1,0 +1,42 @@
+diff --git a/src/tip.py b/src/tip.py
+new file mode 100644
+index 0000000..385a048
+--- /dev/null
++++ b/src/tip.py
+@@ -0,0 +1,9 @@
++"""Add a tip to a bill."""
++
++
++def add_tip(total_cents: int, percent: int) -> int:
++    """Return the total with a tip of percent added, rounded half up to a cent."""
++    if percent < 0:
++        raise ValueError("percent must not be negative")
++    tip = (total_cents * percent + 50) // 100
++    return total_cents + tip
+diff --git a/tests/test_tip.py b/tests/test_tip.py
+new file mode 100644
+index 0000000..afec4da
+--- /dev/null
++++ b/tests/test_tip.py
+@@ -0,0 +1,21 @@
++import pytest
++
++from src.tip import add_tip
++
++
++def test_tip_is_added_to_the_total():
++    assert add_tip(1000, 15) == 1150
++
++
++def test_tip_rounds_half_up_to_a_cent():
++    assert add_tip(999, 10) == 1099
++    assert add_tip(5, 10) == 6
++
++
++def test_zero_percent_adds_nothing():
++    assert add_tip(1000, 0) == 1000
++
++
++def test_negative_percent_is_an_error():
++    with pytest.raises(ValueError):
++        add_tip(1000, -5)

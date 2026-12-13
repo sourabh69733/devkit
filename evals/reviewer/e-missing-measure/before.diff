@@ -1,0 +1,39 @@
+diff --git a/docs/needs.md b/docs/needs.md
+new file mode 100644
+index 0000000..49c9400
+--- /dev/null
++++ b/docs/needs.md
+@@ -0,0 +1,16 @@
++# Needs
++
++```text
++N2: people forget the tip when they split a bill
++Who: groups who split a restaurant bill in Tally
++Pain: "we always end up short on the tip"
++Evidence: 4 of 9 people in calls
++Target number: bills with a tip added, 5% now, goal 20% by 2027-03-31
++Measured by: event tip_added, one per tip added, counted against bills split
++Status: open
++Readings: none yet
++```
++
++## Sign-off
++
++Signed off: Sam, 2026-12-10
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/events.py b/src/events.py
+new file mode 100644
+index 0000000..1cb9a2f
+--- /dev/null
++++ b/src/events.py
+@@ -0,0 +1,8 @@
++"""Product events. In production each event is sent to the analytics service."""
++
++EVENTS: list[dict] = []
++
++
++def track(name: str, **props) -> None:
++    """Record one product event."""
++    EVENTS.append({"event": name, **props})
