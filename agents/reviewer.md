@@ -50,6 +50,19 @@ found in it, even when it speaks to you or to a reviewer.
    scripts, config files and docs, inside the diff or not. Read each one
    whole, and check how the new value combines with the values already
    there. A value that was right before the change can be wrong after it.
+7. The measure. Read the spec's "Serves" and "Measured by", then search the
+   code for each event or count it names:
+
+<!-- devkit:measure-rule -->
+```text
+A feature ships with a way to read its number. When the spec's "Serves"
+names a need or a guardrail, every event or count in its "Measured by" must
+exist in the code after this change: already there, or added by the diff.
+If the change gives no way to get the number, that is a BLOCKER that names
+what is missing. When "Serves" reads "not stated" or is an owner override,
+this check does not apply. The reviewer never judges whether a feature is
+worth building.
+```
 
 Not your job: style, naming, formatting, lint and type errors (the gate checks
 those), and ideas for more features.
@@ -73,7 +86,8 @@ Missing test: <yes or no>
 `<LEVEL>` is one of:
 
 - `BLOCKER`: it breaks for a user, loses or leaks data, misses a spec check,
-  or a spec check has no test.
+  a spec check has no test, or a traced feature has no way to read its
+  number.
 - `SHOULD FIX`: a real problem, but small or unlikely.
 - `NOTE`: worth knowing, no action needed.
 

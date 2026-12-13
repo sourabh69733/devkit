@@ -239,7 +239,7 @@ check_formats() {
 # check_trace <root>: the trace formats and rules in docs/trace.md, and
 # every copy of them, in the templates, the agents and both skills.
 check_trace() {
-  for b in need-format roadmap-item-format sign-off-rule no-trace-rule; do
+  for b in need-format roadmap-item-format sign-off-rule no-trace-rule measure-rule; do
     [ -n "$(block "$1/$trace_doc" "$b")" ] || oops "$trace_doc has no devkit:$b block"
   done
   got=$(block "$1/$trace_doc" need-format | fields)
@@ -259,6 +259,11 @@ check_trace() {
   for f in "$flow_doc" agents/planner.md "$skill" agents/architect.md "$roadmap_skill"; do
     same_block "$1" no-trace-rule "$f" "$trace_doc"
   done
+  for f in "$flow_doc" agents/reviewer.md; do
+    same_block "$1" measure-rule "$f" "$trace_doc"
+  done
+  grep -qF '<!-- devkit:measure-rule -->' "$1/agents/security.md" 2>/dev/null &&
+    oops "agents/security.md has the measure rule; only the reviewer checks it"
 
   block "$1/$flow_doc" spec-format | grep -q '^Serves: .*"no trace"' ||
     oops "the spec format's Serves line does not allow \"no trace\""
@@ -604,6 +609,15 @@ test_catches_a_no_trace_rule_that_drifted() {
   broken_copy "$1/b"
   edit "$1/b/$roadmap_skill" 's/^add the need with \/devkit:roadmap, or the owner/add the need with \/devkit:roadmap, or anyone/'
   expect_caught "roadmap skill no-trace rule changed" check_trace "$1/b"
+}
+
+test_catches_a_measure_rule_that_drifted_or_is_missing() {
+  broken_copy "$1"
+  edit "$1/agents/reviewer.md" 's/^If the change gives no way to get the number, that is a BLOCKER that names$/If the change gives no way to get the number, that is a NOTE that names/'
+  expect_caught "reviewer measure rule made a NOTE" check_trace "$1"
+  broken_copy "$1/b"
+  edit "$1/b/agents/reviewer.md" '/^<!-- devkit:measure-rule -->$/d'
+  expect_caught "reviewer without the measure rule" check_trace "$1/b"
 }
 
 test_catches_a_template_without_sign_off_or_example() {

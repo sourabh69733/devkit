@@ -129,6 +129,20 @@ the trace is missing.
 A plain "yes" to the spec is not an override: the owner says it in their own
 words, like "build it anyway, no need for it yet".
 
+The reviewer holds the other end of the rule: a traced feature must ship with
+its measure.
+
+<!-- devkit:measure-rule -->
+```text
+A feature ships with a way to read its number. When the spec's "Serves"
+names a need or a guardrail, every event or count in its "Measured by" must
+exist in the code after this change: already there, or added by the diff.
+If the change gives no way to get the number, that is a BLOCKER that names
+what is missing. When "Serves" reads "not stated" or is an owner override,
+this check does not apply. The reviewer never judges whether a feature is
+worth building.
+```
+
 ## What is not built yet
 
 Release (phase 4) and the reading (phase 6) fill the "Release" and
