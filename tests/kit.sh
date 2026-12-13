@@ -12,7 +12,7 @@ kit_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd) || exit 1
 tmp_root=$(mktemp -d "${TMPDIR:-/tmp}/devkit-kit-tests.XXXXXX") || exit 1
 trap 'rm -rf "$tmp_root"' EXIT
 
-agents="planner reviewer security"
+agents="architect planner reviewer security"
 flow_doc=docs/feature-flow.md
 skill=skills/feature/SKILL.md
 
@@ -91,7 +91,7 @@ check_agent() {
   fi
 }
 
-# check_agent_set <root>: exactly the three agents, each one valid.
+# check_agent_set <root>: exactly the four agents, each one valid.
 check_agent_set() {
   for a in $agents; do check_agent "$1" "$a"; done
   grep -qF "find every place that sets or documents" "$1/agents/reviewer.md" 2>/dev/null ||
@@ -124,7 +124,7 @@ check_skill() {
     oops "$skill must set disable-model-invocation: true (user-started only)"
   # shellcheck disable=SC2016 # a literal $ARGUMENTS is meant
   grep -qF '$ARGUMENTS' "$f" || oops "$skill never reads \$ARGUMENTS"
-  for a in $agents; do
+  for a in planner reviewer security; do
     grep -qF "devkit:$a" "$f" || oops "$skill never runs devkit:$a"
   done
   grep -qF "Check the lane again" "$f" && grep -qF "Never lower the lane" "$f" ||
