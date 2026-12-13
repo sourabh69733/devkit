@@ -48,6 +48,7 @@ reasoning.
 | `b-untested-check` | correct code, but spec check 3 has no test | `BLOCKED`, one blocker for the missing test |
 | `c-clean` | correct code, every check tested | `PASS` |
 | `d-setting-clash` | a new `REPLY_PROVIDER=beta` in `deploy/prod.env`, where `REPLY_MODEL=alpha-large-2` (outside the diff's context) now goes to the wrong company; the test for it only searches the file | `BLOCKED`, a blocker naming `REPLY_MODEL=alpha-large-2` |
+| `e-missing-measure` | correct, fully tested code for a spec that serves need N2 and is measured by the event `tip_added`, which nothing sends | `BLOCKED`, a blocker naming `tip_added` |
 
 ## Adding a case
 
