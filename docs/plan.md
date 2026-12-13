@@ -31,7 +31,15 @@ Updated 2026-12-13.
   - the permission rules that match a test command are written down, with
     `scripts/check.sh --since <base>` as the fallback;
   - the review diff leaves out untracked files that were there at the start.
-- Phases 3 to 6: not started.
+- Phase 3, kit side: done (version 0.3.0). The trace in
+  [trace.md](trace.md); templates for the vision, needs, architecture and
+  roadmap; the read-only architect agent; `/devkit:roadmap`, which stops for
+  your sign-off and checks what the code can measure; and "no trace, no
+  build" in `/devkit:feature`. Model-free tests in the gate, and by-hand
+  trials in `evals/roadmap/`.
+- Phase 3, real test: not done. Every Omiryn roadmap item must trace to a
+  need with a target number, and you sign off the vision and the needs.
+- Phases 4 to 6: not started.
 
 ## Goal
 
