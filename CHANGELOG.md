@@ -32,6 +32,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - "No trace, no build" in `/devkit:feature`: with signed-off needs, a normal or risky spec names an open need, its number and its roadmap item, or the flow stops with two ways on (add the need, or an owner override in their own words). Tiny changes and projects without signed-off needs are not blocked.
   - `tests/kit.sh`: the trace blocks kept in step across the doc, the templates, the architect, the planner and both skills; template fields and sign-off lines; the roadmap skill's frontmatter.
   - The roadmap and trace trials in `evals/roadmap/`: a scratch project builder, three planted cases and the results.
+- `LICENSE`: the MIT license, and `"license": "MIT"` in `plugin.json`.
 
 ### Changed
 
