@@ -137,6 +137,8 @@ check_skill() {
     oops "$skill does not forbid making up an agent's answer"
   [ "$(grep -c 'in the foreground' "$f")" -ge 3 ] ||
     oops "$skill does not run the planner and both review agents in the foreground"
+  grep -qF '`scripts/check.sh --since <base>` instead to see them fail and pass' "$f" ||
+    oops "$skill has no fallback when the command for one test is denied"
 }
 
 # check_result_lines <root> <file> <prefix...>: the file has each doc result

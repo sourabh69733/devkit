@@ -141,7 +141,9 @@ verified until someone has done it.
 
 1. Write the tests from "Tests to write first". Run them and see them fail for
    the right reason. A test that passes before the code exists proves nothing:
-   fix the test.
+   fix the test. If the command for one test is denied, run
+   `scripts/check.sh --since <base>` instead to see them fail and pass, and
+   give the user the permission rule that would allow it.
 2. Write the code until those tests pass. Stay inside "Files to touch"; if
    another file must change, say which and why.
 3. Run `scripts/check.sh --since <base>` while you work.
