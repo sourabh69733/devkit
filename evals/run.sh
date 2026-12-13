@@ -5,10 +5,12 @@
 #   evals/run.sh              run every case in evals/reviewer/
 #   evals/run.sh c-clean      run one case
 #
-# Each case is a folder with spec.md, change.diff and expected.md. The script
-# builds a tiny project from evals/reviewer/base/, adds the spec, applies the
-# diff without committing it, saves the review diff the way /devkit:feature
-# does, and runs the reviewer headless with this folder loaded as a plugin.
+# Each case is a folder with spec.md, change.diff and expected.md, and
+# optionally before.diff (code that is already there, committed before the
+# change). The script builds a tiny project from evals/reviewer/base/, adds
+# the spec, applies the change without committing it, saves the review diff
+# with skills/feature/review-diff.sh, and runs the reviewer headless with this
+# folder loaded as a plugin.
 # The full answer goes to evals/out/<case>.md, and the CLI's own messages to
 # evals/out/<case>.err. evals/out/ is not committed.
 #
@@ -65,28 +67,24 @@ for c in "${cases[@]}"; do
   mv "$proj/CLAUDE.eval.md" "$proj/CLAUDE.md"
   mkdir -p "$proj/docs/specs"
   cp "$case_dir/spec.md" "$proj/$spec_rel"
-  (
+  # The review diff is saved by the skill's own script, as /devkit:feature
+  # saves it: note the base, apply the change, then write the diff.
+  review_diff="$kit_root/skills/feature/review-diff.sh"
+  diff_file=$(
     cd "$proj" || exit 1
-    git init -q && git add -A && git commit -q -m base &&
-      git apply "$case_dir/change.diff"
-  ) || {
+    git init -q && git add -A && git commit -q -m base || exit 1
+    if [ -f "$case_dir/before.diff" ]; then
+      git apply "$case_dir/before.diff" && git add -A &&
+        git commit -q -m before || exit 1
+    fi
+    base=$(bash "$review_diff" --start) || exit 1
+    git apply "$case_dir/change.diff" || exit 1
+    bash "$review_diff" "$base" | head -n 1
+  )
+  [ -n "$diff_file" ] && [ -f "$diff_file" ] || {
     printf '%s: could not set up the project\n' "$c" >&2
     exit 2
   }
-
-  # The review diff, saved as /devkit:feature saves it.
-  diff_file=$(
-    cd "$proj" || exit 1
-    base=$(git rev-parse HEAD)
-    diff_file="$(git rev-parse --absolute-git-dir)/devkit/review.diff"
-    mkdir -p "$(dirname "$diff_file")"
-    {
-      git diff "$base"
-      git ls-files --others --exclude-standard -z |
-        xargs -0 -I{} git diff --no-index -- /dev/null {}
-    } >"$diff_file"
-    printf '%s\n' "$diff_file"
-  )
 
   printf '==> %s\n' "$c"
   out="$out_dir/$c.md"
