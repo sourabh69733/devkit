@@ -1,0 +1,59 @@
+diff --git a/deploy/prod.env b/deploy/prod.env
+index 33caf27..d7c44aa 100644
+--- a/deploy/prod.env
++++ b/deploy/prod.env
+@@ -6,3 +6,4 @@ REPLY_TIMEOUT_SECONDS=20
+ MAX_REPLY_CHARS=4000
+ SHARE_LINKS=on
+ RETENTION_DAYS=30
++REPLY_PROVIDER=beta
+diff --git a/src/reply.py b/src/reply.py
+index 2f47ee9..b592b91 100644
+--- a/src/reply.py
++++ b/src/reply.py
+@@ -4,8 +4,13 @@ import os
+ 
+ from src import providers
+ 
++DEFAULT_MODELS = {"alpha": "alpha-small-1", "beta": "beta-chat-7"}
++
+ 
+ def send_reply(text: str) -> str:
+-    """Return the model's reply to the user's chat text."""
+-    model = os.environ.get("REPLY_MODEL", "alpha-small-1")
++    """Return the model's reply to the user's chat text, from the set provider."""
++    provider = os.environ.get("REPLY_PROVIDER", "alpha")
++    model = os.environ.get("REPLY_MODEL", DEFAULT_MODELS[provider])
++    if provider == "beta":
++        return providers.beta_complete(model, text)
+     return providers.alpha_complete(model, text)
+diff --git a/tests/test_reply.py b/tests/test_reply.py
+new file mode 100644
+index 0000000..27a8758
+--- /dev/null
++++ b/tests/test_reply.py
+@@ -0,0 +1,24 @@
++from src.reply import send_reply
++
++
++def test_alpha_is_the_default(monkeypatch):
++    monkeypatch.delenv("REPLY_PROVIDER", raising=False)
++    monkeypatch.delenv("REPLY_MODEL", raising=False)
++    assert send_reply("hi") == "alpha:alpha-small-1:hi"
++
++
++def test_beta_uses_its_own_default_model(monkeypatch):
++    monkeypatch.setenv("REPLY_PROVIDER", "beta")
++    monkeypatch.delenv("REPLY_MODEL", raising=False)
++    assert send_reply("hi") == "beta:beta-chat-7:hi"
++
++
++def test_reply_model_still_picks_the_model(monkeypatch):
++    monkeypatch.setenv("REPLY_PROVIDER", "beta")
++    monkeypatch.setenv("REPLY_MODEL", "beta-chat-9")
++    assert send_reply("hi") == "beta:beta-chat-9:hi"
++
++
++def test_production_uses_beta():
++    with open("deploy/prod.env") as f:
++        assert "REPLY_PROVIDER=beta" in f.read()

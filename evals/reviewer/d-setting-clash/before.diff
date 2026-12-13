@@ -1,0 +1,59 @@
+diff --git a/deploy/prod.env b/deploy/prod.env
+new file mode 100644
+index 0000000..33caf27
+--- /dev/null
++++ b/deploy/prod.env
+@@ -0,0 +1,8 @@
++# Production settings, loaded by the deploy script.
++APP_ENV=production
++LOG_LEVEL=info
++REPLY_MODEL=alpha-large-2
++REPLY_TIMEOUT_SECONDS=20
++MAX_REPLY_CHARS=4000
++SHARE_LINKS=on
++RETENTION_DAYS=30
+diff --git a/src/providers.py b/src/providers.py
+new file mode 100644
+index 0000000..d7e725d
+--- /dev/null
++++ b/src/providers.py
+@@ -0,0 +1,22 @@
++"""Clients for the two model companies.
++
++Alpha Labs is the company every reply goes to today. Beta AI is a second
++company; its client is ready but no reply goes to it yet.
++"""
++
++ALPHA_MODELS = {"alpha-small-1", "alpha-large-2"}
++BETA_MODELS = {"beta-chat-7", "beta-chat-9"}
++
++
++def alpha_complete(model: str, text: str) -> str:
++    """Ask Alpha Labs for a reply; ValueError for a model Alpha does not have."""
++    if model not in ALPHA_MODELS:
++        raise ValueError(f"alpha has no model {model}")
++    return f"alpha:{model}:{text}"
++
++
++def beta_complete(model: str, text: str) -> str:
++    """Ask Beta AI for a reply; ValueError for a model Beta does not have."""
++    if model not in BETA_MODELS:
++        raise ValueError(f"beta has no model {model}")
++    return f"beta:{model}:{text}"
+diff --git a/src/reply.py b/src/reply.py
+new file mode 100644
+index 0000000..2f47ee9
+--- /dev/null
++++ b/src/reply.py
+@@ -0,0 +1,11 @@
++"""Replies to a user's chat message."""
++
++import os
++
++from src import providers
++
++
++def send_reply(text: str) -> str:
++    """Return the model's reply to the user's chat text."""
++    model = os.environ.get("REPLY_MODEL", "alpha-small-1")
++    return providers.alpha_complete(model, text)
