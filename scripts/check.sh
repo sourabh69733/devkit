@@ -10,14 +10,28 @@
 #
 # Exit code: 0 pass, 1 fail, 2 usage error.
 #
-# Only the four stage functions differ from the template.
+# Only the four stage functions and their helper differ from the template.
 
 # ===========================================================================
 # devkit's own stages. The rest of this file is the template, unchanged
 # (tests/run.sh checks that).
 # ===========================================================================
 
-# Lint: bash -n on every shell script, plus shellcheck if it is installed.
+# no_dashes: fail if any text file in the repo has an em dash or an en dash.
+# reports/ and research_notes/ are research sources, kept as written.
+# The pattern is written as bytes so this file has neither character.
+no_dashes() {
+  # grep exits 1 when nothing matches; that is the good case.
+  if find . \( -name '*.md' -o -name '*.sh' -o -name '*.json' -o -name '*.html' \) \
+    -not -path './.git/*' -not -path './reports/*' -not -path './research_notes/*' -print0 |
+    xargs -0 env LC_ALL=C grep -nE $'\xe2\x80[\x93\x94]' >&2; then
+    printf 'em dash or en dash found above (use a comma, colon or "to")\n' >&2
+    return 1
+  fi
+}
+
+# Lint: bash -n on every shell script, plus shellcheck if it is installed,
+# and no em dash or en dash in any text file.
 stage_lint() {
   scripts=()
   while IFS= read -r -d '' f; do
@@ -31,6 +45,7 @@ stage_lint() {
   else
     printf 'shellcheck: not installed, not run\n'
   fi
+  step no_dashes
   finish
 }
 
