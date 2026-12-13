@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# tests/kit.sh: tests for devkit's agents, the /devkit:feature skill and the
-# formats in docs/feature-flow.md. Plain bash, no model needed.
+# tests/kit.sh: tests for devkit's agents, the /devkit:feature and
+# /devkit:roadmap skills, the formats in docs/feature-flow.md and
+# docs/trace.md, and the project doc templates. Plain bash, no model needed.
 #
 #   tests/kit.sh
 #
@@ -15,6 +16,13 @@ trap 'rm -rf "$tmp_root"' EXIT
 agents="architect planner reviewer security"
 flow_doc=docs/feature-flow.md
 skill=skills/feature/SKILL.md
+trace_doc=docs/trace.md
+roadmap_skill=skills/roadmap/SKILL.md
+doc_templates="vision needs architecture roadmap"
+
+# The field names of a need and a roadmap item, in order ("N" is the id line).
+need_fields="N|Who|Pain|Evidence|Target number|Measured by|Status|Readings|"
+item_fields="R|Need|Bet|Size|Status|Spec|Release|Reading|"
 
 fail=0 # set to 1 by a failed check
 
@@ -49,15 +57,33 @@ block() {
   ' "$1" 2>/dev/null
 }
 
-# same_block <root> <name> <file>: <file> holds the same block as the doc.
+# same_block <root> <name> <file> [<doc>]: <file> holds the same block as
+# the doc (docs/feature-flow.md unless named).
 same_block() {
-  want=$(block "$1/$flow_doc" "$2")
+  src=${4:-$flow_doc}
+  want=$(block "$1/$src" "$2")
   got=$(block "$1/$3" "$2")
   if [ -z "$got" ]; then
     oops "$3 has no devkit:$2 block"
   elif [ "$got" != "$want" ]; then
-    oops "$3: the devkit:$2 block differs from $flow_doc"
+    oops "$3: the devkit:$2 block differs from $src"
   fi
+}
+
+# fields: reads an entry on stdin and prints its field names joined by "|".
+# An id line like "N1:" or "N<n>:" prints as "N".
+fields() {
+  grep -v '^```' | sed -n 's/^\([A-Za-z<>0-9][A-Za-z <>0-9]*\):.*/\1/p' |
+    sed -E 's/^([NRG])(<n>|[0-9]+)$/\1/' | tr '\n' '|'
+}
+
+# example_block <file>: the first fenced block after the "EXAMPLE" heading.
+example_block() {
+  awk '
+    found == 0 && /^#+ EXAMPLE/ { found = 1; next }
+    found == 1 && /^```/ { found = 2; next }
+    found == 2 { if ($0 ~ /^```/) exit; print }
+  ' "$1" 2>/dev/null
 }
 
 # levels <root>: the finding levels from the doc's level table, one per line.
@@ -210,9 +236,116 @@ check_formats() {
   done
 }
 
+# check_trace <root>: the trace formats and rules in docs/trace.md, and
+# every copy of them, in the templates, the agents and both skills.
+check_trace() {
+  for b in need-format roadmap-item-format sign-off-rule no-trace-rule; do
+    [ -n "$(block "$1/$trace_doc" "$b")" ] || oops "$trace_doc has no devkit:$b block"
+  done
+  got=$(block "$1/$trace_doc" need-format | fields)
+  [ "$got" = "$need_fields" ] || oops "$trace_doc: a need has the fields '$got', wanted '$need_fields'"
+  got=$(block "$1/$trace_doc" roadmap-item-format | fields)
+  [ "$got" = "$item_fields" ] || oops "$trace_doc: a roadmap item has the fields '$got', wanted '$item_fields'"
+
+  for f in templates/docs/needs.md agents/architect.md; do
+    same_block "$1" need-format "$f" "$trace_doc"
+  done
+  for f in templates/docs/roadmap.md agents/architect.md "$roadmap_skill"; do
+    same_block "$1" roadmap-item-format "$f" "$trace_doc"
+  done
+  for f in agents/architect.md "$roadmap_skill"; do
+    same_block "$1" sign-off-rule "$f" "$trace_doc"
+  done
+  for f in "$flow_doc" agents/planner.md "$skill" agents/architect.md "$roadmap_skill"; do
+    same_block "$1" no-trace-rule "$f" "$trace_doc"
+  done
+
+  block "$1/$flow_doc" spec-format | grep -q '^Serves: .*"no trace"' ||
+    oops "the spec format's Serves line does not allow \"no trace\""
+  grep -qF 'A plain "yes" is not an override' "$1/$skill" 2>/dev/null ||
+    oops "$skill takes a plain yes as an override of the trace"
+  grep -qF 'Trace: missing' "$1/$skill" 2>/dev/null ||
+    oops "$skill does not say when the trace is missing"
+  grep -qF 'never stretch an ask to fit a need' "$1/agents/planner.md" 2>/dev/null ||
+    oops "agents/planner.md may stretch an ask to fit a need"
+}
+
+# check_templates <root>: each doc template has its sections, its blanks, a
+# made-up example in the entry format, and the sign-off line where needed.
+check_templates() {
+  t="$1/templates/docs"
+  for n in $doc_templates; do
+    f="$t/$n.md"
+    [ -f "$f" ] || {
+      oops "missing templates/docs/$n.md"
+      continue
+    }
+    grep -qF '<...>' "$f" || grep -qF '<idea>' "$f" || oops "templates/docs/$n.md has no <...> blanks"
+    grep -q '^#* *EXAMPLE (made up' "$f" || oops "templates/docs/$n.md has no made-up EXAMPLE"
+    [ "$(wc -l <"$f")" -le 80 ] || oops "templates/docs/$n.md is longer than one page (80 lines)"
+  done
+  has_heads() {
+    f="$t/$1.md"
+    shift
+    for h in "$@"; do
+      grep -qxF -- "$h" "$f" 2>/dev/null || oops "templates/docs/${f##*/} has no line '$h'"
+    done
+  }
+  has_heads vision "# Vision: <PRODUCT NAME>" "## Who it is for" "## The problem" \
+    "## Winning in 12 months" "## What we will not do" "## Sign-off"
+  has_heads needs "# Needs" "## Entry format" "## Needs" "## Guardrails" "## Sign-off"
+  has_heads architecture "# Architecture: <PRODUCT NAME>" "## Main parts" "## How data flows" \
+    "## Boundaries and rules" "## Risky areas" "## Decisions" \
+    "Decision: <what we chose>" "Because: <need, guardrail or limit>"
+  has_heads roadmap "# Roadmap" "## Entry format" "## Items" "## No trace"
+  for n in vision needs; do
+    last=$(grep -v '^[[:space:]]*$' "$t/$n.md" 2>/dev/null | tail -n 1)
+    [ "$last" = "Signed off: not yet" ] ||
+      oops "templates/docs/$n.md does not end in the line 'Signed off: not yet'"
+  done
+  got=$(example_block "$t/needs.md" | fields)
+  [ "$got" = "$need_fields" ] || oops "templates/docs/needs.md: the example need has the fields '$got'"
+  got=$(example_block "$t/roadmap.md" | fields)
+  [ "$got" = "$item_fields" ] || oops "templates/docs/roadmap.md: the example item has the fields '$got'"
+}
+
+# check_roadmap_skill <root>: frontmatter, user-started only, and its rules.
+check_roadmap_skill() {
+  f="$1/$roadmap_skill"
+  [ -f "$f" ] || {
+    oops "missing $roadmap_skill"
+    return
+  }
+  frontmatter "$f" >/dev/null || {
+    oops "$roadmap_skill has no closed --- frontmatter at the top"
+    return
+  }
+  [ "$(fm_value "$f" name)" = roadmap ] || oops "$roadmap_skill: name is not 'roadmap'"
+  [ -n "$(fm_value "$f" description)" ] || oops "$roadmap_skill has no description"
+  [ -n "$(fm_value "$f" argument-hint)" ] || oops "$roadmap_skill has no argument-hint"
+  [ "$(fm_value "$f" disable-model-invocation)" = true ] ||
+    oops "$roadmap_skill must set disable-model-invocation: true (user-started only)"
+  # shellcheck disable=SC2016 # a literal $ARGUMENTS is meant
+  grep -qF '$ARGUMENTS' "$f" || oops "$roadmap_skill never reads \$ARGUMENTS"
+  grep -qF 'devkit:architect' "$f" || oops "$roadmap_skill never runs devkit:architect"
+  grep -qF 'in the foreground' "$f" && grep -qF "Never write, guess or summarize" "$f" ||
+    oops "$roadmap_skill does not wait for the architect or forbids making up its answer"
+  grep -qF 'Build nothing and release nothing' "$f" || oops "$roadmap_skill does not forbid building"
+  grep -qF 'Never overwrite or reshape a file that exists' "$f" ||
+    oops "$roadmap_skill may overwrite a project's own docs"
+  grep -qF 'Stop and ask the owner to sign off' "$f" && grep -qF 'Only from needs that are signed off' "$f" ||
+    oops "$roadmap_skill does not stop for sign-off before the roadmap"
+  a="$1/agents/architect.md"
+  for w in 'TODO: confirm' 'Never make up evidence' 'Measure check:' 'No trace:' 'Questions:'; do
+    grep -qF -- "$w" "$a" 2>/dev/null || oops "agents/architect.md has no '$w'"
+  done
+}
+
 # check_no_dashes <root>: no em dash or en dash in the flow files.
 check_no_dashes() {
-  for f in "$1/$flow_doc" "$1"/agents/*.md "$1/$skill"; do
+  for f in "$1/$flow_doc" "$1"/agents/*.md "$1/$skill" "$1/$trace_doc" "$1/$roadmap_skill" \
+    "$1"/templates/docs/vision.md "$1"/templates/docs/needs.md \
+    "$1"/templates/docs/architecture.md "$1"/templates/docs/roadmap.md; do
     [ -e "$f" ] || continue
     if LC_ALL=C grep -qE $'\xe2\x80[\x93\x94]' "$f"; then
       oops "${f#"$1"/} has an em dash or en dash"
@@ -332,6 +465,9 @@ test_agents_have_valid_frontmatter_and_read_only_tools() { check_agent_set "$kit
 test_skill_has_frontmatter_and_argument_hint() { check_skill "$kit_root"; }
 test_formats_match_the_flow_doc() { check_formats "$kit_root"; }
 test_flow_files_have_no_dashes() { check_no_dashes "$kit_root"; }
+test_trace_formats_match_the_trace_doc() { check_trace "$kit_root"; }
+test_doc_templates_have_their_fields_and_sign_off() { check_templates "$kit_root"; }
+test_roadmap_skill_has_frontmatter_and_its_stops() { check_roadmap_skill "$kit_root"; }
 
 # ---------------------------------------------------------------------------
 # Tests that the checks catch a broken kit
@@ -339,10 +475,15 @@ test_flow_files_have_no_dashes() { check_no_dashes "$kit_root"; }
 
 # broken_copy <dir>: a copy of the files the checks read.
 broken_copy() {
-  mkdir -p "$1/docs" "$1/skills"
+  mkdir -p "$1/docs" "$1/skills" "$1/templates/docs"
   cp -R "$kit_root/agents" "$1/agents"
   cp -R "$kit_root/skills/feature" "$1/skills/feature"
+  cp -R "$kit_root/skills/roadmap" "$1/skills/roadmap"
   cp "$kit_root/$flow_doc" "$1/$flow_doc"
+  cp "$kit_root/$trace_doc" "$1/$trace_doc"
+  for n in $doc_templates; do
+    cp "$kit_root/templates/docs/$n.md" "$1/templates/docs/$n.md"
+  done
 }
 
 # edit <file> <sed expression>: change a file in place, the same on macOS and Linux.
@@ -366,6 +507,9 @@ test_an_unbroken_copy_passes() {
   check_agent_set "$1"
   check_skill "$1"
   check_formats "$1"
+  check_trace "$1"
+  check_templates "$1"
+  check_roadmap_skill "$1"
 }
 
 test_catches_an_agent_with_a_shell() {
@@ -432,11 +576,62 @@ test_catches_a_missing_level() {
   expect_caught "security without SHOULD FIX" check_formats "$1"
 }
 
+test_catches_an_architect_that_writes_or_drifts() {
+  broken_copy "$1"
+  edit "$1/agents/architect.md" 's/^tools: .*/tools: Read, Grep, Glob, Write/'
+  expect_caught "architect with Write" check_agent_set "$1"
+  broken_copy "$1/b"
+  edit "$1/b/agents/architect.md" 's/^Pain: /Hurt: /'
+  expect_caught "architect need format with 'Hurt:'" check_trace "$1/b"
+}
+
+test_catches_a_need_format_that_drifted() {
+  broken_copy "$1"
+  edit "$1/templates/docs/needs.md" 's/^Measured by: <the event/Measured by: <the metric/'
+  expect_caught "needs template format changed alone" check_trace "$1"
+  # A field dropped everywhere at once is still caught.
+  broken_copy "$1/b"
+  for f in docs/trace.md templates/docs/needs.md agents/architect.md; do
+    edit "$1/b/$f" '/^Measured by: <the event or count/d'
+  done
+  expect_caught "need format without 'Measured by' everywhere" check_trace "$1/b"
+}
+
+test_catches_a_no_trace_rule_that_drifted() {
+  broken_copy "$1"
+  edit "$1/agents/planner.md" 's/The tiny lane is exempt./The tiny and normal lanes are exempt./'
+  expect_caught "planner no-trace rule changed" check_trace "$1"
+  broken_copy "$1/b"
+  edit "$1/b/$roadmap_skill" 's/^add the need with \/devkit:roadmap, or the owner/add the need with \/devkit:roadmap, or anyone/'
+  expect_caught "roadmap skill no-trace rule changed" check_trace "$1/b"
+}
+
+test_catches_a_template_without_sign_off_or_example() {
+  broken_copy "$1"
+  edit "$1/templates/docs/vision.md" '/^Signed off: not yet$/d'
+  expect_caught "vision template without its sign-off line" check_templates "$1"
+  broken_copy "$1/b"
+  edit "$1/b/templates/docs/roadmap.md" 's/^Bet: let people chat/Idea: let people chat/'
+  expect_caught "roadmap example without 'Bet:'" check_templates "$1/b"
+  broken_copy "$1/c"
+  edit "$1/c/templates/docs/architecture.md" '/^## Risky areas$/d'
+  expect_caught "architecture template without 'Risky areas'" check_templates "$1/c"
+}
+
+test_catches_a_roadmap_skill_the_model_can_start() {
+  broken_copy "$1"
+  edit "$1/$roadmap_skill" '/^disable-model-invocation:/d'
+  expect_caught "roadmap skill without disable-model-invocation" check_roadmap_skill "$1"
+  broken_copy "$1/b"
+  edit "$1/b/$roadmap_skill" '/^argument-hint:/d'
+  expect_caught "roadmap skill without argument-hint" check_roadmap_skill "$1/b"
+}
+
 # ---------------------------------------------------------------------------
 # Runner
 # ---------------------------------------------------------------------------
 
-printf 'Testing the agents, the skill and the flow formats\n\n'
+printf 'Testing the agents, the skills, the flow and trace formats and the doc templates\n\n'
 
 passed=0
 failed=0
