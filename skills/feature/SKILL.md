@@ -87,7 +87,7 @@ Say the lane and why in one line, like: "Lane: risky, it changes
 # Spec: <short title>
 
 Goal: <one sentence>
-Serves: <the need and its target number, like "need N3, first-chat rate 40% to 70%", or "not stated">
+Serves: <need id, its target number and roadmap item, like "N1, first-chat rate 40% to 70%, R2"; a guardrail; "no trace"; or "not stated">
 Measured by: <which events or counts show it worked>
 Not in scope: <what this work leaves alone>
 Checks (each is pass or fail):
@@ -131,10 +131,43 @@ verified until someone has done it.
    is not risky yet, raise it to risky. Say so in one line, like "Lane:
    raised to risky, the spec sends chat text to a second outside company."
    Never lower the lane, even when the spec looks small.
-5. Show the user the saved spec word for word, not a summary, then its path.
+5. Check the trace, by this rule:
+
+<!-- devkit:no-trace-rule -->
+```text
+No trace, no build. In the normal and risky lanes, when the project's
+docs/needs.md is signed off, the spec's "Serves" names an open need, its
+target number and its roadmap item when there is one, like
+"N1, first-chat rate 40% to 70%, R2". Pure tech work (speed, cost, safety)
+names the guardrail it protects instead, like "G1, reply time under 2 s".
+When the ask serves no open need and no guardrail, "Serves" reads
+"no trace", and the flow stops before the spec is approved with two ways on:
+add the need with /devkit:roadmap, or the owner says in their own words to
+build without a trace. Then "Serves" reads
+"no trace: owner override, <YYYY-MM-DD>, "<their words>"".
+The tiny lane is exempt. A project with no signed-off docs/needs.md is not
+blocked: "Serves" may say "not stated", and the report says in one line that
+the trace is missing.
+```
+
+   - If `docs/needs.md` ends in a "Signed off:" line that is not "not yet",
+     "Serves" must name a need in it with status `open` (or a guardrail
+     there). If it names none, or reads "no trace", show the saved spec word
+     for word with its path, then say: "This ask traces to no open need in
+     `docs/needs.md`. Two ways on: 1. add the need with `/devkit:roadmap`,
+     then run `/devkit:feature` again; 2. tell me in your own words to build
+     it without a trace, and I write that into the spec as an owner
+     override with today's date." Stop and wait. Build nothing.
+   - A plain "yes" is not an override: give the two ways again and wait.
+   - On an override in the owner's own words, set "Serves" to
+     `no trace: owner override, <YYYY-MM-DD>, "<their words>"`, show that
+     line, and go on to the next step.
+   - With no signed-off `docs/needs.md`, go on, and say in one line:
+     "Trace: missing, this project has no signed-off `docs/needs.md`."
+6. Show the user the saved spec word for word, not a summary, then its path.
    The user approves the file, so they must see the file. Ask the planner's
    "Questions for you" as they are.
-6. Stop and wait for the user's yes. Change the spec if they ask, then wait
+7. Stop and wait for the user's yes. Change the spec if they ask, then wait
    again. Build nothing before the yes.
 
 ## 5. Build (normal and risky)
@@ -248,6 +281,8 @@ is still there, remove it. Commit this with the fix, if the rules allow.
 End with a short report, then ask the user to accept:
 
 - Lane, spec path, and what was built in one or two lines.
+- Trace: the spec's "Serves" line, or "missing, no signed-off
+  `docs/needs.md`".
 - Commits made (subject lines), or "not committed" and why.
 - The full check's `check:` summary lines, as printed.
 - Each review's result line.

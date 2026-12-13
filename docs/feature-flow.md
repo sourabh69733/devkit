@@ -26,6 +26,7 @@ Which steps each lane runs:
 |---|---|---|---|
 | Note the starting commit (the base) | yes | yes | yes |
 | Planner writes the spec | | yes | yes |
+| Trace check, when `docs/needs.md` is signed off | | yes | yes |
 | You approve the spec | | yes | yes |
 | Tests first, then code | | yes | yes |
 | Fast check, `scripts/check.sh --since <base>` | yes | while building | while building |
@@ -69,7 +70,7 @@ dashes, like `share-link-expiry`.
 # Spec: <short title>
 
 Goal: <one sentence>
-Serves: <the need and its target number, like "need N3, first-chat rate 40% to 70%", or "not stated">
+Serves: <need id, its target number and roadmap item, like "N1, first-chat rate 40% to 70%, R2"; a guardrail; "no trace"; or "not stated">
 Measured by: <which events or counts show it worked>
 Not in scope: <what this work leaves alone>
 Checks (each is pass or fail):
@@ -113,9 +114,37 @@ Rules for a spec:
 - Every check is pass or fail, and a test can prove it. A check that cannot be
   tested is rewritten until it can, or goes under "Questions for you" as the
   test rules above say.
-- "Serves" says "not stated" until the project has `docs/needs.md` (phase 3).
+- "Serves" follows the trace rule below.
 - "Risks" names every risky path from `CLAUDE.md` that the work touches.
 - The planner asks in "Questions for you" instead of guessing.
+
+## The trace check
+
+Every normal or risky feature traces to a need and its number, as defined in
+[trace.md](trace.md):
+
+<!-- devkit:no-trace-rule -->
+```text
+No trace, no build. In the normal and risky lanes, when the project's
+docs/needs.md is signed off, the spec's "Serves" names an open need, its
+target number and its roadmap item when there is one, like
+"N1, first-chat rate 40% to 70%, R2". Pure tech work (speed, cost, safety)
+names the guardrail it protects instead, like "G1, reply time under 2 s".
+When the ask serves no open need and no guardrail, "Serves" reads
+"no trace", and the flow stops before the spec is approved with two ways on:
+add the need with /devkit:roadmap, or the owner says in their own words to
+build without a trace. Then "Serves" reads
+"no trace: owner override, <YYYY-MM-DD>, "<their words>"".
+The tiny lane is exempt. A project with no signed-off docs/needs.md is not
+blocked: "Serves" may say "not stated", and the report says in one line that
+the trace is missing.
+```
+
+How the builder applies it, after the spec is saved and before it asks for a
+yes: when `docs/needs.md` is signed off and "Serves" names no open need and no
+guardrail, it shows the spec and the two ways on, and stops. A plain "yes" is
+not an override. Only after the owner's own words does it write the override
+into "Serves", show that line, and ask for the yes to the spec.
 
 ## The review finding
 
