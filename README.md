@@ -9,6 +9,9 @@ security agents, `/devkit:feature` and `/devkit:roadmap`. `/release`,
 `/reading` and the hooks come in later phases. See
 [docs/plan.md](docs/plan.md) and [CHANGELOG.md](CHANGELOG.md).
 
+Growth (reaching real users): stage 1 of 3 is built on the kit side. See
+[docs/growth.md](docs/growth.md).
+
 Ideas for later: [one top brain, one manager per project](docs/ideas/brain-and-managers.md).
 
 ## The flow
@@ -55,13 +58,35 @@ The kit assumes one thing about a project: `scripts/check.sh` exists and
 returns pass or fail. That is what lets one kit work for any language.
 The exact rules are in [docs/gate-contract.md](docs/gate-contract.md).
 
+## Growth
+
+Building is cheap; reaching real people is the hard part. The growth kit helps
+each product get real users, real feedback and a keep, change or pivot answer.
+Agents read and draft; the owner sends and posts from their own account. No
+command ever posts, sends or submits.
+
+Stage 1 (month 1) is built: three templates and three commands.
+
+1. Copy `founder.md` and `aim.md` into the product's `docs/growth/` and fill them.
+2. `/devkit:brand` drafts `docs/growth/brand.md` and offers 3 promises.
+3. `/devkit:reach` lists where the audience gathers and drafts messages into
+   `docs/growth/reach-queue.md`. You send them by hand.
+4. Put call notes and survey answers in `docs/growth/feedback/`.
+5. `/devkit:feedback` writes `docs/growth/pains.md` and checks the evidence
+   against the rules in `aim.md`. You decide on day 30.
+
+The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md).
+
 ## What is built now
 
 | Path | What it is |
 |---|---|
 | `.claude-plugin/plugin.json` | The plugin manifest |
 | `docs/gate-contract.md` | The `scripts/check.sh` contract |
+| `docs/growth.md` | The growth system: layers, stages, rules, project files |
 | `templates/` | The project files, in the folders they land in: rules, gate, lessons, vision, needs, architecture, roadmap |
+| `templates/docs/growth/` | Growth templates: `founder.md`, `brand.md`, `aim.md` |
+| `commands/` | `/devkit:brand`, `/devkit:reach`, `/devkit:feedback` |
 | `scripts/check.sh` | devkit's own gate, built from the template |
 | `docs/feature-flow.md` | The lanes, the spec, the finding and the result lines |
 | `docs/trace.md` | The trace: ids, the need and roadmap item formats, sign-off, "no trace, no build" |
@@ -70,16 +95,19 @@ The exact rules are in [docs/gate-contract.md](docs/gate-contract.md).
 | `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, roadmap |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
 | `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap` |
-| `tests/run.sh` | Tests for the template gate |
+| `tests/run.sh` | Tests for the template gate and the growth files |
 
 ```text
 devkit/
   .claude-plugin/plugin.json
   agents/
     architect.md, planner.md, reviewer.md, security.md
+  commands/
+    brand.md, reach.md, feedback.md
   docs/
     feature-flow.md, trace.md
     gate-contract.md
+    growth.md
     plan.md, plan.html
   evals/
     run.sh, README.md
@@ -91,6 +119,7 @@ devkit/
     CLAUDE.md
     scripts/check.sh
     docs/lessons.md, vision.md, needs.md, architecture.md, roadmap.md
+    docs/growth/founder.md, brand.md, aim.md
   tests/run.sh, kit.sh
 ```
 
@@ -187,7 +216,8 @@ scripts/check.sh --since main
 ```
 
 It runs `bash -n` on every shell script (and `shellcheck` if installed),
-checks `plugin.json`, runs `tests/run.sh`, and runs `claude plugin validate .`
+fails on any em dash or en dash in the kit's text files, checks `plugin.json`,
+runs `tests/run.sh` (which also checks the growth templates and commands), and runs `claude plugin validate .`
 if the `claude` CLI is on PATH. It installs nothing.
 
 `tests/kit.sh`, run by the gate, checks the agents, the skills and the doc
