@@ -129,6 +129,8 @@ check_skill() {
     oops "$skill does not check the lane again after the spec"
   grep -qF 'start "Risks" with `Risky:`' "$1/agents/planner.md" && grep -qF '"Risks" starts with `Risky:`' "$f" ||
     oops "the planner's Risky: line and the skill's lane check do not match"
+  grep -qF 'proven by hand, marked "not verified"' "$f" ||
+    oops "$skill does not report checks proven by hand as not verified"
   grep -qF "Never write, guess or summarize" "$f" ||
     oops "$skill does not forbid making up an agent's answer"
   [ "$(grep -c 'in the foreground' "$f")" -ge 3 ] ||
@@ -166,12 +168,14 @@ check_result_lines() {
 
 # check_formats <root>: every copy of a format matches docs/feature-flow.md.
 check_formats() {
-  for b in spec-format spec-limits risky-rule finding-format level-rule result-lines; do
+  for b in spec-format spec-limits spec-tests risky-rule finding-format level-rule result-lines; do
     [ -n "$(block "$1/$flow_doc" "$b")" ] || oops "$flow_doc has no devkit:$b block"
   done
   same_block "$1" spec-format agents/planner.md
   same_block "$1" spec-format "$skill"
   same_block "$1" spec-limits agents/planner.md
+  same_block "$1" spec-tests agents/planner.md
+  same_block "$1" spec-tests "$skill"
   same_block "$1" risky-rule agents/planner.md
   same_block "$1" risky-rule "$skill"
   same_block "$1" spec-limits "$skill"

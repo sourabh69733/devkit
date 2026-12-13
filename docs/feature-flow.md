@@ -95,11 +95,24 @@ those rules anyway.
 One check can hold several examples of the same result.
 ```
 
+Tests, so a green check means the behavior works:
+
+<!-- devkit:spec-tests -->
+```text
+Every check has a test under "Tests to write first". A test runs the behavior
+and looks at the result: it calls the code, runs the command, or builds and
+reads the built output. It never searches source, config or build files for a
+word: such a test passes while the behavior is broken.
+A check no test can prove goes under "Questions for you" with the reason, and
+the user decides. A check the user lets be proven by hand is reported as not
+verified until someone has done it.
+```
+
 Rules for a spec:
 
 - Every check is pass or fail, and a test can prove it. A check that cannot be
-  tested is rewritten until it can.
-- Every check has at least one test in "Tests to write first".
+  tested is rewritten until it can, or goes under "Questions for you" as the
+  test rules above say.
 - "Serves" says "not stated" until the project has `docs/needs.md` (phase 3).
 - "Risks" names every risky path from `CLAUDE.md` that the work touches.
 - The planner asks in "Questions for you" instead of guessing.

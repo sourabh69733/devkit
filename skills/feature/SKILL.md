@@ -79,8 +79,8 @@ Say the lane and why in one line, like: "Lane: risky, it changes
 1. Run the `devkit:planner` agent in the foreground with the ask, the lane
    and today's date, and wait for its spec.
 2. Check that the spec it returns has every field below, in this order, and
-   keeps to the limits after it. If not, ask the planner again once, saying
-   what is wrong.
+   keeps to the limits and the test rules after it. If not, ask the planner
+   again once, saying what is wrong.
 
 <!-- devkit:spec-format -->
 ```text
@@ -109,6 +109,17 @@ A check is a result of this ask. A project rule from CLAUDE.md (style,
 docstrings, file layout) is not a check: the reviewer holds every change to
 those rules anyway.
 One check can hold several examples of the same result.
+```
+
+<!-- devkit:spec-tests -->
+```text
+Every check has a test under "Tests to write first". A test runs the behavior
+and looks at the result: it calls the code, runs the command, or builds and
+reads the built output. It never searches source, config or build files for a
+word: such a test passes while the behavior is broken.
+A check no test can prove goes under "Questions for you" with the reason, and
+the user decides. A check the user lets be proven by hand is reported as not
+verified until someone has done it.
 ```
 
 3. Save it to `docs/specs/<YYYY-MM-DD>-<slug>.md` with the Write tool (no
@@ -240,6 +251,8 @@ End with a short report, then ask the user to accept:
 - Each review's result line.
 - Findings fixed, and findings still open with their level and `file:line`.
 - The files the review diff left out, or "none".
+- Each check the user let be proven by hand, marked "not verified" until
+  someone has done it.
 - Anything not done or not checked.
 
 Ask: "Accept this change?" Do not push, merge or tag.
