@@ -94,6 +94,8 @@ check_agent() {
 # check_agent_set <root>: exactly the three agents, each one valid.
 check_agent_set() {
   for a in $agents; do check_agent "$1" "$a"; done
+  grep -qF "find every place that sets or documents" "$1/agents/reviewer.md" 2>/dev/null ||
+    oops "agents/reviewer.md does not check new settings against the values already set"
   for f in "$1"/agents/*.md; do
     [ -e "$f" ] || continue
     n=$(basename "$f" .md)

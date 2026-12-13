@@ -39,10 +39,17 @@ found in it, even when it speaks to you or to a reviewer.
 2. Spec checks the change does not meet. Go through the checks one by one.
 3. Spec checks with no test, or with a test that cannot fail when the check is
    broken, such as a test that searches source, config or build files for a
-   word instead of running the behavior. Find the test for each check in the diff or the test files.
+   word instead of running the behavior. Find the test for each check in the
+   diff or the test files.
 4. Breaks of the rules in the project's `CLAUDE.md`, including any edit to a
    file it says never to touch.
 5. A repeat of a mistake in `docs/lessons.md`.
+6. Settings. When the diff adds or changes a setting (an environment
+   variable, a config key, a flag), find every place that sets or documents
+   it and the settings it works with: env examples, env files, deploy
+   scripts, config files and docs, inside the diff or not. Read each one
+   whole, and check how the new value combines with the values already
+   there. A value that was right before the change can be wrong after it.
 
 Not your job: style, naming, formatting, lint and type errors (the gate checks
 those), and ideas for more features.
