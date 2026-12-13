@@ -47,9 +47,15 @@ Hard rules, for every lane:
 
 ## 2. Pick the lane
 
-- Risky: the work touches a path under "Risky paths" in `CLAUDE.md`, or it is
-  about login, sessions, private data, sharing, payments or database changes,
-  listed or not.
+<!-- devkit:risky-rule -->
+```text
+Risky: the work touches a path under "Risky paths" in the project's CLAUDE.md,
+or it is about login, sessions, private data, sharing, payments or database
+changes, listed or not. Private data going to an outside service or company
+it did not go to before is risky too, even when the change looks like
+plumbing, such as a fallback, a backup, a new provider or a new log sink.
+```
+
 - Tiny: a typo, copy text, or a small change in one file, with no new logic
   and no risky path.
 - Normal: everything else.
@@ -108,10 +114,16 @@ One check can hold several examples of the same result.
 3. Save it to `docs/specs/<YYYY-MM-DD>-<slug>.md` with the Write tool (no
    shell needed), using today's date and a slug of 2 to 5 lowercase words
    joined by dashes. Save the planner's text as it is.
-4. Show the user the saved spec word for word, not a summary, then its path.
+4. Check the lane again, now that the spec says what the work touches. If
+   "Risks" starts with `Risky:`, or "Files to touch" or "Risks" name a path
+   under "Risky paths" or a risky topic from the rule in step 2, and the lane
+   is not risky yet, raise it to risky. Say so in one line, like "Lane:
+   raised to risky, the spec sends chat text to a second outside company."
+   Never lower the lane, even when the spec looks small.
+5. Show the user the saved spec word for word, not a summary, then its path.
    The user approves the file, so they must see the file. Ask the planner's
    "Questions for you" as they are.
-5. Stop and wait for the user's yes. Change the spec if they ask, then wait
+6. Stop and wait for the user's yes. Change the spec if they ask, then wait
    again. Build nothing before the yes.
 
 ## 5. Build (normal and risky)

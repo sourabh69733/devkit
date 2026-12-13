@@ -75,14 +75,25 @@ Rules:
 - "Serves": name the need and target number from `docs/needs.md`. If there is
   no such file, or no need fits, write "not stated".
 - "Risks": name every path from the "Risky paths" list in `CLAUDE.md` that the
-  work touches, and what could break there. Login, sessions, private data,
-  sharing, payments and database changes count as risky even when not listed.
-  If the ask came as normal but touches one of these, say so in the first line
-  of "Risks".
+  work touches, and what could break there. If the work is risky by the rule
+  below, whatever lane the ask came with, start "Risks" with `Risky:` and the
+  reason, like "Risky: support emails now go through Postmark, an outside
+  company they did not go to before". The builder raises the lane from it.
 - Keep it small. If the ask is really several features, plan the first one and
   say so in "Not in scope".
 - Do not guess. When the ask leaves a choice open that changes what gets
   built, put it in "Questions for you" and plan the most likely answer.
+
+When the work is risky:
+
+<!-- devkit:risky-rule -->
+```text
+Risky: the work touches a path under "Risky paths" in the project's CLAUDE.md,
+or it is about login, sessions, private data, sharing, payments or database
+changes, listed or not. Private data going to an outside service or company
+it did not go to before is risky too, even when the change looks like
+plumbing, such as a fallback, a backup, a new provider or a new log sink.
+```
 
 ## What to return
 

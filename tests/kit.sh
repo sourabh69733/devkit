@@ -125,6 +125,10 @@ check_skill() {
   for a in $agents; do
     grep -qF "devkit:$a" "$f" || oops "$skill never runs devkit:$a"
   done
+  grep -qF "Check the lane again" "$f" && grep -qF "Never lower the lane" "$f" ||
+    oops "$skill does not check the lane again after the spec"
+  grep -qF 'start "Risks" with `Risky:`' "$1/agents/planner.md" && grep -qF '"Risks" starts with `Risky:`' "$f" ||
+    oops "the planner's Risky: line and the skill's lane check do not match"
   grep -qF "Never write, guess or summarize" "$f" ||
     oops "$skill does not forbid making up an agent's answer"
   [ "$(grep -c 'in the foreground' "$f")" -ge 3 ] ||
@@ -162,12 +166,14 @@ check_result_lines() {
 
 # check_formats <root>: every copy of a format matches docs/feature-flow.md.
 check_formats() {
-  for b in spec-format spec-limits finding-format level-rule result-lines; do
+  for b in spec-format spec-limits risky-rule finding-format level-rule result-lines; do
     [ -n "$(block "$1/$flow_doc" "$b")" ] || oops "$flow_doc has no devkit:$b block"
   done
   same_block "$1" spec-format agents/planner.md
   same_block "$1" spec-format "$skill"
   same_block "$1" spec-limits agents/planner.md
+  same_block "$1" risky-rule agents/planner.md
+  same_block "$1" risky-rule "$skill"
   same_block "$1" spec-limits "$skill"
   same_block "$1" finding-format agents/reviewer.md
   same_block "$1" finding-format agents/security.md
@@ -398,6 +404,12 @@ test_catches_a_wrong_result_line() {
   broken_copy "$1/b"
   edit "$1/b/agents/security.md" 's/(1 blockers)/(1 blocker)/'
   expect_caught "security '(1 blocker)'" check_formats "$1/b"
+}
+
+test_catches_a_risky_rule_that_drifted() {
+  broken_copy "$1"
+  edit "$1/skills/feature/SKILL.md" 's/a new provider or a new log sink/a new provider/'
+  expect_caught "skill risky rule changed" check_formats "$1"
 }
 
 test_catches_a_level_rule_that_drifted() {

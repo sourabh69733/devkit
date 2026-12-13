@@ -35,16 +35,25 @@ Which steps each lane runs:
 | Each blocker goes into `docs/lessons.md` | | yes | yes |
 | Short report, you accept | report only | yes | yes |
 
-How the lane is picked, from the ask and the files it will touch:
+How the lane is picked, from the ask and the files it will touch. First,
+risky:
 
-1. Risky: the work touches a path listed under "Risky paths" in the project's
-   `CLAUDE.md`, or it is about login, sessions, private data, sharing,
-   payments or database changes, listed or not.
-2. Tiny: a typo, copy text, or a small change in one file, with no new logic
-   and no risky path.
-3. Normal: everything else.
+<!-- devkit:risky-rule -->
+```text
+Risky: the work touches a path under "Risky paths" in the project's CLAUDE.md,
+or it is about login, sessions, private data, sharing, payments or database
+changes, listed or not. Private data going to an outside service or company
+it did not go to before is risky too, even when the change looks like
+plumbing, such as a fallback, a backup, a new provider or a new log sink.
+```
 
-When unsure between two lanes, pick the higher one. The user can override the
+Then tiny: a typo, copy text, or a small change in one file, with no new
+logic and no risky path. Normal is everything else.
+
+When unsure between two lanes, pick the higher one. The lane is checked again
+once the spec is saved: if its "Files to touch" or "Risks" show a risky path
+or a risky topic, the lane goes up to risky, and the builder says so in one
+line. The lane never goes down. The user can override the
 lane with `--lane tiny`, `--lane normal` or `--lane risky`. If a tiny change
 turns out to need more than one file or any logic, stop and move it to normal.
 
