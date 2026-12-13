@@ -247,11 +247,61 @@ test_review_diff_saves_every_change_since_the_base() {
   [ $? -eq 2 ] || oops "a bad base did not exit 2"
 }
 
+test_review_diff_leaves_out_untracked_files_from_the_start() {
+  rd="$kit_root/skills/feature/review-diff.sh"
+  (
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+    export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com
+    export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+    cd "$1" || exit 1
+    git init -q && printf 'a\n' >a.txt && git add -A && git commit -q -m base
+    mkdir -p "other session" && printf 'noise\n' >"other session/notes.md"
+    printf 'old\n' >draft.txt
+  ) || {
+    oops "could not set up the repo"
+    return
+  }
+  head=$(git -C "$1" rev-parse HEAD)
+  base=$(cd "$1" && bash "$rd" --start)
+  [ $? -eq 0 ] || oops "review-diff.sh --start failed"
+  [ "$base" = "$head" ] || oops "--start printed '$base', wanted the current commit '$head'"
+  (
+    cd "$1" || exit 1
+    printf 'mine\n' >new.txt      # new during the run: kept
+    printf 'edited\n' >>draft.txt # there at the start, then changed: kept
+    printf 'change\n' >>a.txt     # tracked change: kept
+  )
+  out=$(cd "$1" && bash "$rd" "$base")
+  [ $? -eq 0 ] || oops "review-diff.sh <base> failed"
+  diff_file=$(printf '%s\n' "$out" | head -n 1)
+  [ "$(printf '%s\n' "$out" | sed -n 2,\$p)" = "left out: other session/notes.md" ] ||
+    oops "review-diff.sh did not report exactly the left-out file (got: $(printf '%s' "$out" | tr '\n' '|'))"
+  for line in '+mine' '+edited' '+change'; do
+    grep -qxF -- "$line" "$diff_file" 2>/dev/null || oops "the review diff has no line '$line'"
+  done
+  if grep -qF 'noise' "$diff_file" 2>/dev/null; then
+    oops "the review diff holds an untracked file that was there at the start"
+  fi
+  # A start list for another base does not apply.
+  # The other session's file stays untracked and unchanged.
+  (cd "$1" && GIT_CONFIG_GLOBAL=/dev/null git -c user.name=t -c user.email=t@e commit -q -am more)
+  out=$(cd "$1" && bash "$rd" "$(git -C "$1" rev-parse HEAD)")
+  [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" = 1 ] || oops "a start list for another base was used"
+  grep -qxF '+noise' "$(printf '%s\n' "$out" | head -n 1)" 2>/dev/null ||
+    oops "with no start list for the base, an untracked file was left out"
+  (cd "$1" && bash "$rd" --start extra >/dev/null 2>&1)
+  [ $? -eq 2 ] || oops "two arguments did not exit 2"
+}
+
 # shellcheck disable=SC2016 # the literal ${CLAUDE_SKILL_DIR} is meant
 test_skill_saves_the_diff_with_the_script() {
   # One plain command, so a narrow permission rule can allow it.
   grep -qF '"${CLAUDE_SKILL_DIR}/review-diff.sh" <base>' "$kit_root/$skill" ||
     oops "$skill does not save the diff with review-diff.sh"
+  grep -qF '"${CLAUDE_SKILL_DIR}/review-diff.sh" --start' "$kit_root/$skill" ||
+    oops "$skill does not note the base and the untracked files with review-diff.sh --start"
+  grep -qF 'The files the review diff left out' "$kit_root/$skill" ||
+    oops "$skill does not report the files the review diff left out"
   # The rule a user adds must match the command as written, quotes included.
   grep -qF 'Bash(bash "${CLAUDE_SKILL_DIR}/review-diff.sh":*)' "$kit_root/$skill" ||
     oops "$skill does not give the permission rule for review-diff.sh"

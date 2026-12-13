@@ -166,9 +166,11 @@ Diff: /full/path/to/project/.git/devkit/review.diff
 ```
 
 Both are full paths. The diff holds every change since the base, committed or
-not, new files included. The main session saves it with
-`skills/feature/review-diff.sh <base>`, one command that a permission rule can
-allow, to `$(git rev-parse --absolute-git-dir)/devkit/review.diff`. It is never
+not, new files included. Untracked files that were already there at the start
+(noted by `review-diff.sh --start`) and are still unchanged are left out, so
+another session's files do not end up in the review; the report names them.
+The main session saves it with `skills/feature/review-diff.sh <base>`, the
+same script, so one permission rule allows both calls, to `$(git rev-parse --absolute-git-dir)/devkit/review.diff`. It is never
 committed, and in a normal clone it sits inside the project, so the agents can
 read it without a permission prompt.
 

@@ -28,8 +28,17 @@ Hard rules, for every lane:
    Adopt devkit first: see 'Use it in a project' in devkit's README." Do
    nothing else.
 2. Read the project's `CLAUDE.md` and `docs/lessons.md`.
-3. Note the starting commit: `git rev-parse HEAD`. This is the base. If the
-   repo has no commit yet, stop and ask the user to make one.
+3. Note the starting commit, the base, with the script that comes with this
+   skill:
+
+   ```bash
+   bash "${CLAUDE_SKILL_DIR}/review-diff.sh" --start
+   ```
+
+   It prints the base. It also notes the untracked files that exist now:
+   they belong to someone else, like another session, and stay out of the
+   review unless this run changes them. If the repo has no commit yet, it
+   fails: stop and ask the user to make one.
 4. If `git status --short` shows changes, list them and ask whether to go on:
    they will show up in the check and the review.
 
@@ -130,8 +139,10 @@ fails, why, and what you tried. Do not go on to review.
    bash "${CLAUDE_SKILL_DIR}/review-diff.sh" <base>
    ```
 
-   It prints the diff file's full path, under git's own folder. The file is
-   never committed, and in a normal clone it sits inside the project, so the
+   The first line it prints is the diff file's full path, under git's own
+   folder. Each line after it, `left out: <path>`, is an untracked file that
+   was there at the start and is not in the diff; name them in the report.
+   The file is never committed, and in a normal clone it sits inside the project, so the
    agents can read it without a permission prompt. If the script is denied
    or fails, stop and report it. Do not build the diff another way: a diff
    that misses new files gets a review that misses them too.
@@ -211,6 +222,7 @@ End with a short report, then ask the user to accept:
 - The full check's `check:` summary lines, as printed.
 - Each review's result line.
 - Findings fixed, and findings still open with their level and `file:line`.
+- The files the review diff left out, or "none".
 - Anything not done or not checked.
 
 Ask: "Accept this change?" Do not push, merge or tag.
