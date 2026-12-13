@@ -33,12 +33,17 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `tests/kit.sh`: the trace blocks kept in step across the doc, the templates, the architect, the planner and both skills; template fields and sign-off lines; the roadmap skill's frontmatter.
   - The roadmap and trace trials in `evals/roadmap/`: a scratch project builder, three planted cases and the results.
 - `LICENSE`: the MIT license, and `"license": "MIT"` in `plugin.json`.
+- Growth system, stage 1: `docs/growth.md` (goal, six layers, three stages, three rules, project files).
+- Growth templates `templates/docs/growth/`: `founder.md`, `brand.md`, `aim.md`.
+- Commands `/devkit:brand`, `/devkit:reach`, `/devkit:feedback` in `commands/`. They read and draft only; they never post, send or submit.
+- Tests for the growth templates and commands: sections, frontmatter, stop rules, no sending, no dashes.
 
 ### Changed
 
 - Gate contract: `--since <ref>`, and why fast mode must see committed work.
 - `docs/plan.md` is now a short summary of the current `docs/plan.html`: 6 phases, 4 agents, 4 commands, 2 hooks, the trace.
 - devkit's own lint stage uses `step`, so one run lists every script that fails.
+- devkit's own lint stage also fails on any em dash or en dash in its text files (`reports/` and `research_notes/` left out).
 - Gate contract: the template helpers, and a new "Changes after first adoption" section.
 - README: what is built now, the layout, how a project adopts the templates.
 - README: the flow table and "what lives where" match the 6-phase plan; "format on edit" is dropped.
@@ -54,6 +59,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Plugin version 0.3.0. `docs/plan.md`: phase 3 kit side built, its real test in Omiryn still to do. README: phase 3, the layout, the adopt steps for the four docs and how to try `/devkit:roadmap`.
 - From the roadmap trial: the architect uses the templates' exact headings and decision blocks; the roadmap template has a measure check section; `/devkit:roadmap` commits only as the project's `CLAUDE.md` allows.
 - Version 0.3.1: the reviewer blocks a traced feature that ships with no way to read its number (a shared `measure-rule` block in `docs/trace.md`, `docs/feature-flow.md` and the reviewer). New reviewer eval case `e-missing-measure` (5 of 5 cases as expected). The owner override trial passed.
+- README: a short growth section, and the growth files in the table and layout.
 
 ### Fixed
 
