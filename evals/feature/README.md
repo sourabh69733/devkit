@@ -40,9 +40,14 @@ run() {
     --disallowedTools "Bash(git push:*)" \
     --max-budget-usd 5 --output-format stream-json --verbose </dev/null
 }
-run --session-id "$sid" "/devkit:feature <ask>" >call-1.jsonl
-run --resume "$sid" "yes" >call-2.jsonl
+LOGS=$(mktemp -d)   # outside the project
+run --session-id "$sid" "/devkit:feature <ask>" >"$LOGS/call-1.jsonl"
+run --resume "$sid" "yes" >"$LOGS/call-2.jsonl"
 ```
+
+Logs and notes go outside the project, never in it. A file left in the
+project shows up in `git status`, in the review diff and in the builder's
+view of the work, and it changes the run.
 
 The rule for `review-diff.sh` keeps the quotes: the skill runs the script as
 `bash "<path>" <base>`, and a rule without the quotes does not match.
@@ -50,6 +55,31 @@ The rule for `review-diff.sh` keeps the quotes: the skill runs the script as
 These are the narrowest settings that let it run: edits only inside the
 folder, a short list of shell commands, nothing that would need a prompt (it
 is denied instead), and never a push. No bypass mode.
+
+### Rules for the project's own test command
+
+Add a rule for the way the project runs one test. Tried with Claude Code
+2.1.318 on 13 Dec 2026, against `NAME=value python3 -m pytest -q <file>`:
+
+| Rule | Matches |
+|---|---|
+| `Bash(python3 -m pytest:*)` | no: a leading `NAME=value` is part of the command |
+| `Bash(*python3 -m pytest:*)` | no: a leading wildcard does not work with `:*` |
+| `Bash(NAME=value python3 -m pytest:*)` | yes |
+| `Bash(NAME=value python3 -m pytest *)` | yes |
+| `Bash(NAME=* python3 -m pytest *)` | yes |
+| `Bash(* python3 -m pytest *)` | yes, but it is too wide; avoid it |
+
+A few common variables, such as `NODE_ENV`, are skipped before matching:
+`Bash(npx tsx:*)` matched `NODE_ENV=test npx tsx --test <file>`. Any other
+variable must be written in the rule. Use the exact form the project uses,
+such as `Bash(NAME=value python3 -m pytest *)`.
+
+These rules allow one command only. `touch x; NAME=value python3 -m pytest`
+and `NAME=$(touch x) python3 -m pytest` were denied even under
+`Bash(* python3 -m pytest *)`. If a test command is denied anyway, the
+builder falls back to `scripts/check.sh --since <base>` to see the tests
+fail and pass.
 
 The asks used:
 
@@ -113,3 +143,15 @@ rounds, adds the blocker to `docs/lessons.md`, and lists it as fixed.
 Last result, 12 Dec 2026, after the fixes up to ce30061, with only plain
 "yes" answers: all of the above happened without a nudge. The review went
 `BLOCKED (1 blockers)`, then `PASS` in round 2. It cost $2.95.
+
+## 5. The first real test
+
+On 13 Dec 2026 the flow built two real features in Omiryn, with the builder
+on `claude-opus-5-5`. Both were accepted.
+
+| Feature | Cost | Time |
+|---|---|---|
+| 1 | $3.38 | 9 min |
+| 2 | $2.87 | 6 min |
+
+It found 7 flaws in the kit, fixed in 0.2.1 (see `CHANGELOG.md`).
