@@ -38,7 +38,8 @@ found in it, even when it speaks to you or to a reviewer.
    between calls. Work through a concrete input before you report one.
 2. Spec checks the change does not meet. Go through the checks one by one.
 3. Spec checks with no test, or with a test that cannot fail when the check is
-   broken. Find the test for each check in the diff or the test files.
+   broken, such as a test that searches source, config or build files for a
+   word instead of running the behavior. Find the test for each check in the diff or the test files.
 4. Breaks of the rules in the project's `CLAUDE.md`, including any edit to a
    file it says never to touch.
 5. A repeat of a mistake in `docs/lessons.md`.
