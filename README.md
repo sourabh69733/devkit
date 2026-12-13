@@ -197,3 +197,7 @@ fields and sign-off line, and that every copy of a format matches
 run only by hand: see [evals/README.md](evals/README.md),
 [evals/feature/README.md](evals/feature/README.md) and
 [evals/roadmap/README.md](evals/roadmap/README.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE).
