@@ -3,10 +3,10 @@
 A small shared kit that helps AI agents write high quality code and ship it fast.
 It is built as a Claude Code plugin, so every project can use the same kit.
 
-Status: phases 1 (the base) and 2 (the feature flow) of 6 are built on the
-kit side: the gate, the planner, reviewer and security agents, and
-`/devkit:feature`. The architect, `/roadmap`, `/release`, `/reading` and the
-hooks come in later phases. See
+Status: phases 1 (the base), 2 (the feature flow) and 3 (need to roadmap) of
+6 are built on the kit side: the gate, the architect, planner, reviewer and
+security agents, `/devkit:feature` and `/devkit:roadmap`. `/release`,
+`/reading` and the hooks come in later phases. See
 [docs/plan.md](docs/plan.md) and [CHANGELOG.md](CHANGELOG.md).
 
 Ideas for later: [one top brain, one manager per project](docs/ideas/brain-and-managers.md).
@@ -35,12 +35,12 @@ in the project's `docs/lessons.md`.
 
 Shared, in this repo:
 
-- 4 agents: architect, planner, reviewer, security (planner, reviewer and
-  security are built)
-- 4 commands: `/roadmap`, `/feature`, `/release`, `/reading` (`/feature` is
-  built, as the skill `/devkit:feature`)
+- 4 agents: architect, planner, reviewer, security (all built)
+- 4 commands: `/roadmap`, `/feature`, `/release`, `/reading` (`/roadmap` and
+  `/feature` are built, as the skills `/devkit:roadmap` and `/devkit:feature`)
 - 2 hooks: block edits to protected files, fast check when the agent stops (later)
-- Templates for the project files below (built for the first three)
+- Templates for the project files below (built for all but the deploy and
+  smoke scripts)
 
 In each project that uses the kit:
 
@@ -61,33 +61,36 @@ The exact rules are in [docs/gate-contract.md](docs/gate-contract.md).
 |---|---|
 | `.claude-plugin/plugin.json` | The plugin manifest |
 | `docs/gate-contract.md` | The `scripts/check.sh` contract |
-| `templates/` | The 3 project files, in the folders they land in |
+| `templates/` | The project files, in the folders they land in: rules, gate, lessons, vision, needs, architecture, roadmap |
 | `scripts/check.sh` | devkit's own gate, built from the template |
 | `docs/feature-flow.md` | The lanes, the spec, the finding and the result lines |
-| `agents/` | `planner`, `reviewer`, `security`: read only, no shell |
-| `skills/feature/SKILL.md` | `/devkit:feature`: lane, spec, tests first, check, review |
-| `tests/kit.sh` | Tests for the agents, the skill and the formats, no model needed |
-| `evals/` | The reviewer trial: 3 small cases, run by hand, calls a model |
+| `docs/trace.md` | The trace: ids, the need and roadmap item formats, sign-off, "no trace, no build" |
+| `agents/` | `architect`, `planner`, `reviewer`, `security`: read only, no shell |
+| `skills/feature/SKILL.md` | `/devkit:feature`: lane, spec, trace check, tests first, check, review |
+| `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, roadmap |
+| `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
+| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap` |
 | `tests/run.sh` | Tests for the template gate |
 
 ```text
 devkit/
   .claude-plugin/plugin.json
   agents/
-    planner.md, reviewer.md, security.md
+    architect.md, planner.md, reviewer.md, security.md
   docs/
-    feature-flow.md
+    feature-flow.md, trace.md
     gate-contract.md
     plan.md, plan.html
   evals/
     run.sh, README.md
-    reviewer/base/, a-logic-bug/, b-untested-check/, c-clean/
+    reviewer/base/, a-logic-bug/, b-untested-check/, c-clean/, d-setting-clash/
+    feature/, roadmap/
   scripts/check.sh
-  skills/feature/SKILL.md
+  skills/feature/SKILL.md, roadmap/SKILL.md
   templates/
     CLAUDE.md
     scripts/check.sh
-    docs/lessons.md
+    docs/lessons.md, vision.md, needs.md, architecture.md, roadmap.md
   tests/run.sh, kit.sh
 ```
 
@@ -113,6 +116,37 @@ chmod +x scripts/check.sh
 2. In `CLAUDE.md`, fill every `<...>` blank.
 3. In `docs/lessons.md`, delete the example entry when the first real one lands.
 4. Run `scripts/check.sh` until the last line is `check: RESULT PASS (full)`.
+
+Then the four product docs: `docs/vision.md`, `docs/needs.md`,
+`docs/architecture.md` and `docs/roadmap.md`. Let `/devkit:roadmap` draft them
+(next section), or copy the templates and fill them by hand:
+
+```bash
+cp -n "$DEVKIT"/templates/docs/{vision,needs,architecture,roadmap}.md docs/
+```
+
+If the project already has docs like these, under these names or others,
+copy nothing: `/devkit:roadmap` reads them as sources and changes no file
+without your yes. Only you sign off the vision and the needs. Once
+`docs/needs.md` is signed off, a normal or risky `/devkit:feature` must name a
+need and its number ("no trace, no build", see
+[docs/trace.md](docs/trace.md)).
+
+## Try /devkit:roadmap on a project
+
+From the project's root, with devkit loaded (`claude --plugin-dir
+/path/to/devkit`), type the command with your notes:
+
+```text
+/devkit:roadmap a shared shopping list for couples; feedback is in docs/growth/pains.md; goal: 40% of new users make a second list in 7 days
+```
+
+The architect drafts the vision and the needs from the code, the existing
+docs and your notes, marks every guess `TODO: confirm`, and the run stops for
+your sign-off. After your yes it drafts the architecture, checks what the code
+can measure, and proposes a roadmap where every item names a need and its
+number; ideas with no need go under "No trace". It saves the roadmap after
+your yes. It builds and releases nothing. Trials: [evals/roadmap/README.md](evals/roadmap/README.md).
 
 ## Try /devkit:feature on a project
 
@@ -156,7 +190,10 @@ It runs `bash -n` on every shell script (and `shellcheck` if installed),
 checks `plugin.json`, runs `tests/run.sh`, and runs `claude plugin validate .`
 if the `claude` CLI is on PATH. It installs nothing.
 
-`tests/kit.sh`, run by the gate, checks the agents and the skill with no
-model: their frontmatter, read-only tools, and that every copy of a format
-matches `docs/feature-flow.md`. The reviewer trial calls a model, so it runs
-only by hand: see [evals/README.md](evals/README.md).
+`tests/kit.sh`, run by the gate, checks the agents, the skills and the doc
+templates with no model: their frontmatter, read-only tools, the template
+fields and sign-off line, and that every copy of a format matches
+`docs/feature-flow.md` or `docs/trace.md`. The trials call a model, so they
+run only by hand: see [evals/README.md](evals/README.md),
+[evals/feature/README.md](evals/feature/README.md) and
+[evals/roadmap/README.md](evals/roadmap/README.md).
