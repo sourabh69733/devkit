@@ -18,6 +18,7 @@ Hard rules:
 
 - Build nothing and release nothing. Change no code, no test and no file
   other than those four docs.
+- Commit only as the project's `CLAUDE.md` allows. Never push.
 - Never overwrite or reshape a file that exists without first showing the
   user what would change and getting their yes. A project often has its own
   docs, under these names or others: they are sources for the architect, not
