@@ -6,7 +6,7 @@ https://claude.ai/artifact/2qAjNDySQgDmi69Tot7nzr. If the two differ,
 
 ## Status
 
-Updated 2026-12-12.
+Updated 2026-12-13.
 
 - Phase 1, kit side: done. Plugin skeleton, the three project templates and
   the gate contract ([gate-contract.md](gate-contract.md)).
@@ -16,8 +16,21 @@ Updated 2026-12-12.
   [feature-flow.md](feature-flow.md); the read-only planner, reviewer and
   security agents; `/devkit:feature` with the three lanes; model-free tests in
   the gate; and a first reviewer trial in `evals/` (3 of 3 cases as expected).
-- Phase 2, real test: still to do. Two real Omiryn features through the flow,
-  and a planted bug caught.
+- Phase 2, real test: done on 13 Dec 2026. Two real Omiryn features went
+  through the flow and were accepted. A planted bug was caught in the scratch
+  trial and in the reviewer evals. The real test found 7 flaws in the kit,
+  fixed in version 0.2.1:
+  - agents run in the foreground, and their answers are never made up;
+  - the lane is checked again after the spec, and only ever raised; private
+    data going to a new outside company is risky;
+  - every check has a test, or a question for you; checks proven by hand are
+    reported as not verified;
+  - a planned test runs the behavior, never searches config text;
+  - the reviewer reads every place that sets a changed setting (new eval
+    case, 4 of 4 as expected);
+  - the permission rules that match a test command are written down, with
+    `scripts/check.sh --since <base>` as the fallback;
+  - the review diff leaves out untracked files that were there at the start.
 - Phases 3 to 6: not started.
 
 ## Goal

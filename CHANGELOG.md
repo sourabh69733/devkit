@@ -42,3 +42,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `docs/plan.md`: Omiryn's full check now passes.
 - README: phase 2 status, the new files, and how to try `/devkit:feature` with `claude --plugin-dir`.
 - `docs/plan.md`: status for phases 1 and 2.
+
+### Fixed
+
+- From the first real test in Omiryn, 13 Dec 2026 (version 0.2.1):
+  - The planner and both review agents run in the foreground; the builder never writes or guesses an agent's answer.
+  - The lane is checked again after the spec and only ever raised. Private data going to an outside company it did not go to before is risky (a shared `risky-rule` block).
+  - Every check has a test, or goes under "Questions for you"; a check proven by hand is reported as not verified. A planned test runs the behavior and never searches source or config text (a shared `spec-tests` block).
+  - The reviewer reads every place that sets or documents a changed setting, and flags tests that only search text. New reviewer eval case `d-setting-clash`; `evals/run.sh` takes an optional `before.diff`.
+  - `evals/feature/README.md`: which permission rules match a test command with a leading `NAME=value`, logs kept outside the project, and the real test's numbers. The skill falls back to `scripts/check.sh --since <base>` when one test command is denied.
+  - `review-diff.sh --start` notes the untracked files at the start; the review diff leaves them out and lists them, and the report names them.
