@@ -52,6 +52,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `docs/plan.md`: status for phases 1 and 2.
 - Plugin version 0.3.0. `docs/plan.md`: phase 3 kit side built, its real test in Omiryn still to do. README: phase 3, the layout, the adopt steps for the four docs and how to try `/devkit:roadmap`.
 - From the roadmap trial: the architect uses the templates' exact headings and decision blocks; the roadmap template has a measure check section; `/devkit:roadmap` commits only as the project's `CLAUDE.md` allows.
+- Version 0.3.1: the reviewer blocks a traced feature that ships with no way to read its number (a shared `measure-rule` block in `docs/trace.md`, `docs/feature-flow.md` and the reviewer). New reviewer eval case `e-missing-measure` (5 of 5 cases as expected). The owner override trial passed.
 
 ### Fixed
 
