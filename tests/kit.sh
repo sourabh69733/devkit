@@ -125,6 +125,10 @@ check_skill() {
   for a in $agents; do
     grep -qF "devkit:$a" "$f" || oops "$skill never runs devkit:$a"
   done
+  grep -qF "Never write, guess or summarize" "$f" ||
+    oops "$skill does not forbid making up an agent's answer"
+  [ "$(grep -c 'in the foreground' "$f")" -ge 3 ] ||
+    oops "$skill does not run the planner and both review agents in the foreground"
 }
 
 # check_result_lines <root> <file> <prefix...>: the file has each doc result

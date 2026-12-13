@@ -20,6 +20,9 @@ Hard rules, for every lane:
 - Never touch a file the project's `CLAUDE.md` protects ("Never touch").
 - Commit only as the project's `CLAUDE.md` allows. Never push.
 - Say plainly when something is not done, not checked, or failed.
+- Run every agent (planner, reviewer, security) in the foreground, never in
+  the background, and wait for it to return. Never write, guess or summarize
+  an agent's answer before it has returned. Use only what it returned.
 
 ## 1. Start
 
@@ -67,7 +70,8 @@ Say the lane and why in one line, like: "Lane: risky, it changes
 
 ## 4. Spec (normal and risky)
 
-1. Run the `devkit:planner` agent with the ask, the lane and today's date.
+1. Run the `devkit:planner` agent in the foreground with the ask, the lane
+   and today's date, and wait for its spec.
 2. Check that the spec it returns has every field below, in this order, and
    keeps to the limits after it. If not, ask the planner again once, saying
    what is wrong.
@@ -155,8 +159,9 @@ fails, why, and what you tried. Do not go on to review.
    Bash(bash "${CLAUDE_SKILL_DIR}/review-diff.sh":*)
    ```
 
-2. Run `devkit:reviewer`. In the risky lane, run `devkit:security` at the same
-   time (both agent calls in one message). Give each only these two lines,
+2. Run `devkit:reviewer` in the foreground. In the risky lane, run
+   `devkit:security` at the same time (both agent calls in one message, both
+   in the foreground), and wait for both. Give each only these two lines,
    nothing about how the work went:
 
    ```text
