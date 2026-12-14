@@ -35,8 +35,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - `LICENSE`: the MIT license, and `"license": "MIT"` in `plugin.json`.
 - Growth system, stage 1: `docs/growth.md` (goal, six layers, three stages, three rules, project files).
 - Growth templates `templates/docs/growth/`: `founder.md`, `brand.md`, `aim.md`.
-- Commands `/devkit:brand`, `/devkit:reach`, `/devkit:feedback` in `commands/`. They read and draft only; they never post, send or submit.
-- Tests for the growth templates and commands: sections, frontmatter, stop rules, no sending, no dashes.
+- Skills `/devkit:brand`, `/devkit:reach`, `/devkit:feedback` in `skills/brand/`, `skills/reach/`, `skills/feedback/`, user-started only. They read and draft only; they never post, send or submit. (First built as commands in `commands/`, moved to skills like the rest of the kit.)
+- Tests for the growth templates and skills: sections, frontmatter, stop rules, no sending, safety lines, no dashes.
 
 ### Changed
 

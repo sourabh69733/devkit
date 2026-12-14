@@ -4,14 +4,14 @@ devkit helps agents build fast. Building is cheap now; reaching real people is
 not. The growth part of the kit serves one goal: real users, real numbers, real
 feedback, and a clear keep, change or pivot answer for each product.
 
-Status: stage 1 is built on the kit side (3 templates, 3 commands). Stages 2
+Status: stage 1 is built on the kit side (3 templates, 3 skills). Stages 2
 and 3 are later. The research behind it: `reports/Reaching first real users.md`.
 
 ## The three rules
 
 1. A channel is automated only after it brought real users by hand.
 2. Agents write and prepare. Anything public or outbound goes out from the
-   owner's own account, with the owner's approval. No command ever posts,
+   owner's own account, with the owner's approval. No skill ever posts,
    sends or submits.
 3. Every channel and every product has a number and a date.
 
@@ -48,10 +48,10 @@ Templates, in `templates/docs/growth/`:
 - `brand.md`: one product's brand sheet.
 - `aim.md`: one product's test: promise, audience, target, rules, dates.
 
-Commands, in `commands/` (run as `/devkit:brand`, `/devkit:reach`,
-`/devkit:feedback`):
+Skills, in `skills/brand/`, `skills/reach/` and `skills/feedback/` (run as
+`/devkit:brand`, `/devkit:reach`, `/devkit:feedback`; user-started only):
 
-| Command | Reads | Writes | Never |
+| Skill | Reads | Writes | Never |
 |---|---|---|---|
 | `/brand` | project docs, `docs/growth/` | `docs/growth/brand.md` | invents quotes, users or proof |
 | `/reach` | `aim.md`, `brand.md` | `docs/growth/reach-queue.md` | sends, posts or submits; collects private data |
@@ -74,7 +74,7 @@ Under `docs/growth/` in each product's repo:
 | `feedback/` | the owner: call notes, chat exports, survey answers | 1 |
 | `pains.md` | `/feedback` | 1 |
 | `verdict.md` | the owner on day 30 (no template yet) | 1 |
-| `scorecard.md`, content drafts, watcher notes | later commands | 2 |
+| `scorecard.md`, content drafts, watcher notes | later skills | 2 |
 
 ## Later (not built)
 

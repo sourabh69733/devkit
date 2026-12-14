@@ -63,9 +63,9 @@ The exact rules are in [docs/gate-contract.md](docs/gate-contract.md).
 Building is cheap; reaching real people is the hard part. The growth kit helps
 each product get real users, real feedback and a keep, change or pivot answer.
 Agents read and draft; the owner sends and posts from their own account. No
-command ever posts, sends or submits.
+skill ever posts, sends or submits.
 
-Stage 1 (month 1) is built: three templates and three commands.
+Stage 1 (month 1) is built: three templates and three skills.
 
 1. Copy `founder.md` and `aim.md` into the product's `docs/growth/` and fill them.
 2. `/devkit:brand` drafts `docs/growth/brand.md` and offers 3 promises.
@@ -86,7 +86,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `docs/growth.md` | The growth system: layers, stages, rules, project files |
 | `templates/` | The project files, in the folders they land in: rules, gate, lessons, vision, needs, architecture, roadmap |
 | `templates/docs/growth/` | Growth templates: `founder.md`, `brand.md`, `aim.md` |
-| `commands/` | `/devkit:brand`, `/devkit:reach`, `/devkit:feedback` |
+| `skills/brand/`, `skills/reach/`, `skills/feedback/` | `/devkit:brand`, `/devkit:reach`, `/devkit:feedback`: the growth skills, draft only |
 | `scripts/check.sh` | devkit's own gate, built from the template |
 | `docs/feature-flow.md` | The lanes, the spec, the finding and the result lines |
 | `docs/trace.md` | The trace: ids, the need and roadmap item formats, sign-off, "no trace, no build" |
@@ -102,8 +102,6 @@ devkit/
   .claude-plugin/plugin.json
   agents/
     architect.md, planner.md, reviewer.md, security.md
-  commands/
-    brand.md, reach.md, feedback.md
   docs/
     feature-flow.md, trace.md
     gate-contract.md
@@ -115,6 +113,7 @@ devkit/
     feature/, roadmap/
   scripts/check.sh
   skills/feature/SKILL.md, roadmap/SKILL.md
+  skills/brand/SKILL.md, reach/SKILL.md, feedback/SKILL.md
   templates/
     CLAUDE.md
     scripts/check.sh
@@ -217,7 +216,7 @@ scripts/check.sh --since main
 
 It runs `bash -n` on every shell script (and `shellcheck` if installed),
 fails on any em dash or en dash in the kit's text files, checks `plugin.json`,
-runs `tests/run.sh` (which also checks the growth templates and commands), and runs `claude plugin validate .`
+runs `tests/run.sh` (which also checks the growth templates and skills), and runs `claude plugin validate .`
 if the `claude` CLI is on PATH. It installs nothing.
 
 `tests/kit.sh`, run by the gate, checks the agents, the skills and the doc
