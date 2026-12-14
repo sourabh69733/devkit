@@ -1,9 +1,12 @@
 ---
-description: List places where this product's audience gathers and draft personal outreach messages into docs/growth/reach-queue.md for the owner to send by hand
+name: reach
+description: Lists places where this product's audience gathers and drafts personal outreach messages into docs/growth/reach-queue.md for the owner to send by hand. Never posts, sends or signs up. Typed as /devkit:reach [how many drafts].
 argument-hint: "[how many drafts, default 15]"
 allowed-tools: Read, Glob, Grep, Write, Edit, WebSearch, WebFetch
 disable-model-invocation: true
 ---
+
+# /devkit:reach
 
 Find where this product's audience gathers and draft short personal messages
 for the owner to send by hand. Owner's notes, if any: $ARGUMENTS

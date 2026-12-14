@@ -1,9 +1,12 @@
 ---
-description: Sum up real user feedback from docs/growth/feedback/ into docs/growth/pains.md and check it against the rules in aim.md
+name: feedback
+description: Sums up real user feedback from docs/growth/feedback/ into docs/growth/pains.md and checks it against the rules in aim.md. Sends nothing. Typed as /devkit:feedback [focus].
 argument-hint: "[focus, for example: only calls]"
 allowed-tools: Read, Glob, Grep, Write, Edit
 disable-model-invocation: true
 ---
+
+# /devkit:feedback
 
 Turn the owner's feedback notes into `docs/growth/pains.md`. Owner's notes, if
 any: $ARGUMENTS

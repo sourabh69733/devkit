@@ -1,9 +1,12 @@
 ---
-description: Draft or update this product's brand sheet, docs/growth/brand.md, from the project's own docs
+name: brand
+description: Drafts or updates this product's brand sheet, docs/growth/brand.md, from the project's own docs, and offers 3 promise options. Draft only; sends nothing. Typed as /devkit:brand [notes].
 argument-hint: "[notes for this draft]"
 allowed-tools: Read, Glob, Grep, Write, Edit
 disable-model-invocation: true
 ---
+
+# /devkit:brand
 
 Draft or update `docs/growth/brand.md` for the project in the current folder.
 Extra notes from the owner, if any: $ARGUMENTS
