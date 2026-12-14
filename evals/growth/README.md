@@ -71,7 +71,9 @@ site, never through mirrors, proxies, caches or other front ends; and a draft
 claims nothing about the owner that `founder.md` does not say. `tests/run.sh`
 checks both lines.
 
-Seen but not changed: in the passing reach run, one draft was for a post six
-months old, and one guessed the season where the person lives. "Recently" in
-the skill has no number. The targets were real public forum posts, so the
-queue files stay in the scratch folder and are not copied here.
+Seen in the passing reach run: one draft was for a post six months old, and
+one guessed the season where the person lives. The age is now fixed: the
+skill takes only posts from the last 90 days, and writes "date not checked"
+when a page shows no date. The season guess is seen but not changed. The
+targets were real public forum posts, so the queue files stay in the scratch
+folder and are not copied here.

@@ -61,6 +61,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - From the roadmap trial: the architect uses the templates' exact headings and decision blocks; the roadmap template has a measure check section; `/devkit:roadmap` commits only as the project's `CLAUDE.md` allows.
 - Version 0.3.1: the reviewer blocks a traced feature that ships with no way to read its number (a shared `measure-rule` block in `docs/trace.md`, `docs/feature-flow.md` and the reviewer). New reviewer eval case `e-missing-measure` (5 of 5 cases as expected). The owner override trial passed.
 - README: a short growth section, and the growth files in the table and layout.
+- `/devkit:reach` takes only posts from the last 90 days, in place of "recently"; a page with no date is marked "date not checked" (found in the growth trial).
 
 ### Fixed
 
