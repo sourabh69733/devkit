@@ -17,3 +17,7 @@ tmp/
 
 # Reviewer trial answers (evals/run.sh)
 evals/out/
+
+# The owner's private research: never public
+reports/
+research_notes/
