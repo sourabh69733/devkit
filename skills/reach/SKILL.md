@@ -42,9 +42,12 @@ otherwise list them in the queue file.
 
 ## 2. People
 
-Find people who stated the pain in public, in their own words, recently:
-GitHub issues, forum and Reddit posts, Hacker News comments, public posts.
+Find people who stated the pain in public, in their own words, in posts
+from the last 90 days: GitHub issues, forum and Reddit posts, Hacker News
+comments, public posts.
 
+- Only posts from the last 90 days. Leave out any older post. If a page shows
+  no date, write "date not checked" on that entry instead of guessing.
 - Public sources only. Record a public handle and the link to the post. Never
   collect or guess emails, phone numbers, home addresses, employers or any
   private detail, and never use data from logins, scraping tools or bought
