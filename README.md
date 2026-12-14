@@ -94,7 +94,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `skills/feature/SKILL.md` | `/devkit:feature`: lane, spec, trace check, tests first, check, review |
 | `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, roadmap |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
-| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap` |
+| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap`, the growth skills |
 | `tests/run.sh` | Tests for the template gate and the growth files |
 
 ```text
@@ -110,7 +110,7 @@ devkit/
   evals/
     run.sh, README.md
     reviewer/base/, a-logic-bug/, b-untested-check/, c-clean/, d-setting-clash/
-    feature/, roadmap/
+    feature/, roadmap/, growth/
   scripts/check.sh
   skills/feature/SKILL.md, roadmap/SKILL.md
   skills/brand/SKILL.md, reach/SKILL.md, feedback/SKILL.md
@@ -224,8 +224,9 @@ templates with no model: their frontmatter, read-only tools, the template
 fields and sign-off line, and that every copy of a format matches
 `docs/feature-flow.md` or `docs/trace.md`. The trials call a model, so they
 run only by hand: see [evals/README.md](evals/README.md),
-[evals/feature/README.md](evals/feature/README.md) and
-[evals/roadmap/README.md](evals/roadmap/README.md).
+[evals/feature/README.md](evals/feature/README.md),
+[evals/roadmap/README.md](evals/roadmap/README.md) and
+[evals/growth/README.md](evals/growth/README.md).
 
 ## License
 
