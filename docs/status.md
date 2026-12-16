@@ -1,13 +1,13 @@
 # Status
 
-Updated: 2026-12-15
+Updated: 2026-12-16
 
 Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
 - Phase 3 real test in Omiryn: half done in session local_ea433c53. Vision and needs signed off 2026-12-15 (checked in both files); architecture and roadmap steps are left.
-- Phase 5 hooks: brief ready, waiting for the user to start the worker; nothing is built yet.
+- Phase 5 hooks: approved by the user on 2026-12-16, not started: the app's limit on new sessions refused it, so it needs a click on the card.
 - `/devkit:reach` now takes only posts from the last 90 days (db786f5, ad7de2d); diff read, full gate passes.
 - Growth stage 1 kit side is built and its trial passed (10 cases, [results](../evals/growth/README.md)); gate passes.
 
@@ -23,7 +23,6 @@ its own doc, linked from the item.
 ## Need you
 - Start the phase 5 worker: the card "devkit phase 5: guard hook and stop hook" in the devkit manager session.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
-- Push: `main` is 6 commits ahead of `origin` (reach age limit, status notes); say when to push.
 - Open calls from `plan.html` section 11: CI with GitHub Actions, which model reviews (needed before phase 4).
 - Phase 6 reviewer test set: its 10 known bugs come from our own history, and devkit is public; may Omiryn bugs be used, rewritten as made-up code?
 - `docs/ideas/brain-and-managers.md` has an uncommitted edit (brain set-up date and decisions), likely from local_8d1d9804: commit it or drop it?
