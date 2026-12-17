@@ -62,7 +62,8 @@ The exact rules are in [docs/gate-contract.md](docs/gate-contract.md).
 ## The hooks
 
 Two guards that do not depend on the agent remembering a rule. They are on
-wherever the plugin is loaded; there is nothing to set up.
+wherever the plugin is loaded; there is nothing to set up. Only the stop hook
+can be switched off.
 
 **The guard hook** runs before Edit, Write and NotebookEdit. It blocks an edit
 to a file that holds secrets and tells the agent to leave it to you:
@@ -83,6 +84,25 @@ a fail the agent gets the `check:` lines and the last part of the output, and
 keeps working. After 3 tries in one turn the turn ends and you are told that
 the check still fails. It then stays quiet until a file changes; the next
 check covers the old failure too.
+
+**To switch the stop hook off**, for example in a session that only plans
+while other sessions edit the same folder, type:
+
+```text
+/devkit:stop-check off
+```
+
+- `on` turns it back on, and `status` (or no word) says which it is.
+- It counts for this session only, and lasts through a resume and a compact.
+  `/clear` starts a new session, so switch it off again after that.
+- While it is off there is no check and no message. After `on`, the next stop
+  checks all work since the session started, also what was done while it was
+  off.
+- `DEVKIT_STOP_CHECK=off claude` starts a session with it off. What you type
+  in the session wins over that.
+- It is your switch, not the agent's: the agent cannot start the skill, and no
+  message from the hook mentions it. But an agent with a shell could still run
+  the script or change its file by hand. Nothing in devkit prevents that.
 
 Good to know:
 
@@ -139,6 +159,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, roadmap |
 | `hooks/hooks.json` | Turns on the two hooks: the guard for secret files and the fast check at the end of a turn |
 | `scripts/guard-files.sh`, `scripts/stop-check.sh` | The hook scripts; `scripts/hook-json.sh` reads and writes JSON for both |
+| `skills/stop-check/SKILL.md` | `/devkit:stop-check`: switches the stop hook off or on for one session, user-started only |
 | `tests/hooks.sh` | Tests for the hooks, no model needed |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
 | `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap`, the growth skills, the hooks |
@@ -160,7 +181,7 @@ devkit/
     feature/, roadmap/, growth/, hooks/
   hooks/hooks.json
   scripts/check.sh, guard-files.sh, stop-check.sh, hook-json.sh
-  skills/feature/SKILL.md, roadmap/SKILL.md
+  skills/feature/SKILL.md, roadmap/SKILL.md, stop-check/SKILL.md
   skills/brand/SKILL.md, reach/SKILL.md, feedback/SKILL.md
   templates/
     CLAUDE.md
