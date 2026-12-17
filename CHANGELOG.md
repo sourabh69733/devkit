@@ -38,6 +38,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Skills `/devkit:brand`, `/devkit:reach`, `/devkit:feedback` in `skills/brand/`, `skills/reach/`, `skills/feedback/`, user-started only. They read and draft only; they never post, send or submit. (First built as commands in `commands/`, moved to skills like the rest of the kit.)
 - Tests for the growth templates and skills: sections, frontmatter, stop rules, no sending, safety lines, no dashes.
 - The growth skills trial in `evals/growth/`: a made-up scratch project, 10 cases run for real through the plugin, and the results. It led to two new rules in `/devkit:reach`: read each page on its own site, never a mirror; and claim nothing about the owner that `founder.md` does not say.
+- Install as a plugin (version 0.4.0): `.claude-plugin/marketplace.json`, so `claude plugin marketplace add sourabh69733/devkit` and `claude plugin install devkit@devkit` work. `plugin.json` names an author. `tests/kit.sh` checks the marketplace file. README: how to install, update and load a local checkout. This version also brings the growth skills to installed copies.
 
 ### Changed
 
