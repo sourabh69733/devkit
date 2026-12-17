@@ -6,7 +6,7 @@ https://claude.ai/artifact/2qAjNDySQgDmi69Tot7nzr. If the two differ,
 
 ## Status
 
-Updated 2026-12-13.
+Updated 2026-12-17.
 
 - Phase 1, kit side: done. Plugin skeleton, the three project templates and
   the gate contract ([gate-contract.md](gate-contract.md)).
@@ -39,7 +39,12 @@ Updated 2026-12-13.
   trials in `evals/roadmap/`.
 - Phase 3, real test: not done. Every Omiryn roadmap item must trace to a
   need with a target number, and you sign off the vision and the needs.
-- Phases 4 to 6: not started.
+- Phase 5, hooks: done, not in a tagged version yet. The guard hook and the
+  stop hook, `tests/hooks.sh` in the gate, and a real trial in `evals/hooks/`
+  that met both exit rules: an edit to `.env` was blocked, and a failing fast
+  check kept the agent working. Left: the lessons loop covers review blockers
+  in `/devkit:feature`, but not yet bugs found in CI or production.
+- Phases 4 and 6: not started.
 
 ## Goal
 
@@ -90,7 +95,7 @@ The kit knows nothing about a project's language. It only assumes
 
 | Mode | Runs | Time target | Called by |
 |---|---|---|---|
-| `check.sh --fast` | lint, types, tests for the changed areas | under 1 minute | stop hook, you while working |
+| `check.sh --fast` | lint, types, tests for the changed areas | under 1 minute | you while working; the stop hook, with `--since` |
 | `check.sh` | lint, types, all tests, all builds | under 10 minutes | `/feature`, `/release`, CI |
 
 Exit 0 is pass. The last lines show one row per stage. Full rules:
@@ -119,6 +124,7 @@ to disk. Two writers never touch the same files.
 Two hooks that do not depend on the agent remembering a rule:
 
 - An edit to a protected file (`.env`, secrets) is blocked, with the reason.
+  Writes made through the shell are not covered.
 - When the agent says it is done, the fast check runs if files changed. On
   fail the agent keeps fixing, up to 3 tries, then the turn ends and reports it.
 

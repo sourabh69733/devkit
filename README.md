@@ -5,8 +5,8 @@ It is built as a Claude Code plugin, so every project can use the same kit.
 
 Status: phases 1 (the base), 2 (the feature flow) and 3 (need to roadmap) of
 6 are built on the kit side: the gate, the architect, planner, reviewer and
-security agents, `/devkit:feature` and `/devkit:roadmap`. `/release`,
-`/reading` and the hooks come in later phases. See
+security agents, `/devkit:feature` and `/devkit:roadmap`. From phase 5, the
+two hooks are built. `/release` and `/reading` come in later phases. See
 [docs/plan.md](docs/plan.md) and [CHANGELOG.md](CHANGELOG.md).
 
 Growth (reaching real users): stage 1 of 3 is built on the kit side. See
@@ -41,7 +41,8 @@ Shared, in this repo:
 - 4 agents: architect, planner, reviewer, security (all built)
 - 4 commands: `/roadmap`, `/feature`, `/release`, `/reading` (`/roadmap` and
   `/feature` are built, as the skills `/devkit:roadmap` and `/devkit:feature`)
-- 2 hooks: block edits to protected files, fast check when the agent stops (later)
+- 2 hooks: block edits to protected files, fast check when the agent stops
+  (both built, see [The hooks](#the-hooks))
 - Templates for the project files below (built for all but the deploy and
   smoke scripts)
 
@@ -57,6 +58,47 @@ In each project that uses the kit:
 The kit assumes one thing about a project: `scripts/check.sh` exists and
 returns pass or fail. That is what lets one kit work for any language.
 The exact rules are in [docs/gate-contract.md](docs/gate-contract.md).
+
+## The hooks
+
+Two guards that do not depend on the agent remembering a rule. They are on
+wherever the plugin is loaded; there is nothing to set up.
+
+**The guard hook** runs before Edit, Write and NotebookEdit. It blocks an edit
+to a file that holds secrets and tells the agent to leave it to you:
+
+- Protected, in any folder and any case: `.env`, `.env.*`, `*.pem`, `*.key`,
+  `id_rsa`, `id_ed25519`, `credentials.json`, and a symlink to one of them.
+- Allowed: `.env.example`, `.env.sample`, `.env.template`.
+
+It does not cover the shell. A command like `echo X=1 >> .env` gets past it,
+and so does a tool from an MCP server. It stops mistakes, not attacks. It does
+not stop reading either.
+
+**The stop hook** runs when the agent is about to end its turn. If files
+changed since the session started or since the last passing check, it runs
+`scripts/check.sh --since <the commit at session start>`, so committed work
+counts too. Files that were already changed at the start do not set it off. On
+a fail the agent gets the `check:` lines and the last part of the output, and
+keeps working. After 3 tries in one turn the turn ends and you are told that
+the check still fails.
+
+Good to know:
+
+- It does nothing in a project with no executable `scripts/check.sh`, or
+  outside a git repo.
+- It runs the project's gate by itself, with no permission question. That is
+  code from the project, and the agent may have just changed it. Load devkit
+  only in projects you trust.
+- A check that takes over 3 minutes is stopped, you are told, and the turn
+  ends.
+- It watches the folder the session started in, not a worktree or another repo
+  the agent moves to later. It cannot tell who changed a file, so edits by you
+  or by another session in the same folder count too.
+- Both need `jq` or `python3`. With neither, they let the agent go on and say
+  so.
+
+Trial: [evals/hooks/README.md](evals/hooks/README.md).
 
 ## Growth
 
@@ -94,8 +136,11 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `agents/` | `architect`, `planner`, `reviewer`, `security`: read only, no shell |
 | `skills/feature/SKILL.md` | `/devkit:feature`: lane, spec, trace check, tests first, check, review |
 | `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, roadmap |
+| `hooks/hooks.json` | Turns on the two hooks: the guard for secret files and the fast check at the end of a turn |
+| `scripts/guard-files.sh`, `scripts/stop-check.sh` | The hook scripts; `scripts/hook-json.sh` reads and writes JSON for both |
+| `tests/hooks.sh` | Tests for the hooks, no model needed |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
-| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap`, the growth skills |
+| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap`, the growth skills, the hooks |
 | `tests/run.sh` | Tests for the template gate and the growth files |
 
 ```text
@@ -111,8 +156,9 @@ devkit/
   evals/
     run.sh, README.md
     reviewer/base/, a-logic-bug/, b-untested-check/, c-clean/, d-setting-clash/
-    feature/, roadmap/, growth/
-  scripts/check.sh
+    feature/, roadmap/, growth/, hooks/
+  hooks/hooks.json
+  scripts/check.sh, guard-files.sh, stop-check.sh, hook-json.sh
   skills/feature/SKILL.md, roadmap/SKILL.md
   skills/brand/SKILL.md, reach/SKILL.md, feedback/SKILL.md
   templates/
@@ -120,7 +166,7 @@ devkit/
     scripts/check.sh
     docs/lessons.md, vision.md, needs.md, architecture.md, roadmap.md
     docs/growth/founder.md, brand.md, aim.md
-  tests/run.sh, kit.sh
+  tests/run.sh, kit.sh, hooks.sh
 ```
 
 ## Install
@@ -262,11 +308,13 @@ if the `claude` CLI is on PATH. It installs nothing.
 `tests/kit.sh`, run by the gate, checks the agents, the skills and the doc
 templates with no model: their frontmatter, read-only tools, the template
 fields and sign-off line, the marketplace file, and that every copy of a
-format matches `docs/feature-flow.md` or `docs/trace.md`. The trials call a model, so they
-run only by hand: see [evals/README.md](evals/README.md),
+format matches `docs/feature-flow.md` or `docs/trace.md`. `tests/hooks.sh`, also
+run by the gate, feeds the two hooks the JSON Claude Code would send. The
+trials call a model, so they run only by hand: see [evals/README.md](evals/README.md),
 [evals/feature/README.md](evals/feature/README.md),
-[evals/roadmap/README.md](evals/roadmap/README.md) and
-[evals/growth/README.md](evals/growth/README.md).
+[evals/roadmap/README.md](evals/roadmap/README.md),
+[evals/growth/README.md](evals/growth/README.md) and
+[evals/hooks/README.md](evals/hooks/README.md).
 
 ## License
 
