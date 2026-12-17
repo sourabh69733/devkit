@@ -7,6 +7,14 @@
 #                         changed, run the project's fast check, and keep
 #                         the agent working when it fails
 #
+# The user can switch it off for one session. /devkit:stop-check runs:
+#
+#   stop-check.sh switch <session id> <plugin data folder> [off | on | status]
+#
+# DEVKIT_STOP_CHECK=off starts a session with it off; a typed switch wins over
+# that. While it is off, "start" still remembers where the session began, so
+# after "on" the next stop checks all the work, and "stop" does nothing.
+#
 # The project is the folder the session started in, or the git root above it.
 # It does nothing, quietly, when the project has no executable
 # scripts/check.sh, is not a git repo, or has no change since the session
@@ -15,12 +23,12 @@
 # The agent gets 3 tries per turn to fix a failing check. If it still fails
 # after that, the turn ends and the user is told. It then stays quiet until a
 # file changes. The next check still covers all work since the session started,
-# so the old failure is not forgotten. A check that takes longer
-# than DEVKIT_STOP_LIMIT seconds (180) is stopped, the user is told, and the
-# turn ends. That limit must stay under the hook's timeout in hooks.json.
+# so the old failure is not forgotten. A check that takes longer than
+# DEVKIT_STOP_LIMIT seconds (180) is stopped, the user is told, and the turn
+# ends. That limit must stay under the hook's timeout in hooks.json.
 #
-# State is one small file per session in the plugin's data folder, never in
-# the project.
+# State is one small file per session in the plugin's data folder, and one
+# more when the user typed a switch. Nothing is kept in the project.
 
 max_tries=3
 limit=${DEVKIT_STOP_LIMIT:-180}
@@ -29,9 +37,68 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || exit 1
 # shellcheck disable=SC1091 # checked on its own
 . "$here/hook-json.sh" || exit 1
 
+# valid_session <id>: the id is safe to use as a file name.
+valid_session() {
+  case "$1" in "" | *[!A-Za-z0-9_-]*) return 1 ;; esac
+}
+
+# switched_off: the user wants no check in this session. Sets switched_by.
+switched_off() {
+  switched_by="set by /devkit:stop-check"
+  case "$(cat "$switch_file" 2>/dev/null)" in
+    off) return 0 ;;
+    on) return 1 ;;
+  esac
+  switched_by="set by DEVKIT_STOP_CHECK=off"
+  [ "${DEVKIT_STOP_CHECK:-}" != off ] || return 0
+  switched_by="the default"
+  return 1
+}
+
+# ---------------------------------------------------------------------------
+# The switch, run by /devkit:stop-check
+# ---------------------------------------------------------------------------
+
+# switch <session id> <plugin data folder> [off | on | status]
+switch() {
+  local word=${3:-status}
+  case "$#:$word" in
+    [23]:off | [23]:on | [23]:status) ;;
+    *)
+      printf 'usage: /devkit:stop-check [off | on | status]\n' >&2
+      return 2
+      ;;
+  esac
+  if ! valid_session "$1" || [ -z "$2" ]; then
+    printf 'devkit could not tell which session this is, so nothing was switched.\n' >&2
+    return 1
+  fi
+  switch_file="$2/stop-check/$1.switch"
+  if [ "$word" != status ]; then
+    (
+      umask 077
+      mkdir -p "$2/stop-check" && printf '%s\n' "$word" >"$switch_file.$$" &&
+        mv -f "$switch_file.$$" "$switch_file"
+    ) 2>/dev/null || {
+      printf 'devkit could not save the switch in %s, so nothing was switched.\n' "$2" >&2
+      return 1
+    }
+  fi
+  if switched_off; then
+    printf 'devkit stop check: off for this session (%s). The fast check does not run when a turn ends.\n' "$switched_by"
+  else
+    printf 'devkit stop check: on for this session (%s). The fast check runs when a turn ends with changed files.\n' "$switched_by"
+  fi
+}
+
 event=${1:-}
 case "$event" in
   start | stop) ;;
+  switch)
+    shift
+    switch "$@"
+    exit
+    ;;
   *)
     printf 'usage: scripts/stop-check.sh start | stop (hook JSON on stdin)\n' >&2
     exit 1
@@ -57,28 +124,32 @@ done
 if [ "$event" = stop ] && { [ -z "$top" ] || [ -z "$gate" ]; }; then exit 0; fi
 
 if ! json_tool >/dev/null; then
-  if [ "$event" = stop ]; then
+  if [ "$event" = stop ] && [ "${DEVKIT_STOP_CHECK:-}" != off ]; then
     printf '{"systemMessage": "devkit: jq and python3 are both missing, so the fast check did not run at the end of this turn. Install one of them."}\n'
   fi
   exit 0
 fi
 
 session=$(json_get "$input" session_id)
-case "$session" in
-  "" | *[!A-Za-z0-9_-]*)
-    if [ "$event" = stop ]; then
-      tell_user "devkit: the stop hook could not read its input, so the fast check did not run."
-    fi
-    exit 0
-    ;;
-esac
+if ! valid_session "$session"; then
+  if [ "$event" = stop ] && [ "${DEVKIT_STOP_CHECK:-}" != off ]; then
+    tell_user "devkit: the stop hook could not read its input, so the fast check did not run."
+  fi
+  exit 0
+fi
 
 # ---------------------------------------------------------------------------
-# State: five lines in one file per session
+# State: five lines in one file per session, and the switch in another
 # ---------------------------------------------------------------------------
 
 state_dir="${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}/devkit-hooks-$(id -u)}/stop-check"
 state_file="$state_dir/$session"
+switch_file="$state_file.switch"
+
+# In use, so not old: the cleanup at session start leaves these files alone.
+touch -c "$state_file" "$switch_file" 2>/dev/null
+
+if [ "$event" = stop ] && switched_off; then exit 0; fi
 
 base=""    # HEAD at session start, or "-" when there was no commit yet
 settled="" # the files that need no new check: as they were at session start,

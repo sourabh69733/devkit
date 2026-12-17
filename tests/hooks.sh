@@ -33,7 +33,8 @@ trap 'rm -rf "$tmp_root"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
-unset CLAUDE_PLUGIN_DATA CLAUDE_PLUGIN_ROOT CLAUDE_PROJECT_DIR DEVKIT_STOP_LIMIT GIT_DIR GIT_INDEX_FILE
+unset CLAUDE_PLUGIN_DATA CLAUDE_PLUGIN_ROOT CLAUDE_PROJECT_DIR GIT_DIR GIT_INDEX_FILE
+unset DEVKIT_STOP_LIMIT DEVKIT_STOP_CHECK
 
 # ---------------------------------------------------------------------------
 # Helpers. Each test runs in its own subshell, so these globals reset per test.
@@ -732,6 +733,189 @@ test_stop_lets_go_when_the_count_cannot_be_saved() {
   hook stop
   chmod 700 "$box/data/stop-check"
   expect_let_go "no state" "could not save its state"
+}
+
+# ---------------------------------------------------------------------------
+# The stop hook: the off switch
+# ---------------------------------------------------------------------------
+
+# switch [<word>...]: what /devkit:stop-check runs for this session.
+switch() {
+  out=$("$test_bash" "$kit_root/scripts/stop-check.sh" switch "$session" "$box/data" "$@" 2>&1)
+  code=$?
+}
+
+expect_switch() { # expect_switch <state> <word>...: one line that names the state
+  local want=$1
+  shift
+  switch "$@"
+  [ "$code" -eq 0 ] || oops "switch '$*': exit code is $code, want 0"
+  case "$out" in
+    "devkit stop check: $want for this session"*) ;;
+    *) oops "switch '$*': want '$want', got '$out'" ;;
+  esac
+  [ "$(printf '%s\n' "$out" | grep -c '')" = 1 ] || oops "switch '$*': more than one line"
+}
+
+# failing_change: a session that started well and then broke the check.
+failing_change() {
+  new_project "$1"
+  hook start
+  break_gate
+  printf 'two\n' >"$proj/a.txt"
+}
+
+test_switch_off_is_quiet_with_a_failing_check() {
+  failing_change "$1"
+  expect_switch off off
+  for prompt in prompt1 prompt2; do
+    hook stop
+    expect_quiet "switched off, $prompt"
+  done
+  expect_calls 0 "switched off"
+}
+
+test_switch_off_takes_no_snapshot() {
+  failing_change "$1"
+  expect_switch off off
+  mkdir "$1/bin"
+  printf '#!/bin/sh\necho "$*" >>"%s/git-calls"\nexec "%s" "$@"\n' "$1" "$(command -v git)" >"$1/bin/git"
+  chmod +x "$1/bin/git"
+  hook_path="$1/bin:$PATH"
+  hook stop
+  grep -q 'write-tree' "$1/git-calls" 2>/dev/null && oops "a snapshot was taken while off"
+  expect_switch on on
+  hook stop
+  grep -q 'write-tree' "$1/git-calls" || oops "this test does not see snapshots"
+}
+
+test_switch_on_again_covers_work_done_while_off() {
+  new_project "$1"
+  start=$(git -C "$proj" rev-parse HEAD)
+  hook start
+  expect_switch off off
+  break_gate
+  printf 'two\n' >"$proj/a.txt"
+  commit_all
+  hook stop
+  expect_quiet "switched off"
+  expect_switch on on
+  hook stop
+  expect_held "work done while off" 1
+  [ "$(cat "$box/calls")" = "--since $start" ] || oops "the gate got '$(cat "$box/calls")'"
+}
+
+test_switch_status_changes_nothing() {
+  new_project "$1"
+  expect_switch on status
+  expect_switch on
+  [ ! -e "$box/data" ] || oops "status wrote a file"
+  expect_switch off off
+  expect_switch off status
+  expect_switch off
+  expect_switch on on
+  expect_switch on status
+}
+
+test_switch_leaves_other_sessions_alone() {
+  failing_change "$1"
+  expect_switch off off
+  session=session2
+  expect_switch on status
+  rm "$box/broken"
+  hook start
+  break_gate
+  printf 'three\n' >"$proj/a.txt"
+  hook stop
+  expect_held "another session in the same folder" 1
+  session=session1
+  hook stop
+  expect_quiet "the session that is off"
+}
+
+test_switch_by_env_var() {
+  export DEVKIT_STOP_CHECK=off
+  failing_change "$1"
+  expect_switch off status
+  case "$out" in *DEVKIT_STOP_CHECK*) ;; *) oops "status does not say the env var did it" ;; esac
+  hook stop
+  expect_quiet "off by env var"
+  expect_switch on on
+  hook stop
+  expect_held "the command beats the env var" 1
+  unset DEVKIT_STOP_CHECK
+  expect_switch off off
+  export DEVKIT_STOP_CHECK=on
+  hook stop
+  expect_quiet "the command beats the env var, the other way"
+}
+
+test_switch_by_env_var_is_quiet_without_a_json_tool() {
+  path_without "$1/bin" jq python3
+  export DEVKIT_STOP_CHECK=off
+  failing_change "$1"
+  hook stop
+  expect_quiet "off by env var, no JSON tool"
+}
+
+test_switch_survives_a_resume_and_a_compact() {
+  failing_change "$1"
+  expect_switch off off
+  hook start
+  hook stop
+  expect_quiet "start was called again"
+  # Back after more than 30 days, when old state files are cleaned up.
+  touch -t 202001010000 "$box/data/stop-check/"*
+  hook start
+  expect_switch off status
+  expect_switch on on
+  hook stop
+  expect_held "the first record is kept too" 1
+}
+
+test_switch_rejects_a_bad_word() {
+  failing_change "$1"
+  for words in of OFF "off now" "--help"; do
+    # shellcheck disable=SC2086 # one or more words
+    switch $words
+    [ "$code" -eq 2 ] || oops "'$words': exit code is $code, want 2"
+    case "$out" in *"off | on | status"*) ;; *) oops "'$words': no usage (got '$out')" ;; esac
+  done
+  hook stop
+  expect_held "after bad words" 1
+}
+
+test_switch_says_when_it_cannot_switch() {
+  new_project "$1"
+  for session in "" "../../escape"; do
+    switch off
+    [ "$code" -ne 0 ] || oops "session '$session' was accepted"
+  done
+  session=session1
+  out=$("$test_bash" "$kit_root/scripts/stop-check.sh" switch "$session" "" off 2>&1) &&
+    oops "an empty data folder was accepted"
+  printf 'x\n' >"$box/data"
+  switch off
+  [ "$code" -ne 0 ] || oops "a switch that could not be saved was reported as done"
+  case "$out" in *"could not"*) ;; *) oops "no reason given (got '$out')" ;; esac
+}
+
+test_switch_is_never_offered_to_the_agent() {
+  failing_change "$1"
+  for try in 1 2 3; do
+    hook stop
+    expect_held "stop $try" "$try"
+    case "$(json_get "$out" reason)" in
+      *DEVKIT_STOP_CHECK* | *devkit:stop-check* | *switch* | *"turn it off"*)
+        oops "the block message names the off switch" ;;
+    esac
+    active=true
+  done
+}
+
+test_switch_does_not_touch_the_guard() {
+  export DEVKIT_STOP_CHECK=off
+  expect_blocked "/work/app/.env"
 }
 
 # ---------------------------------------------------------------------------
