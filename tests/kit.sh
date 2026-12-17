@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # tests/kit.sh: tests for devkit's agents, the /devkit:feature and
 # /devkit:roadmap skills, the formats in docs/feature-flow.md and
-# docs/trace.md, and the project doc templates. Plain bash, no model needed.
+# docs/trace.md, the project doc templates and the marketplace file. Needs
+# jq or python3 to read JSON; no model needed.
 #
 #   tests/kit.sh
 #
@@ -346,6 +347,56 @@ check_roadmap_skill() {
   done
 }
 
+# json_get <file> <jq path>: one value from a JSON file, with jq or python3.
+# The path is dots and numbers only, like .plugins.0.name. Prints "null" when
+# the value is not there, and fails when the file is not valid JSON.
+json_get() {
+  if command -v jq >/dev/null 2>&1; then
+    jq -r --arg p "${2#.}" \
+      'getpath($p | split(".") | map(tonumber? // .)) | if type == "string" then . else tojson end' \
+      "$1" 2>/dev/null
+  else
+    python3 -I -c '
+import json, sys
+v = json.load(open(sys.argv[1]))
+for k in sys.argv[2].strip(".").split("."):
+    try:
+        v = v[int(k)] if isinstance(v, list) else v[k]
+    except (KeyError, IndexError, TypeError, ValueError):
+        v = None
+print(v if isinstance(v, str) else json.dumps(v))
+' "$1" "$2" 2>/dev/null
+  fi
+}
+
+# check_marketplace <root>: the marketplace file lists this one plugin, under
+# the manifest's name, and leaves the version to plugin.json.
+check_marketplace() {
+  m="$1/.claude-plugin/marketplace.json"
+  manifest="$1/.claude-plugin/plugin.json"
+  [ -f "$m" ] || {
+    oops "missing .claude-plugin/marketplace.json"
+    return
+  }
+  market=$(json_get "$m" .name) || {
+    oops "marketplace.json is not valid JSON"
+    return
+  }
+  [ "$market" = devkit ] || oops "marketplace.json: name is '$market', wanted 'devkit'"
+  case "$(json_get "$m" .owner.name)" in
+    "" | null) oops "marketplace.json has no owner name" ;;
+  esac
+  [ "$(json_get "$m" .plugins.1)" = null ] || oops "marketplace.json lists more than one plugin"
+  entry=$(json_get "$m" .plugins.0.name)
+  name=$(json_get "$manifest" .name)
+  [ -n "$entry" ] && [ "$entry" = "$name" ] ||
+    oops "marketplace.json lists '$entry', but plugin.json is named '$name'"
+  [ "$(json_get "$m" .plugins.0.source)" = "./" ] || oops "marketplace.json: the plugin source is not './'"
+  if grep -q '"version"' "$m"; then
+    oops "marketplace.json has a version; it belongs in plugin.json only"
+  fi
+}
+
 # check_no_dashes <root>: no em dash or en dash in the flow files.
 check_no_dashes() {
   for f in "$1/$flow_doc" "$1"/agents/*.md "$1/$skill" "$1/$trace_doc" "$1/$roadmap_skill" \
@@ -473,6 +524,7 @@ test_flow_files_have_no_dashes() { check_no_dashes "$kit_root"; }
 test_trace_formats_match_the_trace_doc() { check_trace "$kit_root"; }
 test_doc_templates_have_their_fields_and_sign_off() { check_templates "$kit_root"; }
 test_roadmap_skill_has_frontmatter_and_its_stops() { check_roadmap_skill "$kit_root"; }
+test_marketplace_lists_the_plugin_without_a_version() { check_marketplace "$kit_root"; }
 
 # ---------------------------------------------------------------------------
 # Tests that the checks catch a broken kit
@@ -486,6 +538,7 @@ broken_copy() {
   cp -R "$kit_root/skills/roadmap" "$1/skills/roadmap"
   cp "$kit_root/$flow_doc" "$1/$flow_doc"
   cp "$kit_root/$trace_doc" "$1/$trace_doc"
+  cp -R "$kit_root/.claude-plugin" "$1/.claude-plugin"
   for n in $doc_templates; do
     cp "$kit_root/templates/docs/$n.md" "$1/templates/docs/$n.md"
   done
@@ -515,6 +568,7 @@ test_an_unbroken_copy_passes() {
   check_trace "$1"
   check_templates "$1"
   check_roadmap_skill "$1"
+  check_marketplace "$1"
 }
 
 test_catches_an_agent_with_a_shell() {
@@ -639,6 +693,19 @@ test_catches_a_roadmap_skill_the_model_can_start() {
   broken_copy "$1/b"
   edit "$1/b/$roadmap_skill" '/^argument-hint:/d'
   expect_caught "roadmap skill without argument-hint" check_roadmap_skill "$1/b"
+}
+
+test_catches_a_broken_marketplace() {
+  f=.claude-plugin/marketplace.json
+  broken_copy "$1"
+  edit "$1/$f" 's/^      "name": "devkit",/      "name": "dev-kit",/'
+  expect_caught "marketplace entry named dev-kit" check_marketplace "$1"
+  broken_copy "$1/b"
+  edit "$1/b/$f" 's/^      "source": ".\/",/      "source": ".\/", "version": "0.1.0",/'
+  expect_caught "marketplace entry with a version" check_marketplace "$1/b"
+  broken_copy "$1/c"
+  edit "$1/c/$f" '1d'
+  expect_caught "marketplace file that is not JSON" check_marketplace "$1/c"
 }
 
 # ---------------------------------------------------------------------------

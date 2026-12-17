@@ -1,6 +1,9 @@
 {
   "name": "devkit",
   "version": "0.3.1",
+  "author": {
+    "name": "Sourabh"
+  },
   "license": "MIT",
   "description": "A small shared kit that helps AI agents write good code and release fast, built around one project gate: scripts/check.sh."
 }
