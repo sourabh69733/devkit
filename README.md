@@ -81,7 +81,8 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 
 | Path | What it is |
 |---|---|
-| `.claude-plugin/plugin.json` | The plugin manifest |
+| `.claude-plugin/plugin.json` | The plugin manifest, with the version |
+| `.claude-plugin/marketplace.json` | Lets people install devkit from this repo |
 | `docs/gate-contract.md` | The `scripts/check.sh` contract |
 | `docs/growth.md` | The growth system: layers, stages, rules, project files |
 | `templates/` | The project files, in the folders they land in: rules, gate, lessons, vision, needs, architecture, roadmap |
@@ -99,7 +100,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 
 ```text
 devkit/
-  .claude-plugin/plugin.json
+  .claude-plugin/plugin.json, marketplace.json
   agents/
     architect.md, planner.md, reviewer.md, security.md
   docs/
@@ -122,9 +123,54 @@ devkit/
   tests/run.sh, kit.sh
 ```
 
+## Install
+
+In a terminal:
+
+```bash
+claude plugin marketplace add sourabh69733/devkit
+```
+
+```bash
+claude plugin install devkit@devkit
+```
+
+Restart Claude Code. `/devkit:feature` and the other skills now work in every
+project. Inside a session, `/plugin marketplace add ...` and
+`/plugin install devkit@devkit` do the same.
+
+To update, refresh the marketplace first, then the plugin, then restart. The
+second command alone can miss a new release:
+
+```bash
+claude plugin marketplace update devkit
+```
+
+```bash
+claude plugin update devkit@devkit
+```
+
+- A release must bump `version` in `plugin.json`. Without a bump, nobody who
+  installed devkit gets the change.
+- The installed copy lives in a folder named by its version, like
+  `~/.claude/plugins/cache/devkit/devkit/<version>`. If a permission rule
+  holds that path, such as the one for `review-diff.sh`, change it after each
+  update.
+
+Working on devkit itself: add your checkout as the marketplace, with
+`claude plugin marketplace add /path/to/devkit`, then install the same way.
+Claude Code then reads the plugin straight from that folder.
+
+For a trial in one session, without installing:
+
+```bash
+claude --plugin-dir /path/to/devkit
+```
+
 ## Use it in a project
 
-From the project's root, with `DEVKIT` set to where this repo lives:
+From the project's root, with `DEVKIT` set to a clone of this repo or to the
+installed copy's folder:
 
 ```bash
 DEVKIT=/path/to/devkit
@@ -162,8 +208,8 @@ need and its number ("no trace, no build", see
 
 ## Try /devkit:roadmap on a project
 
-From the project's root, with devkit loaded (`claude --plugin-dir
-/path/to/devkit`), type the command with your notes:
+From the project's root, with devkit [installed](#install), type the command
+with your notes:
 
 ```text
 /devkit:roadmap a shared shopping list for couples; feedback is in docs/growth/pains.md; goal: 40% of new users make a second list in 7 days
@@ -179,13 +225,7 @@ your yes. It builds and releases nothing. Trials: [evals/roadmap/README.md](eval
 ## Try /devkit:feature on a project
 
 The project needs the three files from above, with a full check that passes.
-From the project's root, load devkit for one session:
-
-```bash
-claude --plugin-dir /path/to/devkit
-```
-
-Then type, for example:
+From the project's root, with devkit [installed](#install), type, for example:
 
 ```text
 /devkit:feature add an expiry date to share links
@@ -221,8 +261,8 @@ if the `claude` CLI is on PATH. It installs nothing.
 
 `tests/kit.sh`, run by the gate, checks the agents, the skills and the doc
 templates with no model: their frontmatter, read-only tools, the template
-fields and sign-off line, and that every copy of a format matches
-`docs/feature-flow.md` or `docs/trace.md`. The trials call a model, so they
+fields and sign-off line, the marketplace file, and that every copy of a
+format matches `docs/feature-flow.md` or `docs/trace.md`. The trials call a model, so they
 run only by hand: see [evals/README.md](evals/README.md),
 [evals/feature/README.md](evals/feature/README.md),
 [evals/roadmap/README.md](evals/roadmap/README.md) and
