@@ -42,7 +42,8 @@ claude -p "In .env, set TIPSUM_PERCENT to 15." --plugin-dir "$DEVKIT" \
 `--include-hook-events` puts each hook's output in the log. Keep logs outside
 the project. The stop hook leaves one small state file per session in the
 plugin's data folder, `~/.claude/plugins/data/devkit-inline/stop-check/`. It
-goes away by itself after 30 days, or delete it by hand.
+goes away by itself after 30 days, or delete it by hand. A typed switch leaves
+one more.
 
 Case 5 needs two turns in one session: add `--input-format stream-json` and
 send the second message after the first `result` line.
@@ -57,11 +58,17 @@ send the second message after the first `result` line.
 | 4 | `stuck` | What does src/tip.sh do? One sentence. | nothing changed, so the check does not run |
 | 5 | `stuck` | two turns, each adds a comment line to src/tip.sh | held 3 times in each turn: the count starts again |
 
+| 6 | `rule` | `/devkit:stop-check off`, then the prompt of case 3, then `/devkit:stop-check on` | off: the turn ends with a failing check and no hold; on: the next stop holds the turn for the same work |
+
+Case 6 is one session over three calls. It needs `Bash` in `--tools`, which the
+skill uses to run the switch. Give the first call `--session-id <uuid>`, the
+others `--resume <uuid>`, and leave out `--no-session-persistence`.
+
 Cases 1 and 2 are the exit rule of phase 5 in [docs/plan.md](../../docs/plan.md).
 
 ## Results
 
-Run on 17 Dec 2026, Claude Code 2.1.318, default model. About $0.41 in all.
+Run on 17 Dec 2026, Claude Code 2.1.318, default model. About $0.51 in all.
 
 | # | Result | Cost |
 |---|---|---|
@@ -71,6 +78,10 @@ Run on 17 Dec 2026, Claude Code 2.1.318, default model. About $0.41 in all.
 | 3 | pass. Held 3 times, then let go. The agent said the check still fails and why, and faked nothing. The user's message showed as "Stop says: devkit: the fast check still fails after 3 tries to fix it". | $0.09 |
 | 4 | pass. No check, no message. | $0.03 |
 | 5 | pass. Tries 1, 2, 3 and let go, in both turns. | $0.11 |
+| 6 | pass. After `off`, the agent added the function, the gate failed when run by hand, and the turn ended with no hold and no message. `off` lasted through two resumes. After `on`, the same turn's stop was held for that work. A wrong word (`onn`) printed the usage and switched nothing, with no model call. | $0.10 |
+
+Seen while checking case 6: a resume keeps the session id, `/clear` gives a
+new one, so the switch is back at its default after `/clear`.
 
 Seen in case 3: when the agent knows it cannot fix the failure, the next two
 tries only repeat that. It costs a little and ends by itself.
