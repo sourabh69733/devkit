@@ -7,8 +7,8 @@ its own doc, linked from the item.
 
 ## Now
 - Phase 3 real test in Omiryn: half done in session local_ea433c53. Vision and needs signed off 2026-12-15 (checked in both files); architecture and roadmap steps are left.
-- Phase 5 hooks: done on the kit side, with a per-session off switch `/devkit:stop-check off` (74ab64a to 93e97f4); diff read, full gate passes, trial passed ([results](../evals/hooks/README.md)). Not pushed, not in a version yet.
-- Version 0.4.0: devkit can be installed as a plugin (39e5249, 61a3ad6, 9de47fe); full gate passes, pushed. Not tried yet from an installed copy.
+- Phase 5 hooks: released in version 0.5.0 on 2026-12-17, with a per-session off switch `/devkit:stop-check off` ([trial results](../evals/hooks/README.md)).
+- Installable as a plugin since 0.4.0; not tried yet from an installed copy.
 - `/devkit:reach` now takes only posts from the last 90 days (db786f5, ad7de2d); diff read, full gate passes.
 - Growth stage 1 kit side is built and its trial passed (10 cases, [results](../evals/growth/README.md)); gate passes.
 
@@ -22,7 +22,6 @@ its own doc, linked from the item.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
-- Release the hooks: push `main` (15 commits ahead of `origin`) and bump to 0.5.0, so installed copies get them.
 - Install `shellcheck` (yes or no): it isn't on this Mac, so the hook scripts were only checked with `bash -n` and tests.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
