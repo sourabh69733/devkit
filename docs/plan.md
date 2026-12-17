@@ -39,7 +39,7 @@ Updated 2026-12-17.
   trials in `evals/roadmap/`.
 - Phase 3, real test: not done. Every Omiryn roadmap item must trace to a
   need with a target number, and you sign off the vision and the needs.
-- Phase 5, hooks: done, not in a tagged version yet. The guard hook and the
+- Phase 5, hooks: done (version 0.5.0). The guard hook and the
   stop hook, `tests/hooks.sh` in the gate, and a real trial in `evals/hooks/`
   that met both exit rules: an edit to `.env` was blocked, and a failing fast
   check kept the agent working. Left: the lessons loop covers review blockers
