@@ -10,10 +10,12 @@
 # The project is the folder the session started in, or the git root above it.
 # It does nothing, quietly, when the project has no executable
 # scripts/check.sh, is not a git repo, or has no change since the session
-# started or since the last passing check.
+# started, since the last passing check, or since it last let a turn end.
 #
 # The agent gets 3 tries per turn to fix a failing check. If it still fails
-# after that, the turn ends and the user is told. A check that takes longer
+# after that, the turn ends and the user is told. It then stays quiet until a
+# file changes. The next check still covers all work since the session started,
+# so the old failure is not forgotten. A check that takes longer
 # than DEVKIT_STOP_LIMIT seconds (180) is stopped, the user is told, and the
 # turn ends. That limit must stay under the hook's timeout in hooks.json.
 #
@@ -78,27 +80,28 @@ esac
 state_dir="${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}/devkit-hooks-$(id -u)}/stop-check"
 state_file="$state_dir/$session"
 
-base=""  # HEAD at session start, or "-" when there was no commit yet
-clean="" # the files that need no check: at session start, or when last passed
-turn=""  # the turn the tries are counted for
-tries=0  # failed checks in that turn
+base=""    # HEAD at session start, or "-" when there was no commit yet
+settled="" # the files that need no new check: as they were at session start,
+#            when the check last passed, or when a turn was last let go
+turn=""    # the turn the tries are counted for
+tries=0    # failed checks in that turn
 
 load_state() {
   local root
   [ -f "$state_file" ] || return 1
   {
-    IFS= read -r root && IFS= read -r base && IFS= read -r clean &&
+    IFS= read -r root && IFS= read -r base && IFS= read -r settled &&
       IFS= read -r turn && IFS= read -r tries
   } <"$state_file" || return 1
   case "$tries" in "" | *[!0-9]*) return 1 ;; esac
-  [ "$root" = "$project" ] && [ -n "$base" ] && [ -n "$clean" ]
+  [ "$root" = "$project" ] && [ -n "$base" ] && [ -n "$settled" ]
 }
 
 save_state() {
   (
     umask 077
     mkdir -p "$state_dir" &&
-      printf '%s\n' "$project" "$base" "$clean" "$turn" "$tries" >"$state_file.$$" &&
+      printf '%s\n' "$project" "$base" "$settled" "$turn" "$tries" >"$state_file.$$" &&
       mv -f "$state_file.$$" "$state_file"
   ) 2>/dev/null
 }
@@ -141,7 +144,7 @@ snapshot() {
 
 # remember: this session starts here.
 remember() {
-  clean=$(snapshot) || return 1
+  settled=$(snapshot) || return 1
   base=$(git rev-parse --verify --quiet "HEAD^{commit}" 2>/dev/null) || base="-"
   turn=""
   tries=0
@@ -166,7 +169,7 @@ if [ -z "$now" ]; then
   tell_user "devkit: git could not list this project's files, so the fast check did not run."
   exit 0
 fi
-[ "$now" != "$clean" ] || exit 0
+[ "$now" != "$settled" ] || exit 0
 
 # ---------------------------------------------------------------------------
 # The fast check
@@ -212,7 +215,7 @@ fi
 
 if [ "$timed_out" -eq 1 ] || [ "$gate_rc" -eq 2 ]; then
   # Not a failing check. Say it once, not again until files change.
-  clean=$now
+  settled=$now
   save_state
   if [ "$timed_out" -eq 1 ]; then
     tell_user "devkit: the fast check took longer than $limit seconds and was stopped, so this work is not checked. Run $command_line yourself."
@@ -223,7 +226,7 @@ if [ "$timed_out" -eq 1 ] || [ "$gate_rc" -eq 2 ]; then
 fi
 
 if [ "$gate_rc" -eq 0 ]; then
-  clean=$now
+  settled=$now
   save_state
   exit 0
 fi
@@ -250,6 +253,9 @@ give_up() {
 
 # When the count cannot be saved it cannot be trusted to end, so let go.
 if [ "$tries" -ge "$max_tries" ]; then
+  # Not passed, only settled: the same files are not checked again, so a turn
+  # that changes nothing does not pay for this failure.
+  settled=$now
   save_state
   give_up "after $max_tries tries to fix it, so the turn ends here"
 fi

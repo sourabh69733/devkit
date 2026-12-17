@@ -629,9 +629,63 @@ test_stop_counts_again_on_a_new_turn() {
     expect_let_go "prompt id: $with_id, stop $try" "still fails"
     active=false
     prompt=$([ "$with_id" = no ] || echo prompt2)
+    printf 'three\n' >"$proj/a.txt"
     hook stop
     expect_held "prompt id: $with_id, next turn" 1
   done
+}
+
+# let_go: one turn whose check fails until the hook lets it end.
+let_go() {
+  active=false
+  for try in 1 2 3 4; do
+    hook stop
+    active=true
+  done
+  expect_let_go "stop $try of $prompt" "still fails"
+  active=false
+}
+
+test_stop_is_quiet_on_a_question_after_letting_go() {
+  new_project "$1"
+  hook start
+  break_gate
+  printf 'two\n' >"$proj/a.txt"
+  let_go
+  for prompt in prompt2 "" prompt3; do
+    hook stop
+    expect_quiet "a turn with no change, prompt id '$prompt'"
+  done
+  commit_all
+  hook stop
+  expect_quiet "the same files, now committed"
+  expect_calls 4 "turns with no change after letting go"
+}
+
+test_stop_checks_the_old_failure_again_after_letting_go() {
+  new_project "$1"
+  # The template gate, failing while any file it is given holds "bad".
+  sed 's/^  skip # FILL IN: lint$/  echo "given: $*"; for f in "$@"; do if grep -q "^bad" "$f"; then exit 1; fi; done/' \
+    "$kit_root/templates/scripts/check.sh" >"$proj/scripts/check.sh"
+  commit_all
+  hook start
+  printf 'bad\n' >"$proj/a.txt"
+  commit_all
+  let_go
+  prompt=prompt2
+  printf 'good\n' >"$proj/b.txt"
+  for try in 1 2 3; do
+    hook stop
+    expect_held "a change after letting go, stop $try" "$try"
+    case "$(json_get "$out" reason)" in
+      *"given: a.txt b.txt"*) ;;
+      *) oops "stop $try: the gate was not given both the old failing file and the new one" ;;
+    esac
+    active=true
+  done
+  printf 'good\n' >"$proj/a.txt"
+  hook stop
+  expect_quiet "the old failure, now fixed"
 }
 
 test_stop_keeps_the_count_after_a_pass_in_the_same_turn() {

@@ -41,7 +41,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Install as a plugin (version 0.4.0): `.claude-plugin/marketplace.json`, so `claude plugin marketplace add sourabh69733/devkit` and `claude plugin install devkit@devkit` work. `plugin.json` names an author. `tests/kit.sh` checks the marketplace file. README: how to install, update and load a local checkout. This version also brings the growth skills to installed copies.
 - Phase 5, the two hooks, in `hooks/hooks.json`:
   - The guard hook, `scripts/guard-files.sh`: blocks Edit, Write and NotebookEdit on `.env` files, private keys and `credentials.json`, also through `..`, another case or a symlink, and tells the agent why. Writes made through the shell are not covered.
-  - The stop hook, `scripts/stop-check.sh`: when files changed, committed or not, it runs the project's fast check before a turn ends and keeps the agent working on a fail. After 3 tries in one turn the turn ends and the user is told. State is kept outside the project.
+  - The stop hook, `scripts/stop-check.sh`: when files changed, committed or not, it runs the project's fast check before a turn ends and keeps the agent working on a fail. After 3 tries in one turn the turn ends and the user is told; it stays quiet until a file changes, and the next check still covers the old failure. State is kept outside the project.
   - `tests/hooks.sh`, run by the gate: both scripts and `hooks.json`, with no model.
   - The hooks trial in `evals/hooks/`: a scratch project builder, 5 cases and the results.
 

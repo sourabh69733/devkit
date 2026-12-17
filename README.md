@@ -76,12 +76,13 @@ and so does a tool from an MCP server. It stops mistakes, not attacks. It does
 not stop reading either.
 
 **The stop hook** runs when the agent is about to end its turn. If files
-changed since the session started or since the last passing check, it runs
-`scripts/check.sh --since <the commit at session start>`, so committed work
-counts too. Files that were already changed at the start do not set it off. On
+changed since the session started, or since the last check that passed or let
+the turn end, it runs `scripts/check.sh --since <the commit at session start>`,
+so committed work counts too. Files that were already changed at the start do not set it off. On
 a fail the agent gets the `check:` lines and the last part of the output, and
 keeps working. After 3 tries in one turn the turn ends and you are told that
-the check still fails.
+the check still fails. It then stays quiet until a file changes; the next
+check covers the old failure too.
 
 Good to know:
 
