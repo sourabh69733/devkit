@@ -1,13 +1,14 @@
 # Status
 
-Updated: 2026-12-16
+Updated: 2026-12-17
 
 Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
 - Phase 3 real test in Omiryn: half done in session local_ea433c53. Vision and needs signed off 2026-12-15 (checked in both files); architecture and roadmap steps are left.
-- Phase 5 hooks: approved by the user on 2026-12-16, not started: the app's limit on new sessions refused it, so it needs a click on the card.
+- Phase 5 hooks (guard hook, stop hook): worker local_19635355 started 2026-12-17.
+- Version 0.4.0: devkit can be installed as a plugin (39e5249, 61a3ad6, 9de47fe); full gate passes, pushed. Not tried yet from an installed copy.
 - `/devkit:reach` now takes only posts from the last 90 days (db786f5, ad7de2d); diff read, full gate passes.
 - Growth stage 1 kit side is built and its trial passed (10 cases, [results](../evals/growth/README.md)); gate passes.
 
@@ -21,20 +22,21 @@ its own doc, linked from the item.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
-- Start the phase 5 worker: the card "devkit phase 5: guard hook and stop hook" in the devkit manager session.
+- Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
 - Open calls from `plan.html` section 11: CI with GitHub Actions, which model reviews (needed before phase 4).
 - Phase 6 reviewer test set: its 10 known bugs come from our own history, and devkit is public; may Omiryn bugs be used, rewritten as made-up code?
 - `docs/ideas/brain-and-managers.md` has an uncommitted edit (brain set-up date and decisions), likely from local_8d1d9804: commit it or drop it?
-- Finished sessions you may archive: local_fb0741fb, local_0e03f1c5, local_8723bd48, local_a994b96b.
+- Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
+- local_19635355 "devkit phase 5: guard hook and stop hook": builds both hooks and their tests; working.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk; left the idea doc edit uncommitted; unread, idle.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
 - local_fb0741fb "Growth kit: skills move and real-run test": growth trial, committed and checked; done.
 - local_326b78be "Internal Tooling": the user's main devkit planning session, started the phase and Omiryn workers; idle.
-- local_0e03f1c5 "Devkit phase 3: need to roadmap": phase 3 kit side, version 0.3.0; done.
+- local_0e03f1c5 "Devkit phase 3: need to roadmap": phase 3 kit side, then active again on 2026-12-17; idle.
 - local_8723bd48 "Devkit phase 2: agents and /feature flow": phase 2 kit side, version 0.2.x; done.
 - local_a994b96b "devkit: give recently in /devkit:reach a number": worker for the reach age limit; done.
 - This session (devkit manager, started by Brain): keeps this note; working.
