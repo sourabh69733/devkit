@@ -72,11 +72,12 @@ sys.exit(0 if ok else "%s must have a name and a version" % sys.argv[1])
   printf '%s: ok\n' "$manifest"
 }
 
-# Tests: the template gate's tests, and the tests for the agents, the
-# /devkit:feature skill and the flow formats.
+# Tests: the template gate's tests, the tests for the agents, the
+# /devkit:feature skill and the flow formats, and the tests for the hooks.
 stage_tests() {
   step tests/run.sh
   step tests/kit.sh
+  step tests/hooks.sh
   finish
 }
 
