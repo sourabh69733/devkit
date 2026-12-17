@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# tests/kit.sh: tests for devkit's agents, the /devkit:feature and
-# /devkit:roadmap skills, the formats in docs/feature-flow.md and
+# tests/kit.sh: tests for devkit's agents, the /devkit:feature,
+# /devkit:roadmap and /devkit:stop-check skills, the formats in docs/feature-flow.md and
 # docs/trace.md, the project doc templates and the marketplace file. Needs
 # jq or python3 to read JSON; no model needed.
 #
@@ -19,6 +19,7 @@ flow_doc=docs/feature-flow.md
 skill=skills/feature/SKILL.md
 trace_doc=docs/trace.md
 roadmap_skill=skills/roadmap/SKILL.md
+switch_skill=skills/stop-check/SKILL.md
 doc_templates="vision needs architecture roadmap"
 
 # The field names of a need and a roadmap item, in order ("N" is the id line).
@@ -347,6 +348,35 @@ check_roadmap_skill() {
   done
 }
 
+# check_switch_skill <root>: user-started only, may run nothing but the switch,
+# and passes it this session's id and the plugin's data folder.
+check_switch_skill() {
+  f="$1/$switch_skill"
+  [ -f "$f" ] || {
+    oops "missing $switch_skill"
+    return
+  }
+  frontmatter "$f" >/dev/null || {
+    oops "$switch_skill has no closed --- frontmatter at the top"
+    return
+  }
+  [ "$(fm_value "$f" name)" = stop-check ] || oops "$switch_skill: name is not 'stop-check'"
+  [ -n "$(fm_value "$f" description)" ] || oops "$switch_skill has no description"
+  [ "$(fm_value "$f" argument-hint)" = '"[off | on | status]"' ] ||
+    oops "$switch_skill: the argument-hint is not off | on | status"
+  [ "$(fm_value "$f" disable-model-invocation)" = true ] ||
+    oops "$switch_skill must set disable-model-invocation: true (user-started only)"
+  # shellcheck disable=SC2016 # Claude Code fills these in, not the shell
+  {
+    run='"${CLAUDE_PLUGIN_ROOT}/scripts/stop-check.sh" switch'
+    [ "$(fm_value "$f" allowed-tools)" = "Bash($run *)" ] ||
+      oops "$switch_skill: allowed-tools must be only the switch command"
+    grep -qxF '!`'"$run"' "${CLAUDE_SESSION_ID}" "${CLAUDE_PLUGIN_DATA}" $ARGUMENTS`' "$f" ||
+      oops "$switch_skill does not run the switch for this session"
+  }
+  grep -qF 'Only the user may switch it' "$f" || oops "$switch_skill does not keep the switch to the user"
+}
+
 # json_get <file> <jq path>: one value from a JSON file, with jq or python3.
 # The path is dots and numbers only, like .plugins.0.name. Prints "null" when
 # the value is not there, and fails when the file is not valid JSON.
@@ -399,7 +429,7 @@ check_marketplace() {
 
 # check_no_dashes <root>: no em dash or en dash in the flow files.
 check_no_dashes() {
-  for f in "$1/$flow_doc" "$1"/agents/*.md "$1/$skill" "$1/$trace_doc" "$1/$roadmap_skill" \
+  for f in "$1/$flow_doc" "$1"/agents/*.md "$1/$skill" "$1/$trace_doc" "$1/$roadmap_skill" "$1/$switch_skill" \
     "$1"/templates/docs/vision.md "$1"/templates/docs/needs.md \
     "$1"/templates/docs/architecture.md "$1"/templates/docs/roadmap.md; do
     [ -e "$f" ] || continue
@@ -524,6 +554,7 @@ test_flow_files_have_no_dashes() { check_no_dashes "$kit_root"; }
 test_trace_formats_match_the_trace_doc() { check_trace "$kit_root"; }
 test_doc_templates_have_their_fields_and_sign_off() { check_templates "$kit_root"; }
 test_roadmap_skill_has_frontmatter_and_its_stops() { check_roadmap_skill "$kit_root"; }
+test_switch_skill_is_for_the_user_only() { check_switch_skill "$kit_root"; }
 test_marketplace_lists_the_plugin_without_a_version() { check_marketplace "$kit_root"; }
 
 # ---------------------------------------------------------------------------
@@ -536,6 +567,7 @@ broken_copy() {
   cp -R "$kit_root/agents" "$1/agents"
   cp -R "$kit_root/skills/feature" "$1/skills/feature"
   cp -R "$kit_root/skills/roadmap" "$1/skills/roadmap"
+  cp -R "$kit_root/skills/stop-check" "$1/skills/stop-check"
   cp "$kit_root/$flow_doc" "$1/$flow_doc"
   cp "$kit_root/$trace_doc" "$1/$trace_doc"
   cp -R "$kit_root/.claude-plugin" "$1/.claude-plugin"
@@ -568,6 +600,7 @@ test_an_unbroken_copy_passes() {
   check_trace "$1"
   check_templates "$1"
   check_roadmap_skill "$1"
+  check_switch_skill "$1"
   check_marketplace "$1"
 }
 
@@ -693,6 +726,15 @@ test_catches_a_roadmap_skill_the_model_can_start() {
   broken_copy "$1/b"
   edit "$1/b/$roadmap_skill" '/^argument-hint:/d'
   expect_caught "roadmap skill without argument-hint" check_roadmap_skill "$1/b"
+}
+
+test_catches_a_switch_skill_the_model_can_start_or_widen() {
+  broken_copy "$1"
+  edit "$1/$switch_skill" '/^disable-model-invocation:/d'
+  expect_caught "switch skill without disable-model-invocation" check_switch_skill "$1"
+  broken_copy "$1/b"
+  edit "$1/b/$switch_skill" 's/^allowed-tools: .*/allowed-tools: Bash/'
+  expect_caught "switch skill with the whole shell" check_switch_skill "$1/b"
 }
 
 test_catches_a_broken_marketplace() {
