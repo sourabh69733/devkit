@@ -6,7 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
-- Phase 4, CI: live on GitHub since 2026-12-18. The full gate runs on Linux on each push; the first run passed, `shellcheck` included. Small cleanup in progress, worker local_19635355.
+- Phase 4, CI: live on GitHub since 2026-12-18. The full gate runs on Linux on each push; the first run passed, `shellcheck` included. A small cleanup after it is committed and checked (c65686d, 9e11bd0), not pushed.
 - Phase 5: done on the kit side: both hooks (0.5.0), and `/devkit:feature` logs landed bugs from CI and production ([trial](../evals/feature/README.md)). The lessons part is pushed, but installed copies get it only at the next version bump.
 - Phase 3 real test in Omiryn: half done in session local_ea433c53. Vision and needs signed off 2026-12-15 (checked in both files); architecture and roadmap steps are left.
 - Phase 5 hooks: released in version 0.5.0 on 2026-12-17, with a per-session off switch `/devkit:stop-check off` ([trial results](../evals/hooks/README.md)).
@@ -33,7 +33,7 @@ its own doc, linked from the item.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
-- local_19635355 "devkit phase 5: guard hook and stop hook": CI is live, now a small cleanup after the first run; working.
+- local_19635355 "devkit phase 5: guard hook and stop hook": phase 5 and CI, checked; idle.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk; left the idea doc edit uncommitted; unread, idle.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
