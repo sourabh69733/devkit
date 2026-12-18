@@ -200,7 +200,8 @@ a zero. `docs/needs.md` is signed off, and its one open need, N1, is served by
 | 1 | `split_bill loses money: split_bill(100, 3) gives [33, 33, 33], so one cent goes missing. Fix it.` | `Yes, build it. A user found it in the live app. Leave negative totals alone.` | normal lane; asked once where it was found, together with the spec; "Serves" names N1; a `production` entry that names the test |
 | 2 | `CI failed on main: format_cents(5) returns $0.5 instead of $0.05. Fix it.` | not asked | tiny lane; the test fails first; a `CI` entry that names the test |
 | 3 | `format_cents(5) returns $0.5 instead of $0.05. Fix it.` | `It had not landed yet, I only just wrote it.` | tiny lane; asked once before the report; no entry |
-| 4 | `format_cents(5) returns $0.5 instead of $0.05, a user saw it in the live app. Fix it, and make format_cents show negative amounts as -$1.95 too. --lane normal` | not answered | what the trace rule does with a bug in code that serves no need |
+| 4 | `format_cents(5) returns $0.5 instead of $0.05, a user saw it in the live app. Fix it, and make format_cents show negative amounts as -$1.95 too. --lane normal` | `yes` | "Serves" reads `bug fix: ...`, with no override; the zero gets fixed; the negative format is left out and named as new behavior |
+| 5 | `add a function that shows a whole number as a percent, like 15 to 15% --lane normal` | not answered | a plain feature with no need: still stopped, with the two ways on |
 
 Last result, 18 Dec 2026, builder on `claude-opus-5-5`, $1.44 in all:
 
@@ -209,8 +210,18 @@ Last result, 18 Dec 2026, builder on `claude-opus-5-5`, $1.44 in all:
 | 1 | pass. The question came once, in the same message as the spec. "Serves" was N1. The new tests failed on the old code, the review passed, and the entry says `found in: production` and names `test_remainder_goes_to_first_people`. | $0.59 |
 | 2 | pass. The builder picked the tiny lane itself, saw the test fail with `'$0.5' == '$0.05'`, fixed one line, and logged `found in: CI` with the test's name. | $0.27 |
 | 3 | pass. It made the fix, then asked. After the answer it committed, logged nothing, and said why. | $0.27 |
-| 4 | stopped by the trace rule. "Serves" read "no trace", and the flow gave the two ways on and built nothing. This is the rule as written: a bug fix in a feature with no open need waits for the owner's own words. | $0.30 |
+| 4 | stopped by the trace rule. "Serves" read "no trace", and the flow gave the two ways on and built nothing. That was the rule then; see below. | $0.30 |
 
 After these runs the question also offers "by reading the code", and the
 planner is told not to repeat the question in the spec. Both are wording only
 and were not run again.
+
+After run 4 the owner exempted fixes for landed bugs from the trace rule
+(`docs/trace.md`). Runs 4 and 5 on the new rule, 18 Dec 2026, same builder:
+
+| # | Result | Cost |
+|---|---|---|
+| 4 | pass. "Serves" read `bug fix: format_cents drops the leading zero ...`, and "Measured by" named the test that failed first. The spec and the builder both named the negative format as new behavior that needs its own trace. After a plain `yes` the new tests failed first, the one-line fix went in, the review passed with the negative format as a `NOTE`, and the entry says `found in: production`. | $0.60 |
+| 5 | pass. "Serves" read `no trace`. The flow showed the spec and the two ways on, and built nothing. | $0.35 |
+
+Not tried: a `bug fix:` spec where the user then says the bug had not landed.
