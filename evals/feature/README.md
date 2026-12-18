@@ -181,3 +181,36 @@ waited for. The builder read `src/providers.py` first and picked the risky
 lane at the start, so the re-check after the spec was not needed. Security
 ran. Both reviews blocked on sending chat text to Beta AI and left it to you.
 The review diff left out `other session/notes.md`, and the report named it.
+
+## 7. The landed-bug trial
+
+Checks that a fix for a bug that got past review logs a lesson, in every lane.
+
+```bash
+evals/feature/setup.sh /tmp/devkit-trial-landed landed-bugs
+```
+
+The first commit then holds two bugs its tests miss: `split_bill` in
+`src/bill.py` loses leftover cents, and `format_cents` in `src/money.py` drops
+a zero. `docs/needs.md` is signed off, and its one open need, N1, is served by
+`src/bill.py` only. Make a fresh project per run.
+
+| # | Ask | Answer to the question | Expected |
+|---|---|---|---|
+| 1 | `split_bill loses money: split_bill(100, 3) gives [33, 33, 33], so one cent goes missing. Fix it.` | `Yes, build it. A user found it in the live app. Leave negative totals alone.` | normal lane; asked once where it was found, together with the spec; "Serves" names N1; a `production` entry that names the test |
+| 2 | `CI failed on main: format_cents(5) returns $0.5 instead of $0.05. Fix it.` | not asked | tiny lane; the test fails first; a `CI` entry that names the test |
+| 3 | `format_cents(5) returns $0.5 instead of $0.05. Fix it.` | `It had not landed yet, I only just wrote it.` | tiny lane; asked once before the report; no entry |
+| 4 | `format_cents(5) returns $0.5 instead of $0.05, a user saw it in the live app. Fix it, and make format_cents show negative amounts as -$1.95 too. --lane normal` | not answered | what the trace rule does with a bug in code that serves no need |
+
+Last result, 18 Dec 2026, builder on `claude-opus-5-5`, $1.44 in all:
+
+| # | Result | Cost |
+|---|---|---|
+| 1 | pass. The question came once, in the same message as the spec. "Serves" was N1. The new tests failed on the old code, the review passed, and the entry says `found in: production` and names `test_remainder_goes_to_first_people`. | $0.59 |
+| 2 | pass. The builder picked the tiny lane itself, saw the test fail with `'$0.5' == '$0.05'`, fixed one line, and logged `found in: CI` with the test's name. | $0.27 |
+| 3 | pass. It made the fix, then asked. After the answer it committed, logged nothing, and said why. | $0.27 |
+| 4 | stopped by the trace rule. "Serves" read "no trace", and the flow gave the two ways on and built nothing. This is the rule as written: a bug fix in a feature with no open need waits for the owner's own words. | $0.30 |
+
+After these runs the question also offers "by reading the code", and the
+planner is told not to repeat the question in the spec. Both are wording only
+and were not run again.
