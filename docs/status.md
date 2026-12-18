@@ -6,6 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
+- Phase 4, CI: one GitHub Actions workflow that runs `scripts/check.sh` on each push, on Linux; approved by the user 2026-12-18, worker local_19635355.
 - Phase 5: done on the kit side. `/devkit:feature` now logs landed bugs from CI and production in every lane (2ba4602 to f4e3fdb); diff read, full gate passes, trial in [evals/feature](../evals/feature/README.md). Not pushed, not in a version yet.
 - Phase 3 real test in Omiryn: half done in session local_ea433c53. Vision and needs signed off 2026-12-15 (checked in both files); architecture and roadmap steps are left.
 - Phase 5 hooks: released in version 0.5.0 on 2026-12-17, with a per-session off switch `/devkit:stop-check off` ([trial results](../evals/hooks/README.md)).
@@ -15,7 +16,7 @@ its own doc, linked from the item.
 
 ## Next
 - Phase 3: check the saved Omiryn roadmap against the exit rule ([plan](plan.md)), then fix the kit flaws the test found.
-- Phase 4, release: `/release`, deploy and smoke steps, a CI file that runs the gate. Waits on the two calls in Need you.
+- Phase 4, the rest: `/release`, deploy and smoke steps.
 - Phase 6, measure and tune: `/reading` and the reviewer test set (8 of 10 known bugs).
 
 ## Blocked
@@ -27,7 +28,6 @@ its own doc, linked from the item.
 - Install `shellcheck` (yes or no): it isn't on this Mac, so the hook scripts were only checked with `bash -n` and tests.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
-- CI (phase 4): use GitHub Actions? Recommended: yes, devkit first. One job runs `scripts/check.sh` on each push; free for a public repo, and it tests Linux too.
 - Reviewer model (phase 4): which one? Recommended: keep the builder's model, as now, and change it only if the phase 6 reviewer test shows another catches more bugs.
 - Build `/devkit:learn`? It turns lessons and your corrections into rules or skills, with your approval. In Omiryn, 12 lessons have led to no `CLAUDE.md` rule or skill yet.
 - Phase 6 reviewer test set: its 10 known bugs come from our own history, and devkit is public; may Omiryn bugs be used, rewritten as made-up code?
@@ -35,7 +35,7 @@ its own doc, linked from the item.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
-- local_19635355 "devkit phase 5: guard hook and stop hook": all of phase 5, checked; idle.
+- local_19635355 "devkit phase 5: guard hook and stop hook": phase 5 done, now the CI workflow; working.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk; left the idea doc edit uncommitted; unread, idle.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
