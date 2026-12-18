@@ -60,6 +60,9 @@ plumbing, such as a fallback, a backup, a new provider or a new log sink.
   and no risky path.
 - Normal: everything else.
 
+A bug fix's test and its entry in `docs/lessons.md` do not count as files
+here.
+
 When unsure, pick the higher lane. If the ask holds `--lane tiny`,
 `--lane normal` or `--lane risky`, use that lane; if it is lower than the
 rules say, warn in one line and go on.
@@ -67,12 +70,38 @@ rules say, warn in one line and go on.
 Say the lane and why in one line, like: "Lane: risky, it changes
 `src/api/routes/share.py`."
 
+Then see if the ask is a fix for a landed bug, by this rule:
+
+<!-- devkit:bug-lesson-rule -->
+```text
+A landed bug is a bug in code that was already pushed, merged or released.
+An ask to fix one gets one entry for that bug in docs/lessons.md, in every
+lane, in that file's own format. "found in" is "CI" when a CI run caught it,
+"production" when it was found in live or released use, and "review" when a
+person found it by reading the code. When the ask does not say, the user is
+asked once. It is never guessed.
+The fix starts with a test that fails because of the bug, and "Fix" in the
+entry names that test. Only a typo or copy fix in the tiny lane may say "none".
+A bug that never landed gets no entry. Neither does a typo in docs or comments.
+A review blocker from the same run still gets its own entry.
+```
+
+If it is, say so in the same line, with where it was found or "not said".
+
 ## 3. Tiny lane
 
-1. Make the change. If it turns out to need more than one file or any logic,
+1. For a landed bug, write its test first and see it fail because of the bug.
+   A typo or copy fix may skip this.
+2. Make the change. If it turns out to need more than one file or any logic,
    stop and switch to the normal lane.
-2. Run `scripts/check.sh --since <base>`.
-3. Report: what changed, the gate's `check:` lines, done or not. Stop here.
+3. For a landed bug, add its entry to `docs/lessons.md` as in step 9. If the
+   ask does not say where it was found, first ask the user once: "Where was
+   this bug found: in a CI run, in live or released use, by reading the code,
+   or had it not landed yet?" Then stop and wait for the answer.
+4. Run `scripts/check.sh --since <base>`.
+5. Commit, only as the project's `CLAUDE.md` allows.
+6. Report: what changed, the gate's `check:` lines, the lesson you added or
+   why there is none, done or not. Stop here.
 
 ## 4. Spec (normal and risky)
 
@@ -166,7 +195,10 @@ the trace is missing.
      "Trace: missing, this project has no signed-off `docs/needs.md`."
 6. Show the user the saved spec word for word, not a summary, then its path.
    The user approves the file, so they must see the file. Ask the planner's
-   "Questions for you" as they are.
+   "Questions for you" as they are. For a landed bug, when the ask does not
+   say where it was found, ask the user once, in this same message: "Where was
+   this bug found: in a CI run, in live or released use, by reading the code,
+   or had it not landed yet?" Ask it only here. If the answer does not say, build all the same.
 7. Stop and wait for the user's yes. Change the spec if they ask, then wait
    again. Build nothing before the yes.
 
@@ -174,7 +206,8 @@ the trace is missing.
 
 1. Write the tests from "Tests to write first". Run them and see them fail for
    the right reason. A test that passes before the code exists proves nothing:
-   fix the test. If the command for one test is denied, run
+   fix the test. For a landed bug, the first test fails because of that bug.
+   If the command for one test is denied, run
    `scripts/check.sh --since <base>` instead to see them fail and pass, and
    give the user the permission rule that would allow it.
 2. Write the code until those tests pass. Stay inside "Files to touch"; if
@@ -270,11 +303,17 @@ report what is left.
 
 ## 9. Lessons
 
-Add each `BLOCKER` from this run to `docs/lessons.md`, newest first under
-"Entries", in that file's own entry format, with `found in: review`. "Fix"
-names the test that now catches it (path and name), or "none" if it is still
-open. "Rule" is a one-line rule, or "none needed". If the made-up EXAMPLE entry
-is still there, remove it. Commit this with the fix, if the rules allow.
+Add these to `docs/lessons.md`, newest first under "Entries", in that file's
+own entry format:
+
+- The landed bug the ask is about, if there is one, with where it was found.
+  If the user never said, do not guess: add no entry and say so in the report.
+- Each `BLOCKER` from this run, with `found in: review`.
+
+"What broke" is what the user saw and the file it was in. "Fix" names the test
+that now catches it (path and name), or "none" if it is still open. "Rule" is
+a one-line rule, or "none needed". If the made-up EXAMPLE entry is still there,
+remove it. Commit this with the fix, if the rules allow.
 
 ## 10. Report
 
@@ -286,6 +325,8 @@ End with a short report, then ask the user to accept:
 - Commits made (subject lines), or "not committed" and why.
 - The full check's `check:` summary lines, as printed.
 - Each review's result line.
+- Lessons: each entry added to `docs/lessons.md`, or "none". A landed bug with
+  no entry is named here, with why.
 - Findings fixed, and findings still open with their level and `file:line`.
 - The files the review diff left out, or "none".
 - Each check the user let be proven by hand, marked "not verified" until

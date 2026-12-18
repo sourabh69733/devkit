@@ -33,6 +33,7 @@ Which steps each lane runs:
 | Full check, `scripts/check.sh` | | yes | yes |
 | Reviewer | | yes | yes |
 | Security | | | yes |
+| A landed bug the ask fixes goes into `docs/lessons.md` | yes | yes | yes |
 | Each blocker goes into `docs/lessons.md` | | yes | yes |
 | Short report, you accept | report only | yes | yes |
 
@@ -49,7 +50,8 @@ plumbing, such as a fallback, a backup, a new provider or a new log sink.
 ```
 
 Then tiny: a typo, copy text, or a small change in one file, with no new
-logic and no risky path. Normal is everything else.
+logic and no risky path. Normal is everything else. A bug fix's test and its
+entry in `docs/lessons.md` do not count as files here.
 
 When unsure between two lanes, pick the higher one. The lane is checked again
 once the spec is saved: if its "Files to touch" or "Risks" show a risky path
@@ -57,6 +59,31 @@ or a risky topic, the lane goes up to risky, and the builder says so in one
 line. The lane never goes down. The user can override the
 lane with `--lane tiny`, `--lane normal` or `--lane risky`. If a tiny change
 turns out to need more than one file or any logic, stop and move it to normal.
+
+## A bug that got past review
+
+Review is not the last place a bug shows up. When the ask is a fix for one
+that had already landed, the run logs it, so the project learns from it too:
+
+<!-- devkit:bug-lesson-rule -->
+```text
+A landed bug is a bug in code that was already pushed, merged or released.
+An ask to fix one gets one entry for that bug in docs/lessons.md, in every
+lane, in that file's own format. "found in" is "CI" when a CI run caught it,
+"production" when it was found in live or released use, and "review" when a
+person found it by reading the code. When the ask does not say, the user is
+asked once. It is never guessed.
+The fix starts with a test that fails because of the bug, and "Fix" in the
+entry names that test. Only a typo or copy fix in the tiny lane may say "none".
+A bug that never landed gets no entry. Neither does a typo in docs or comments.
+A review blocker from the same run still gets its own entry.
+```
+
+The user is asked together with the spec approval. The tiny lane has no spec,
+so there it asks before its report.
+
+In the normal and risky lanes a bug fix follows the trace rule below like any
+other ask. "Serves" names the need that the broken feature serves.
 
 ## The spec
 

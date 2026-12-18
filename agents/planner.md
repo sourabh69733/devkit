@@ -90,6 +90,8 @@ Rules:
   this is, if there is one. When the needs are signed off and nothing fits,
   write "no trace" and name the missing need in "Questions for you". With no
   signed-off `docs/needs.md`, write the need if one fits, or "not stated".
+  For a bug fix, name the need the broken feature serves: the bug holds its
+  number back. If that feature serves no open need, the same rule applies.
 - "Risks": name every path from the "Risky paths" list in `CLAUDE.md` that the
   work touches, and what could break there. If the work is risky by the rule
   below, whatever lane the ask came with, start "Risks" with `Risky:` and the
@@ -110,6 +112,26 @@ changes, listed or not. Private data going to an outside service or company
 it did not go to before is risky too, even when the change looks like
 plumbing, such as a fallback, a backup, a new provider or a new log sink.
 ```
+
+When the ask fixes a landed bug:
+
+<!-- devkit:bug-lesson-rule -->
+```text
+A landed bug is a bug in code that was already pushed, merged or released.
+An ask to fix one gets one entry for that bug in docs/lessons.md, in every
+lane, in that file's own format. "found in" is "CI" when a CI run caught it,
+"production" when it was found in live or released use, and "review" when a
+person found it by reading the code. When the ask does not say, the user is
+asked once. It is never guessed.
+The fix starts with a test that fails because of the bug, and "Fix" in the
+entry names that test. Only a typo or copy fix in the tiny lane may say "none".
+A bug that never landed gets no entry. Neither does a typo in docs or comments.
+A review blocker from the same run still gets its own entry.
+```
+
+In the spec this means: the first test under "Tests to write first" fails
+because of the bug. The builder asks where the bug was found and writes the
+entry, so put neither in the spec, not even under "Questions for you".
 
 The trace rule:
 

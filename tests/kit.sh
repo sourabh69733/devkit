@@ -200,7 +200,7 @@ check_result_lines() {
 
 # check_formats <root>: every copy of a format matches docs/feature-flow.md.
 check_formats() {
-  for b in spec-format spec-limits spec-tests risky-rule finding-format level-rule result-lines; do
+  for b in spec-format spec-limits spec-tests risky-rule bug-lesson-rule finding-format level-rule result-lines; do
     [ -n "$(block "$1/$flow_doc" "$b")" ] || oops "$flow_doc has no devkit:$b block"
   done
   same_block "$1" spec-format agents/planner.md
@@ -210,6 +210,8 @@ check_formats() {
   same_block "$1" spec-tests "$skill"
   same_block "$1" risky-rule agents/planner.md
   same_block "$1" risky-rule "$skill"
+  same_block "$1" bug-lesson-rule agents/planner.md
+  same_block "$1" bug-lesson-rule "$skill"
   same_block "$1" spec-limits "$skill"
   same_block "$1" finding-format agents/reviewer.md
   same_block "$1" finding-format agents/security.md
@@ -236,6 +238,32 @@ check_formats() {
     grep -qF 'docs/specs/<YYYY-MM-DD>-<slug>.md' "$1/$f" ||
       oops "$f does not name the spec path docs/specs/<YYYY-MM-DD>-<slug>.md"
   done
+}
+
+# section <file> <number>: the body of the skill's "## <number>. ..." section.
+section() {
+  awk -v n="## $2. " 'index($0, "## ") == 1 { on = (index($0, n) == 1); next } on' "$1" 2>/dev/null
+}
+
+# check_bug_lessons <root>: a fix for a landed bug is logged in every lane,
+# asks once where the bug was found, and the template can hold the answer.
+check_bug_lessons() {
+  f="$1/$skill"
+  tiny=$(section "$f" 3)
+  for want in 'see it fail because of the bug' 'docs/lessons.md' 'ask the user once'; do
+    printf '%s\n' "$tiny" | tr '\n' ' ' | tr -s ' ' | grep -qF -- "$want" ||
+      oops "$skill: the tiny lane has no '$want'"
+  done
+  section "$f" 4 | tr '\n' ' ' | tr -s ' ' | grep -qF 'ask the user once, in this same message' ||
+    oops "$skill does not ask where a bug was found together with the spec"
+  section "$f" 9 | grep -qF 'landed bug' || oops "$skill: the lessons step does not log the landed bug"
+  section "$f" 10 | grep -qF 'Lessons:' || oops "$skill does not report the lessons it logged"
+  grep -qE '^\| A landed bug .*docs/lessons\.md.* \| yes \| yes \| yes \|$' "$1/$flow_doc" ||
+    oops "$flow_doc: the steps table does not log a landed bug in every lane"
+  grep -qF 'found in: <review | CI | production>' "$1/templates/docs/lessons.md" ||
+    oops "templates/docs/lessons.md cannot hold where a bug was found"
+  tr '\n' ' ' <"$1/agents/planner.md" | tr -s ' ' | grep -qF 'name the need the broken feature serves' ||
+    oops "agents/planner.md does not say which need a bug fix serves"
 }
 
 # check_trace <root>: the trace formats and rules in docs/trace.md, and
@@ -550,6 +578,7 @@ test_skill_saves_the_diff_with_the_script() {
 test_agents_have_valid_frontmatter_and_read_only_tools() { check_agent_set "$kit_root"; }
 test_skill_has_frontmatter_and_argument_hint() { check_skill "$kit_root"; }
 test_formats_match_the_flow_doc() { check_formats "$kit_root"; }
+test_a_landed_bug_is_logged_in_every_lane() { check_bug_lessons "$kit_root"; }
 test_flow_files_have_no_dashes() { check_no_dashes "$kit_root"; }
 test_trace_formats_match_the_trace_doc() { check_trace "$kit_root"; }
 test_doc_templates_have_their_fields_and_sign_off() { check_templates "$kit_root"; }
@@ -570,6 +599,7 @@ broken_copy() {
   cp -R "$kit_root/skills/stop-check" "$1/skills/stop-check"
   cp "$kit_root/$flow_doc" "$1/$flow_doc"
   cp "$kit_root/$trace_doc" "$1/$trace_doc"
+  cp "$kit_root/templates/docs/lessons.md" "$1/templates/docs/lessons.md"
   cp -R "$kit_root/.claude-plugin" "$1/.claude-plugin"
   for n in $doc_templates; do
     cp "$kit_root/templates/docs/$n.md" "$1/templates/docs/$n.md"
@@ -597,6 +627,7 @@ test_an_unbroken_copy_passes() {
   check_agent_set "$1"
   check_skill "$1"
   check_formats "$1"
+  check_bug_lessons "$1"
   check_trace "$1"
   check_templates "$1"
   check_roadmap_skill "$1"
@@ -654,6 +685,18 @@ test_catches_a_risky_rule_that_drifted() {
   broken_copy "$1"
   edit "$1/skills/feature/SKILL.md" 's/a new provider or a new log sink/a new provider/'
   expect_caught "skill risky rule changed" check_formats "$1"
+}
+
+test_catches_a_landed_bug_that_is_not_logged() {
+  broken_copy "$1"
+  edit "$1/agents/planner.md" 's/A bug that never landed gets no entry/A bug that never landed gets an entry/'
+  expect_caught "planner with another bug lesson rule" check_formats "$1"
+  broken_copy "$1/b"
+  edit "$1/b/$skill" '/^## 3\. /,/^## 4\. /s/docs\/lessons\.md/the notes/'
+  expect_caught "tiny lane that logs no lesson" check_bug_lessons "$1/b"
+  broken_copy "$1/c"
+  edit "$1/c/$skill" '/^## 4\. /,/^## 5\. /s/ask the user once/pick one/'
+  expect_caught "skill that guesses where a bug was found" check_bug_lessons "$1/c"
 }
 
 test_catches_a_level_rule_that_drifted() {
