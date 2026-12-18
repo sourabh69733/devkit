@@ -121,6 +121,14 @@ When the ask serves no open need and no guardrail, "Serves" reads
 add the need with /devkit:roadmap, or the owner says in their own words to
 build without a trace. Then "Serves" reads
 "no trace: owner override, <YYYY-MM-DD>, "<their words>"".
+A fix for a landed bug is exempt. "Serves" still names the open need or the
+guardrail that the broken feature serves. When there is none, it reads
+"bug fix: <what is broken>", and the flow goes on with no override.
+The exemption covers only putting back what the code was meant to do. When
+the ask also adds or changes behavior, that part needs its own trace: the
+spec plans the fix only, and "Not in scope" names the rest and says it is new
+behavior. A bug that never landed is not exempt: it is part of the work that
+made it, and has that work's trace.
 The tiny lane is exempt. A project with no signed-off docs/needs.md is not
 blocked: "Serves" may say "not stated", and the report says in one line that
 the trace is missing.
@@ -128,6 +136,11 @@ the trace is missing.
 
 A plain "yes" to the spec is not an override: the owner says it in their own
 words, like "build it anyway, no need for it yet".
+
+A landed bug is one in code that was already pushed, merged or released, as
+the `bug-lesson-rule` in [feature-flow.md](feature-flow.md) defines it. Its
+fix still gets a spec the user approves, a test that fails first and an entry
+in `docs/lessons.md`. Only the stop is lifted.
 
 The reviewer holds the other end of the rule: a traced feature must ship with
 its measure.
@@ -138,9 +151,24 @@ A feature ships with a way to read its number. When the spec's "Serves"
 names a need or a guardrail, every event or count in its "Measured by" must
 exist in the code after this change: already there, or added by the diff.
 If the change gives no way to get the number, that is a BLOCKER that names
-what is missing. When "Serves" reads "not stated" or is an owner override,
-this check does not apply. The reviewer never judges whether a feature is
-worth building.
+what is missing. When "Serves" reads "not stated" or "bug fix: ...", or is
+an owner override, this check does not apply. For a fix, "Measured by" may
+name the test that failed first. The reviewer never judges whether a feature
+is worth building.
+```
+
+A bug fix with no trace gets the opposite check, that it is only a fix:
+
+<!-- devkit:fix-only-rule -->
+```text
+A spec whose "Serves" reads "bug fix: ..." may ship the fix and nothing else.
+It skipped the trace, so accept that line, and do not ask for a need or a
+number. Behavior the diff adds or changes beyond putting back what the code
+was meant to do is a BLOCKER that names it, even when the spec lists it.
+Behavior the code was never meant to have is not a bug: when the spec leaves
+it out, that is at most a NOTE.
+Tests, the entry in docs/lessons.md, and a change the fix cannot work without
+are part of the fix.
 ```
 
 ## What is not built yet

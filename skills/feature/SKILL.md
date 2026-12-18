@@ -105,8 +105,9 @@ If it is, say so in the same line, with where it was found or "not said".
 
 ## 4. Spec (normal and risky)
 
-1. Run the `devkit:planner` agent in the foreground with the ask, the lane
-   and today's date, and wait for its spec.
+1. Run the `devkit:planner` agent in the foreground with the ask, the lane,
+   today's date and, for a bug, whether it had landed as far as you know. Wait
+   for its spec.
 2. Check that the spec it returns has every field below, in this order, and
    keeps to the limits and the test rules after it. If not, ask the planner
    again once, saying what is wrong.
@@ -116,8 +117,8 @@ If it is, say so in the same line, with where it was found or "not said".
 # Spec: <short title>
 
 Goal: <one sentence>
-Serves: <need id, its target number and roadmap item, like "N1, first-chat rate 40% to 70%, R2"; a guardrail; "no trace"; or "not stated">
-Measured by: <which events or counts show it worked>
+Serves: <need id, its target number and roadmap item, like "N1, first-chat rate 40% to 70%, R2"; a guardrail; "bug fix: <what is broken>" for a landed bug with neither; "no trace"; or "not stated">
+Measured by: <which events or counts show it worked; a fix may name the test that failed first>
 Not in scope: <what this work leaves alone>
 Checks (each is pass or fail):
   1. <one result a test can prove>
@@ -174,6 +175,14 @@ When the ask serves no open need and no guardrail, "Serves" reads
 add the need with /devkit:roadmap, or the owner says in their own words to
 build without a trace. Then "Serves" reads
 "no trace: owner override, <YYYY-MM-DD>, "<their words>"".
+A fix for a landed bug is exempt. "Serves" still names the open need or the
+guardrail that the broken feature serves. When there is none, it reads
+"bug fix: <what is broken>", and the flow goes on with no override.
+The exemption covers only putting back what the code was meant to do. When
+the ask also adds or changes behavior, that part needs its own trace: the
+spec plans the fix only, and "Not in scope" names the rest and says it is new
+behavior. A bug that never landed is not exempt: it is part of the work that
+made it, and has that work's trace.
 The tiny lane is exempt. A project with no signed-off docs/needs.md is not
 blocked: "Serves" may say "not stated", and the report says in one line that
 the trace is missing.
@@ -181,7 +190,8 @@ the trace is missing.
 
    - If `docs/needs.md` ends in a "Signed off:" line that is not "not yet",
      "Serves" must name a need in it with status `open` (or a guardrail
-     there). If it names none, or reads "no trace", show the saved spec word
+     there), or read `bug fix: <what is broken>` for a landed bug. If it does
+     neither, or reads "no trace", show the saved spec word
      for word with its path, then say: "This ask traces to no open need in
      `docs/needs.md`. Two ways on: 1. add the need with `/devkit:roadmap`,
      then run `/devkit:feature` again; 2. tell me in your own words to build
@@ -191,6 +201,12 @@ the trace is missing.
    - On an override in the owner's own words, set "Serves" to
      `no trace: owner override, <YYYY-MM-DD>, "<their words>"`, show that
      line, and go on to the next step.
+   - A `bug fix:` line needs no override: go on. It is only for a landed bug.
+     If the spec's checks hold new behavior, ask the planner again once to
+     plan the fix only.
+   - When the spec left out a part of the ask as new behavior, say so in one
+     line with the spec, like: "Left out: <part>. It is new behavior and needs
+     its own trace: run `/devkit:feature` for it."
    - With no signed-off `docs/needs.md`, go on, and say in one line:
      "Trace: missing, this project has no signed-off `docs/needs.md`."
 6. Show the user the saved spec word for word, not a summary, then its path.
@@ -199,6 +215,9 @@ the trace is missing.
    say where it was found, ask the user once, in this same message: "Where was
    this bug found: in a CI run, in live or released use, by reading the code,
    or had it not landed yet?" Ask it only here. If the answer does not say, build all the same.
+   If the answer is that it had not landed, and "Serves" reads `bug fix:`, the
+   exemption is gone. Set "Serves" to the trace of the work that made the bug,
+   from its spec, or to "no trace", and go back to step 5.
 7. Stop and wait for the user's yes. Change the spec if they ask, then wait
    again. Build nothing before the yes.
 
@@ -289,7 +308,8 @@ for more features. It never makes a shipped bug smaller.
 1. Fix every `BLOCKER`, without asking first, also one in code the spec puts
    out of scope: the diff ships that code. The user's yes to the spec is not a
    yes to shipping a blocker. Where it says "Missing test: yes", write the
-   test first and see it fail. Stop and ask only when the fix needs a choice
+   test first and see it fail. Where it names new behavior in a `bug fix:`
+   change, take that part out. Stop and ask only when the fix needs a choice
    that only the user can make; then the blocker stays open.
 2. Fix a `SHOULD FIX` only if it is small and inside the spec. Otherwise list
    it as open.

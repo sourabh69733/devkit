@@ -278,7 +278,7 @@ check_bug_lessons() {
 # check_trace <root>: the trace formats and rules in docs/trace.md, and
 # every copy of them, in the templates, the agents and both skills.
 check_trace() {
-  for b in need-format roadmap-item-format sign-off-rule no-trace-rule measure-rule; do
+  for b in need-format roadmap-item-format sign-off-rule no-trace-rule measure-rule fix-only-rule; do
     [ -n "$(block "$1/$trace_doc" "$b")" ] || oops "$trace_doc has no devkit:$b block"
   done
   got=$(block "$1/$trace_doc" need-format | fields)
@@ -300,6 +300,7 @@ check_trace() {
   done
   for f in "$flow_doc" agents/reviewer.md; do
     same_block "$1" measure-rule "$f" "$trace_doc"
+    same_block "$1" fix-only-rule "$f" "$trace_doc"
   done
   grep -qF '<!-- devkit:measure-rule -->' "$1/agents/security.md" 2>/dev/null &&
     oops "agents/security.md has the measure rule; only the reviewer checks it"
@@ -312,6 +313,37 @@ check_trace() {
     oops "$skill does not say when the trace is missing"
   grep -qF 'never stretch an ask to fit a need' "$1/agents/planner.md" 2>/dev/null ||
     oops "agents/planner.md may stretch an ask to fit a need"
+  check_bug_exemption "$1"
+}
+
+# has_words <file> <words>: the file has the words, also across line ends.
+has_words() {
+  tr '\n' ' ' <"$1" 2>/dev/null | tr -s ' ' | grep -qF -- "$2"
+}
+
+# check_bug_exemption <root>: a fix for a landed bug is not stopped by the
+# trace rule, and the exemption covers the fix and nothing else.
+check_bug_exemption() {
+  rule="$tmp_root/rule"
+  block "$1/$trace_doc" no-trace-rule >"$rule"
+  for want in 'A fix for a landed bug is exempt' '"bug fix: <what is broken>"' \
+    'only putting back what the code was meant to do' 'A bug that never landed is not exempt'; do
+    has_words "$rule" "$want" || oops "$trace_doc: the no-trace rule has no '$want'"
+  done
+  block "$1/$trace_doc" measure-rule | grep -qF '"bug fix:' ||
+    oops "$trace_doc: the measure rule still holds a bug fix to a number"
+  block "$1/$flow_doc" spec-format | grep -q '^Serves: .*"bug fix: <what is broken>"' ||
+    oops "the spec format's Serves line does not allow a bug fix"
+  # shellcheck disable=SC2016 # literal backticks are meant
+  has_words "$1/$skill" 'had not landed, and "Serves" reads `bug fix:`' ||
+    oops "$skill does not take the exemption back when the bug had not landed"
+  has_words "$1/$skill" 'take that part out' || oops "$skill may keep new behavior in a bug fix"
+  # Words from before the exemption.
+  for f in "$flow_doc" agents/planner.md "$skill"; do
+    if has_words "$1/$f" 'the same rule applies' || has_words "$1/$f" 'like any other ask'; then
+      oops "$f still holds a landed bug to the trace rule"
+    fi
+  done
 }
 
 # check_templates <root>: each doc template has its sections, its blanks, a
@@ -769,6 +801,24 @@ test_catches_a_no_trace_rule_that_drifted() {
   broken_copy "$1/b"
   edit "$1/b/$roadmap_skill" 's/^add the need with \/devkit:roadmap, or the owner/add the need with \/devkit:roadmap, or anyone/'
   expect_caught "roadmap skill no-trace rule changed" check_trace "$1/b"
+}
+
+test_catches_a_bug_fix_exemption_that_drifted() {
+  broken_copy "$1"
+  edit "$1/agents/planner.md" 's/A bug that never landed is not exempt/A bug that never landed is exempt too/'
+  expect_caught "planner that exempts a bug that never landed" check_trace "$1"
+  # Dropped from the rule everywhere at once.
+  broken_copy "$1/b"
+  for f in "$trace_doc" "$flow_doc" agents/planner.md agents/architect.md "$skill" "$roadmap_skill"; do
+    edit "$1/b/$f" '/^A fix for a landed bug is exempt/d'
+  done
+  expect_caught "no-trace rule without the exemption everywhere" check_trace "$1/b"
+  broken_copy "$1/c"
+  edit "$1/c/agents/reviewer.md" '/^<!-- devkit:fix-only-rule -->$/d'
+  expect_caught "reviewer without the fix-only rule" check_trace "$1/c"
+  broken_copy "$1/d"
+  edit "$1/d/$skill" 's/had not landed, and "Serves" reads/had landed, and "Serves" reads/'
+  expect_caught "skill that keeps the exemption for a bug that never landed" check_trace "$1/d"
 }
 
 test_catches_a_measure_rule_that_drifted_or_is_missing() {

@@ -58,8 +58,8 @@ The format:
 # Spec: <short title>
 
 Goal: <one sentence>
-Serves: <need id, its target number and roadmap item, like "N1, first-chat rate 40% to 70%, R2"; a guardrail; "no trace"; or "not stated">
-Measured by: <which events or counts show it worked>
+Serves: <need id, its target number and roadmap item, like "N1, first-chat rate 40% to 70%, R2"; a guardrail; "bug fix: <what is broken>" for a landed bug with neither; "no trace"; or "not stated">
+Measured by: <which events or counts show it worked; a fix may name the test that failed first>
 Not in scope: <what this work leaves alone>
 Checks (each is pass or fail):
   1. <one result a test can prove>
@@ -90,8 +90,14 @@ Rules:
   this is, if there is one. When the needs are signed off and nothing fits,
   write "no trace" and name the missing need in "Questions for you". With no
   signed-off `docs/needs.md`, write the need if one fits, or "not stated".
-  For a bug fix, name the need the broken feature serves: the bug holds its
-  number back. If that feature serves no open need, the same rule applies.
+  For a landed bug, name the need the broken feature serves: the bug holds its
+  number back. If that feature serves no open need and no guardrail, write
+  `bug fix: <what is broken>`, like "bug fix: search drops the last result".
+  Treat the bug as landed unless the ask says it is not.
+- A bug fix puts back what the code was meant to do: its docstring, docs,
+  tests and callers tell. Plan only that. Anything else in the ask that adds
+  or changes behavior goes in "Not in scope" by name, with "new behavior,
+  needs its own trace", and never in the checks or the files to touch.
 - "Risks": name every path from the "Risky paths" list in `CLAUDE.md` that the
   work touches, and what could break there. If the work is risky by the rule
   below, whatever lane the ask came with, start "Risks" with `Risky:` and the
@@ -147,6 +153,14 @@ When the ask serves no open need and no guardrail, "Serves" reads
 add the need with /devkit:roadmap, or the owner says in their own words to
 build without a trace. Then "Serves" reads
 "no trace: owner override, <YYYY-MM-DD>, "<their words>"".
+A fix for a landed bug is exempt. "Serves" still names the open need or the
+guardrail that the broken feature serves. When there is none, it reads
+"bug fix: <what is broken>", and the flow goes on with no override.
+The exemption covers only putting back what the code was meant to do. When
+the ask also adds or changes behavior, that part needs its own trace: the
+spec plans the fix only, and "Not in scope" names the rest and says it is new
+behavior. A bug that never landed is not exempt: it is part of the work that
+made it, and has that work's trace.
 The tiny lane is exempt. A project with no signed-off docs/needs.md is not
 blocked: "Serves" may say "not stated", and the report says in one line that
 the trace is missing.

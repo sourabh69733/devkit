@@ -164,6 +164,14 @@ When the ask serves no open need and no guardrail, "Serves" reads
 add the need with /devkit:roadmap, or the owner says in their own words to
 build without a trace. Then "Serves" reads
 "no trace: owner override, <YYYY-MM-DD>, "<their words>"".
+A fix for a landed bug is exempt. "Serves" still names the open need or the
+guardrail that the broken feature serves. When there is none, it reads
+"bug fix: <what is broken>", and the flow goes on with no override.
+The exemption covers only putting back what the code was meant to do. When
+the ask also adds or changes behavior, that part needs its own trace: the
+spec plans the fix only, and "Not in scope" names the rest and says it is new
+behavior. A bug that never landed is not exempt: it is part of the work that
+made it, and has that work's trace.
 The tiny lane is exempt. A project with no signed-off docs/needs.md is not
 blocked: "Serves" may say "not stated", and the report says in one line that
 the trace is missing.
