@@ -6,8 +6,8 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
-- Phase 4, CI: the workflow is built (0134a44 to 7471a63), diff read, full gate passes on this Mac. Untested on GitHub until it is pushed; the first run may fail on `shellcheck` or Linux differences.
-- Phase 5: done on the kit side. `/devkit:feature` now logs landed bugs from CI and production in every lane (2ba4602 to f4e3fdb); diff read, full gate passes, trial in [evals/feature](../evals/feature/README.md). Not pushed, not in a version yet.
+- Phase 4, CI: live on GitHub since 2026-12-18. The full gate runs on Linux on each push; the first run passed, `shellcheck` included. Small cleanup in progress, worker local_19635355.
+- Phase 5: done on the kit side: both hooks (0.5.0), and `/devkit:feature` logs landed bugs from CI and production ([trial](../evals/feature/README.md)). The lessons part is pushed, but installed copies get it only at the next version bump.
 - Phase 3 real test in Omiryn: half done in session local_ea433c53. Vision and needs signed off 2026-12-15 (checked in both files); architecture and roadmap steps are left.
 - Phase 5 hooks: released in version 0.5.0 on 2026-12-17, with a per-session off switch `/devkit:stop-check off` ([trial results](../evals/hooks/README.md)).
 - Installable as a plugin since 0.4.0; not tried yet from an installed copy.
@@ -24,8 +24,6 @@ its own doc, linked from the item.
 
 ## Need you
 - Trace rule and bugs: once needs are signed off, a normal-lane bug fix stops when the broken feature serves no open need. Recommended: exempt fixes for landed bugs, features still need a trace.
-- Push `main` (11 commits ahead of `origin`: lessons, CI, status notes). GitHub may refuse the workflow file if the login git uses has no `workflow` scope; that shows only when pushing.
-- Install `shellcheck` on this Mac (yes or no): optional once CI runs, since GitHub's Linux image should have it.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
 - Reviewer model (phase 4): which one? Recommended: keep the builder's model, as now, and change it only if the phase 6 reviewer test shows another catches more bugs.
@@ -35,7 +33,7 @@ its own doc, linked from the item.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
-- local_19635355 "devkit phase 5: guard hook and stop hook": CI workflow built and checked; idle, keep it for fixes after the first run.
+- local_19635355 "devkit phase 5: guard hook and stop hook": CI is live, now a small cleanup after the first run; working.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk; left the idea doc edit uncommitted; unread, idle.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
