@@ -39,11 +39,12 @@ Updated 2026-12-17.
   trials in `evals/roadmap/`.
 - Phase 3, real test: not done. Every Omiryn roadmap item must trace to a
   need with a target number, and you sign off the vision and the needs.
-- Phase 5, hooks: done (version 0.5.0). The guard hook and the
-  stop hook, `tests/hooks.sh` in the gate, and a real trial in `evals/hooks/`
-  that met both exit rules: an edit to `.env` was blocked, and a failing fast
-  check kept the agent working. Left: the lessons loop covers review blockers
-  in `/devkit:feature`, but not yet bugs found in CI or production.
+- Phase 5: done on the kit side. The guard hook and the
+  stop hook (version 0.5.0), `tests/hooks.sh` in the gate, and a real trial in
+  `evals/hooks/` that met both exit rules: an edit to `.env` was blocked, and a
+  failing fast check kept the agent working. The lessons loop in
+  `/devkit:feature` covers review blockers and, after 0.5.0, bugs found in CI
+  or production, with a trial in `evals/feature/`.
 - Phases 4 and 6: not started.
 
 ## Goal
@@ -112,7 +113,7 @@ Three lanes keep small changes cheap:
 
 | Lane | For | What it gets |
 |---|---|---|
-| Tiny | a typo, copy text, one small file | fast check only |
+| Tiny | a typo, copy text, one small file | fast check only; for a landed bug, also a test first and a lesson |
 | Normal | a feature or a bug fix | spec you approve, tests first, fast and full check, reviewer |
 | Risky | login, private data, sharing, payments, database changes | all of normal, plus the security agent |
 
@@ -138,7 +139,9 @@ the previous tag. Pushing to GitHub and saying yes to the deploy stay with you.
 ## The lessons loop
 
 Every bug found in review, CI or production goes into `docs/lessons.md`, then
-becomes a test or a one-line rule. A lesson that keeps coming back moves into
+becomes a test or a one-line rule. `/devkit:feature` logs its own review
+blockers, and the bug itself when the ask is a fix for one that had already
+landed. A lesson that keeps coming back moves into
 `CLAUDE.md`; one true for every project moves into the kit's agents.
 
 ## How we know it works

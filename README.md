@@ -32,7 +32,10 @@ The rule: no trace, no build.
 
 Steps 2 to 5 run as one command: `/devkit:feature`.
 Every bug found in review, CI or production becomes a test or a one-line rule
-in the project's `docs/lessons.md`.
+in the project's `docs/lessons.md`. Blockers from a review go in by
+themselves. For a bug found later, in CI or in live use, run `/devkit:feature`
+on the fix, however small: it starts with a test that fails because of the
+bug, and logs the lesson.
 
 ## What lives where
 
@@ -305,6 +308,12 @@ check and the review, and ends with a short report for you to accept. Add
 `--lane tiny`, `--lane normal` or `--lane risky` to pick the lane yourself.
 It never pushes. The formats and limits are in
 [docs/feature-flow.md](docs/feature-flow.md).
+
+For a bug that already landed, say where it was found, or it asks you once:
+
+```text
+/devkit:feature CI failed on main: format_cents(5) returns $0.5 instead of $0.05
+```
 
 ## Check devkit itself
 

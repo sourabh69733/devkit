@@ -45,6 +45,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `/devkit:stop-check off | on | status`, in `skills/stop-check/SKILL.md`, user-started only: switches the stop hook for one session. `DEVKIT_STOP_CHECK=off` starts a session with it off; the typed command wins. After `on`, work done while it was off is checked too. The guard hook has no switch.
   - `tests/hooks.sh`, run by the gate: both scripts and `hooks.json`, with no model.
   - The hooks trial in `evals/hooks/`: a scratch project builder, 6 cases and the results.
+- Phase 5, the lessons loop for bugs that got past review. When the ask to `/devkit:feature` is a fix for a landed bug, the run logs it in `docs/lessons.md` in every lane, with `found in: CI` or `production` (`review` when a person found it by reading the code). It asks once when the ask does not say, never guesses, and starts with a test that fails because of the bug. The rule is a shared `bug-lesson-rule` block in `docs/feature-flow.md`, the planner and the skill, checked by `tests/kit.sh`. The trace rule is unchanged. Trial: `evals/feature/README.md`, section 7, with `setup.sh <dir> landed-bugs`.
 
 ### Changed
 
