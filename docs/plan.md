@@ -43,7 +43,7 @@ Updated 2026-12-17.
   stop hook (version 0.5.0), `tests/hooks.sh` in the gate, and a real trial in
   `evals/hooks/` that met both exit rules: an edit to `.env` was blocked, and a
   failing fast check kept the agent working. The lessons loop in
-  `/devkit:feature` covers review blockers and, after 0.5.0, bugs found in CI
+  `/devkit:feature` covers review blockers and, from version 0.6.0, bugs found in CI
   or production, with a trial in `evals/feature/`.
 - Phase 4: started. `.github/workflows/check.yml` runs devkit's own gate on
   Linux on every push, without the plugin check, since the `claude` CLI is not
