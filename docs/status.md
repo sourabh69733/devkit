@@ -6,7 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
-- Phase 5, last piece: `/devkit:feature` logs a lesson for bugs found in CI and production, not only in review; worker local_19635355.
+- Phase 5: done on the kit side. `/devkit:feature` now logs landed bugs from CI and production in every lane (2ba4602 to f4e3fdb); diff read, full gate passes, trial in [evals/feature](../evals/feature/README.md). Not pushed, not in a version yet.
 - Phase 3 real test in Omiryn: half done in session local_ea433c53. Vision and needs signed off 2026-12-15 (checked in both files); architecture and roadmap steps are left.
 - Phase 5 hooks: released in version 0.5.0 on 2026-12-17, with a per-session off switch `/devkit:stop-check off` ([trial results](../evals/hooks/README.md)).
 - Installable as a plugin since 0.4.0; not tried yet from an installed copy.
@@ -22,6 +22,8 @@ its own doc, linked from the item.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
+- Trace rule and bugs: once needs are signed off, a normal-lane bug fix stops when the broken feature serves no open need. Recommended: exempt fixes for landed bugs, features still need a trace.
+- Push `main` (5 commits ahead of `origin`); the lessons change reaches installed copies at the next version bump.
 - Install `shellcheck` (yes or no): it isn't on this Mac, so the hook scripts were only checked with `bash -n` and tests.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
@@ -33,7 +35,7 @@ its own doc, linked from the item.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
-- local_19635355 "devkit phase 5: guard hook and stop hook": hooks released, now the lessons piece; working.
+- local_19635355 "devkit phase 5: guard hook and stop hook": all of phase 5, checked; idle.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk; left the idea doc edit uncommitted; unread, idle.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
