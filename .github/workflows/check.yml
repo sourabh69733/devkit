@@ -1,0 +1,23 @@
+# Runs devkit's own gate on Linux for every push. It may only read the repo.
+# The claude CLI is not installed here, so the gate's build stage (the plugin
+# check) reports SKIP. Run the gate on your own machine to cover that.
+name: check
+on: push
+
+permissions:
+  contents: read
+
+# A newer push to the same branch stops the older run.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/check.sh

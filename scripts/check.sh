@@ -22,7 +22,7 @@
 # The pattern is written as bytes so this file has neither character.
 no_dashes() {
   # grep exits 1 when nothing matches; that is the good case.
-  if find . \( -name '*.md' -o -name '*.sh' -o -name '*.json' -o -name '*.html' \) \
+  if find . \( -name '*.md' -o -name '*.sh' -o -name '*.json' -o -name '*.html' -o -name '*.yml' \) \
     -not -path './.git/*' -not -path './reports/*' -not -path './research_notes/*' -print0 |
     xargs -0 env LC_ALL=C grep -nE $'\xe2\x80[\x93\x94]' >&2; then
     printf 'em dash or en dash found above (use a comma, colon or "to")\n' >&2

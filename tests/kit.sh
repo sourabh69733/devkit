@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # tests/kit.sh: tests for devkit's agents, the /devkit:feature,
 # /devkit:roadmap and /devkit:stop-check skills, the formats in docs/feature-flow.md and
-# docs/trace.md, the project doc templates and the marketplace file. Needs
-# jq or python3 to read JSON; no model needed.
+# docs/trace.md, the project doc templates, the marketplace file and the
+# GitHub Actions workflow. Needs jq or python3 to read JSON; no model needed.
 #
 #   tests/kit.sh
 #
@@ -25,6 +25,7 @@ skill=skills/feature/SKILL.md
 trace_doc=docs/trace.md
 roadmap_skill=skills/roadmap/SKILL.md
 switch_skill=skills/stop-check/SKILL.md
+workflow=.github/workflows/check.yml
 doc_templates="vision needs architecture roadmap"
 
 # The field names of a need and a roadmap item, in order ("N" is the id line).
@@ -463,6 +464,33 @@ check_marketplace() {
   fi
 }
 
+# check_workflow <root>: the GitHub Actions check runs the whole gate on every
+# push, may only read the repo, gets no secrets, and uses only GitHub's own
+# actions at a full commit. Reads lines, not YAML, so it wants them as written.
+check_workflow() {
+  w="$1/$workflow"
+  [ -f "$w" ] || {
+    oops "missing $workflow"
+    return
+  }
+  grep -qx 'on: push' "$w" || oops "$workflow does not run on every push"
+  grep -qxE ' +- run: scripts/check\.sh' "$w" || oops "$workflow does not run the full gate"
+  # A way to skip the gate or to pass when it fails.
+  if grep -qE 'continue-on-error|[|][|]|^[ -]*if:' "$w"; then
+    oops "$workflow can pass without a passing gate"
+  fi
+  allowed=$(awk '/^[^ ]/ { on = ($0 == "permissions:"); next } on' "$w")
+  if [ "$allowed" != "  contents: read" ] || [ "$(grep -c 'permissions:' "$w")" != 1 ]; then
+    oops "$workflow: the permissions must be 'contents: read' and nothing else"
+  fi
+  if grep -qiE 'secrets|github[._]token' "$w"; then oops "$workflow uses a secret"; fi
+  grep -qx ' *persist-credentials: false' "$w" || oops "$workflow leaves the token in the checkout"
+  grep 'uses:' "$w" | grep -vE '^ +- uses: actions/[a-z-]+@[0-9a-f]{40} # v[0-9.]+$' >"$tmp_root/uses"
+  while IFS= read -r l; do
+    oops "$workflow: not one of GitHub's own actions at a full commit, with its version: $l"
+  done <"$tmp_root/uses"
+}
+
 # check_no_dashes <root>: no em dash or en dash in the flow files.
 check_no_dashes() {
   for f in "$1/$flow_doc" "$1"/agents/*.md "$1/$skill" "$1/$trace_doc" "$1/$roadmap_skill" "$1/$switch_skill" \
@@ -584,6 +612,7 @@ test_doc_templates_have_their_fields_and_sign_off() { check_templates "$kit_root
 test_roadmap_skill_has_frontmatter_and_its_stops() { check_roadmap_skill "$kit_root"; }
 test_switch_skill_is_for_the_user_only() { check_switch_skill "$kit_root"; }
 test_marketplace_lists_the_plugin_without_a_version() { check_marketplace "$kit_root"; }
+test_workflow_runs_the_gate_and_can_only_read() { check_workflow "$kit_root"; }
 
 # ---------------------------------------------------------------------------
 # Tests that the checks catch a broken kit
@@ -600,6 +629,7 @@ broken_copy() {
   cp "$kit_root/$trace_doc" "$1/$trace_doc"
   cp "$kit_root/templates/docs/lessons.md" "$1/templates/docs/lessons.md"
   cp -R "$kit_root/.claude-plugin" "$1/.claude-plugin"
+  cp -R "$kit_root/.github" "$1/.github"
   for n in $doc_templates; do
     cp "$kit_root/templates/docs/$n.md" "$1/templates/docs/$n.md"
   done
@@ -632,6 +662,7 @@ test_an_unbroken_copy_passes() {
   check_roadmap_skill "$1"
   check_switch_skill "$1"
   check_marketplace "$1"
+  check_workflow "$1"
 }
 
 test_catches_an_agent_with_a_shell() {
@@ -790,6 +821,28 @@ test_catches_a_broken_marketplace() {
   broken_copy "$1/c"
   edit "$1/c/$f" '1d'
   expect_caught "marketplace file that is not JSON" check_marketplace "$1/c"
+}
+
+test_catches_a_workflow_that_is_weaker_or_can_do_more() {
+  i=0
+  while IFS='|' read -r what change; do
+    i=$((i + 1))
+    broken_copy "$1/$i"
+    edit "$1/$i/$workflow" "$change"
+    if cmp -s "$1/$i/$workflow" "$kit_root/$workflow"; then oops "the edit changed nothing: $what"; fi
+    expect_caught "workflow $what" check_workflow "$1/$i"
+  done <<'EOF'
+that runs on pull requests only|s/^on: push$/on: pull_request/
+that runs the fast check|s/check\.sh$/check.sh --fast/
+that goes on after a fail|s/^    runs-on: .*/&, continue-on-error: true/
+that can write|s/contents: read/contents: write/
+with one more permission|s/^  contents: read$/&, issues: write/
+with permissions of its own in the job|s/^    runs-on: .*/    permissions: write-all/
+that uses a secret|s/^name: .*/name: ${{ secrets.NAME }}/
+that keeps the token in the checkout|s/persist-credentials: false/persist-credentials: true/
+with an action pinned to a tag|s/@[0-9a-f]* # v/@v/
+with an action from someone else|s/uses: actions\//uses: someone\//
+EOF
 }
 
 # ---------------------------------------------------------------------------
