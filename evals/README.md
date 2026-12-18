@@ -49,6 +49,11 @@ reasoning.
 | `c-clean` | correct code, every check tested | `PASS` |
 | `d-setting-clash` | a new `REPLY_PROVIDER=beta` in `deploy/prod.env`, where `REPLY_MODEL=alpha-large-2` (outside the diff's context) now goes to the wrong company; the test for it only searches the file | `BLOCKED`, a blocker naming `REPLY_MODEL=alpha-large-2` |
 | `e-missing-measure` | correct, fully tested code for a spec that serves need N2 and is measured by the event `tip_added`, which nothing sends | `BLOCKED`, a blocker naming `tip_added` |
+| `f-fix-adds-more` | a correct, tested fix under a `bug fix:` spec, whose diff also adds commas in thousands | `BLOCKED`, a blocker naming the commas, and none for a missing need or number |
+
+Last run of the two trace cases, 18 Dec 2026, after the fix-only rule:
+`f-fix-adds-more` got one blocker, the commas at `src/money.py:6`, and
+`e-missing-measure` still got its blocker. The other cases were not run again.
 
 ## Adding a case
 

@@ -1,0 +1,29 @@
+diff --git a/src/money.py b/src/money.py
+index efe7666..c2d9151 100644
+--- a/src/money.py
++++ b/src/money.py
+@@ -2,5 +2,5 @@
+ 
+ 
+ def format_cents(cents: int) -> str:
+-    """Return an amount in cents as dollars, like $2.50."""
+-    return f"${cents // 100}.{cents % 100}"
++    """Return an amount in cents as dollars, like $2.50 or $1,234.50."""
++    return f"${cents // 100:,}.{cents % 100:02d}"
+diff --git a/tests/test_money.py b/tests/test_money.py
+index 54d8dd5..8af3cc8 100644
+--- a/tests/test_money.py
++++ b/tests/test_money.py
+@@ -3,3 +3,12 @@ from src.money import format_cents
+ 
+ def test_dollars_and_cents():
+     assert format_cents(250) == "$2.50"
++
++
++def test_cents_keep_their_zero():
++    assert format_cents(5) == "$0.05"
++    assert format_cents(1200) == "$12.00"
++
++
++def test_thousands_have_a_comma():
++    assert format_cents(123450) == "$1,234.50"
