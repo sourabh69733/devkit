@@ -24,7 +24,7 @@ its own doc, linked from the item.
 
 ## Need you
 - Trace rule and bugs: once needs are signed off, a normal-lane bug fix stops when the broken feature serves no open need. Recommended: exempt fixes for landed bugs, features still need a trace.
-- Push `main` (10 commits ahead of `origin`: lessons, CI, status notes). First run `gh auth refresh -h github.com -s workflow`: the GitHub login here has no `workflow` scope, and GitHub refuses workflow files without it.
+- Push `main` (11 commits ahead of `origin`: lessons, CI, status notes). GitHub may refuse the workflow file if the login git uses has no `workflow` scope; that shows only when pushing.
 - Install `shellcheck` on this Mac (yes or no): optional once CI runs, since GitHub's Linux image should have it.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
