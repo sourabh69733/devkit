@@ -47,7 +47,7 @@ Updated 2026-12-17.
   or production, with a trial in `evals/feature/`.
 - Phase 4: started. `.github/workflows/check.yml` runs devkit's own gate on
   Linux on every push, without the plugin check, since the `claude` CLI is not
-  installed there. It is untested on GitHub until it is pushed. Still to do:
+  installed there. It passes on GitHub, with `shellcheck`. Still to do:
   `/release`, the deploy and smoke steps, and a CI file for projects.
 - Phase 6: not started.
 

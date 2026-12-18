@@ -340,7 +340,7 @@ if the `claude` CLI is on PATH. It installs nothing.
 
 GitHub Actions runs the same gate on Linux on every push
 (`.github/workflows/check.yml`), without the `claude` CLI, so it does not cover
-the plugin check. It has not run on GitHub yet.
+the plugin check. It passes there, with `shellcheck`.
 
 `tests/kit.sh`, run by the gate, checks the agents, the skills and the doc
 templates with no model: their frontmatter, read-only tools, the template

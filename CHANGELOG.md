@@ -46,7 +46,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `tests/hooks.sh`, run by the gate: both scripts and `hooks.json`, with no model.
   - The hooks trial in `evals/hooks/`: a scratch project builder, 6 cases and the results.
 - Phase 5, the lessons loop for bugs that got past review. When the ask to `/devkit:feature` is a fix for a landed bug, the run logs it in `docs/lessons.md` in every lane, with `found in: CI` or `production` (`review` when a person found it by reading the code). It asks once when the ask does not say, never guesses, and starts with a test that fails because of the bug. The rule is a shared `bug-lesson-rule` block in `docs/feature-flow.md`, the planner and the skill, checked by `tests/kit.sh`. The trace rule is unchanged. Trial: `evals/feature/README.md`, section 7, with `setup.sh <dir> landed-bugs`.
-- Phase 4, the start: `.github/workflows/check.yml` runs `scripts/check.sh` on Ubuntu on every push. It may only read the repo, gets no secrets and uses one action, GitHub's own checkout, pinned to a full commit. The `claude` CLI is not installed there, so it does not cover the plugin check. Not yet run on GitHub. `tests/kit.sh` checks the workflow.
+- Phase 4, the start: `.github/workflows/check.yml` runs `scripts/check.sh` on Ubuntu on every push. It may only read the repo, gets no secrets and uses one action, GitHub's own checkout, pinned to a full commit. The `claude` CLI is not installed there, so it does not cover the plugin check. It passes on Linux, with `shellcheck`. `tests/kit.sh` checks the workflow.
 
 ### Changed
 
