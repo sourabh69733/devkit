@@ -45,7 +45,11 @@ Updated 2026-12-17.
   failing fast check kept the agent working. The lessons loop in
   `/devkit:feature` covers review blockers and, after 0.5.0, bugs found in CI
   or production, with a trial in `evals/feature/`.
-- Phases 4 and 6: not started.
+- Phase 4: started. `.github/workflows/check.yml` runs devkit's own gate on
+  Linux on every push, without the plugin check, since the `claude` CLI is not
+  installed there. It is untested on GitHub until it is pushed. Still to do:
+  `/release`, the deploy and smoke steps, and a CI file for projects.
+- Phase 6: not started.
 
 ## Goal
 

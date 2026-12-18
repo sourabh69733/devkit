@@ -149,6 +149,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 |---|---|
 | `.claude-plugin/plugin.json` | The plugin manifest, with the version |
 | `.claude-plugin/marketplace.json` | Lets people install devkit from this repo |
+| `.github/workflows/check.yml` | Runs the gate on GitHub on every push, without the plugin check |
 | `docs/gate-contract.md` | The `scripts/check.sh` contract |
 | `docs/growth.md` | The growth system: layers, stages, rules, project files |
 | `templates/` | The project files, in the folders they land in: rules, gate, lessons, vision, needs, architecture, roadmap |
@@ -171,6 +172,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 ```text
 devkit/
   .claude-plugin/plugin.json, marketplace.json
+  .github/workflows/check.yml
   agents/
     architect.md, planner.md, reviewer.md, security.md
   docs/
@@ -336,9 +338,13 @@ fails on any em dash or en dash in the kit's text files, checks `plugin.json`,
 runs `tests/run.sh` (which also checks the growth templates and skills), and runs `claude plugin validate .`
 if the `claude` CLI is on PATH. It installs nothing.
 
+GitHub Actions runs the same gate on Linux on every push
+(`.github/workflows/check.yml`), without the `claude` CLI, so it does not cover
+the plugin check. It has not run on GitHub yet.
+
 `tests/kit.sh`, run by the gate, checks the agents, the skills and the doc
 templates with no model: their frontmatter, read-only tools, the template
-fields and sign-off line, the marketplace file, and that every copy of a
+fields and sign-off line, the marketplace file, the workflow, and that every copy of a
 format matches `docs/feature-flow.md` or `docs/trace.md`. `tests/hooks.sh`, also
 run by the gate, feeds the two hooks the JSON Claude Code would send. The
 trials call a model, so they run only by hand: see [evals/README.md](evals/README.md),
