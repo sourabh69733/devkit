@@ -6,7 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
-- Trace rule: fixes for bugs that already shipped are exempt from "no trace, no build", features are not; decided by the user 2026-12-18, worker local_19635355.
+- Trace rule: fixes for bugs that already shipped are exempt, features are not (4745ca9 to 2846453); diff read, all gate parts pass, trials passed ([results](../evals/feature/README.md)). Not pushed.
 - Phase 4, CI: live on GitHub since 2026-12-18. The full gate runs on Linux on each push; the first run passed, `shellcheck` included. A small cleanup after it is committed and checked (c65686d, 9e11bd0), not pushed.
 - Phase 5: done on the kit side: both hooks (0.5.0), and `/devkit:feature` logs landed bugs from CI and production ([trial](../evals/feature/README.md)). The lessons part is pushed, but installed copies get it only at the next version bump.
 - Phase 3 real test in Omiryn: half done in session local_ea433c53. Vision and needs signed off 2026-12-15 (checked in both files); architecture and roadmap steps are left.
@@ -16,6 +16,7 @@ its own doc, linked from the item.
 - Growth stage 1 kit side is built and its trial passed (10 cases, [results](../evals/growth/README.md)); gate passes.
 
 ## Next
+- Reviewer line numbers: in 7 runs of the `a-logic-bug` case it found the bug every time but gave a wrong line in 3, on the old reviewer too. Fix before the phase 6 reviewer test.
 - Phase 3: check the saved Omiryn roadmap against the exit rule ([plan](plan.md)), then fix the kit flaws the test found.
 - Phase 4, the rest: `/release`, deploy and smoke steps.
 - Phase 6, measure and tune: `/reading` and the reviewer test set (8 of 10 known bugs).
@@ -24,6 +25,7 @@ its own doc, linked from the item.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
+- Release 0.6.0: push `main` (11 commits ahead of `origin`) and bump the version, so installed copies get the lessons logging and the bug fix exemption.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
 - Reviewer model (phase 4): which one? Recommended: keep the builder's model, as now, and change it only if the phase 6 reviewer test shows another catches more bugs.
@@ -33,7 +35,7 @@ its own doc, linked from the item.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
-- local_19635355 "devkit phase 5: guard hook and stop hook": phase 5 and CI done, now the bug fix exemption; working.
+- local_19635355 "devkit phase 5: guard hook and stop hook": phase 5, CI and the bug fix exemption, checked; idle.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk; left the idea doc edit uncommitted; unread, idle.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
