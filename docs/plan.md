@@ -72,7 +72,8 @@ need, target number, bet, roadmap item, build, release, reading
   written next to the need. With few users, watch 5 people try it instead.
 
 Rule: no trace, no build. A normal or risky feature names its need and target
-number. Pure tech work names the guardrail it protects. Tiny changes are exempt.
+number. Pure tech work names the guardrail it protects. Tiny changes are exempt,
+and so is a fix for a bug that already landed, as long as it is only the fix.
 A feature with no way to measure it is a review blocker.
 
 ## The shape

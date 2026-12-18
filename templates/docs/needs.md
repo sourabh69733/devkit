@@ -1,7 +1,8 @@
 # Needs
 
 The pains this product serves, each with a target number. Every normal or
-risky feature names one of these, or a guardrail ("no trace, no build").
+risky feature names one of these, or a guardrail ("no trace, no build"). A fix
+for a bug that already landed may go without.
 The owner writes them or signs off a draft. Evidence is never made up: a
 guess starts with `guess:`. Fill every `<...>` blank.
 

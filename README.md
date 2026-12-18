@@ -18,7 +18,7 @@ Ideas for later: [one top brain, one manager per project](docs/ideas/brain-and-m
 
 Every feature traces from a real need to a number read after release:
 need, target number, bet, roadmap item, build, release, reading.
-The rule: no trace, no build.
+The rule: no trace, no build. A fix for a bug that already landed is exempt.
 
 | Step | Who | Output |
 |---|---|---|
@@ -277,7 +277,8 @@ copy nothing: `/devkit:roadmap` reads them as sources and changes no file
 without your yes. Only you sign off the vision and the needs. Once
 `docs/needs.md` is signed off, a normal or risky `/devkit:feature` must name a
 need and its number ("no trace, no build", see
-[docs/trace.md](docs/trace.md)).
+[docs/trace.md](docs/trace.md)). A fix for a bug that already landed goes on
+without one, as long as it is only the fix.
 
 ## Try /devkit:roadmap on a project
 
