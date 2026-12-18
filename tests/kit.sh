@@ -14,6 +14,11 @@ kit_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd) || exit 1
 tmp_root=$(mktemp -d "${TMPDIR:-/tmp}/devkit-kit-tests.XXXXXX") || exit 1
 trap 'rm -rf "$tmp_root"' EXIT
 
+# Keep git quiet and independent of the user's own git config.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
+
 agents="architect planner reviewer security"
 flow_doc=docs/feature-flow.md
 skill=skills/feature/SKILL.md
@@ -90,6 +95,7 @@ example_block() {
 
 # levels <root>: the finding levels from the doc's level table, one per line.
 levels() {
+  # shellcheck disable=SC2016 # literal backticks are meant
   sed -n 's/^| `\([A-Z][A-Z ]*\)` |.*/\1/p' "$1/$flow_doc"
 }
 
@@ -155,9 +161,10 @@ check_skill() {
   for a in planner reviewer security; do
     grep -qF "devkit:$a" "$f" || oops "$skill never runs devkit:$a"
   done
-  grep -qF "Check the lane again" "$f" && grep -qF "Never lower the lane" "$f" ||
+  { grep -qF "Check the lane again" "$f" && grep -qF "Never lower the lane" "$f"; } ||
     oops "$skill does not check the lane again after the spec"
-  grep -qF 'start "Risks" with `Risky:`' "$1/agents/planner.md" && grep -qF '"Risks" starts with `Risky:`' "$f" ||
+  # shellcheck disable=SC2016 # literal backticks are meant
+  { grep -qF 'start "Risks" with `Risky:`' "$1/agents/planner.md" && grep -qF '"Risks" starts with `Risky:`' "$f"; } ||
     oops "the planner's Risky: line and the skill's lane check do not match"
   grep -qF 'proven by hand, marked "not verified"' "$f" ||
     oops "$skill does not report checks proven by hand as not verified"
@@ -165,6 +172,7 @@ check_skill() {
     oops "$skill does not forbid making up an agent's answer"
   [ "$(grep -c 'in the foreground' "$f")" -ge 3 ] ||
     oops "$skill does not run the planner and both review agents in the foreground"
+  # shellcheck disable=SC2016 # literal backticks are meant
   grep -qF '`scripts/check.sh --since <base>` instead to see them fail and pass' "$f" ||
     oops "$skill has no fallback when the command for one test is denied"
 }
@@ -363,12 +371,12 @@ check_roadmap_skill() {
   # shellcheck disable=SC2016 # a literal $ARGUMENTS is meant
   grep -qF '$ARGUMENTS' "$f" || oops "$roadmap_skill never reads \$ARGUMENTS"
   grep -qF 'devkit:architect' "$f" || oops "$roadmap_skill never runs devkit:architect"
-  grep -qF 'in the foreground' "$f" && grep -qF "Never write, guess or summarize" "$f" ||
+  { grep -qF 'in the foreground' "$f" && grep -qF "Never write, guess or summarize" "$f"; } ||
     oops "$roadmap_skill does not wait for the architect or forbids making up its answer"
   grep -qF 'Build nothing and release nothing' "$f" || oops "$roadmap_skill does not forbid building"
   grep -qF 'Never overwrite or reshape a file that exists' "$f" ||
     oops "$roadmap_skill may overwrite a project's own docs"
-  grep -qF 'Stop and ask the owner to sign off' "$f" && grep -qF 'Only from needs that are signed off' "$f" ||
+  { grep -qF 'Stop and ask the owner to sign off' "$f" && grep -qF 'Only from needs that are signed off' "$f"; } ||
     oops "$roadmap_skill does not stop for sign-off before the roadmap"
   a="$1/agents/architect.md"
   for w in 'TODO: confirm' 'Never make up evidence' 'Measure check:' 'No trace:' 'Questions:'; do
@@ -473,9 +481,6 @@ check_no_dashes() {
 
 test_review_diff_saves_every_change_since_the_base() {
   (
-    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
-    export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com
-    export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
     cd "$1" || exit 1
     git init -q && mkdir sub &&
       printf 'a\n' >a.txt && printf 'b\n' >b.txt && printf 'c\n' >c.txt &&
@@ -487,8 +492,6 @@ test_review_diff_saves_every_change_since_the_base() {
   base=$(git -C "$1" rev-parse HEAD)
   (
     cd "$1" || exit 1
-    export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com
-    export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
     printf 'committed\n' >>a.txt && git commit -q -am "change a"
     printf 'staged\n' >>b.txt && git add b.txt
     printf 'unstaged\n' >>c.txt
@@ -506,8 +509,9 @@ test_review_diff_saves_every_change_since_the_base() {
   # git ends a path with a space in it with a tab on this line.
   grep -q '^+++ b/new dir/n.txt' "$want" 2>/dev/null || oops "the review diff misses the untracked file's path"
   if grep -qF 'ignored' "$want" 2>/dev/null; then oops "the review diff holds an ignored file"; fi
-  [ -z "$(git -C "$1" status --porcelain --ignored | grep devkit)" ] ||
-    oops "the review diff shows up in git status"
+  case "$(git -C "$1" status --porcelain --ignored)" in
+    *devkit*) oops "the review diff shows up in git status" ;;
+  esac
   (cd "$1" && bash "$kit_root/skills/feature/review-diff.sh" no-such-ref >/dev/null 2>&1)
   [ $? -eq 2 ] || oops "a bad base did not exit 2"
 }
@@ -515,9 +519,6 @@ test_review_diff_saves_every_change_since_the_base() {
 test_review_diff_leaves_out_untracked_files_from_the_start() {
   rd="$kit_root/skills/feature/review-diff.sh"
   (
-    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
-    export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com
-    export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
     cd "$1" || exit 1
     git init -q && printf 'a\n' >a.txt && git add -A && git commit -q -m base
     mkdir -p "other session" && printf 'noise\n' >"other session/notes.md"
@@ -527,8 +528,7 @@ test_review_diff_leaves_out_untracked_files_from_the_start() {
     return
   }
   head=$(git -C "$1" rev-parse HEAD)
-  base=$(cd "$1" && bash "$rd" --start)
-  [ $? -eq 0 ] || oops "review-diff.sh --start failed"
+  base=$(cd "$1" && bash "$rd" --start) || oops "review-diff.sh --start failed"
   [ "$base" = "$head" ] || oops "--start printed '$base', wanted the current commit '$head'"
   (
     cd "$1" || exit 1
@@ -536,8 +536,7 @@ test_review_diff_leaves_out_untracked_files_from_the_start() {
     printf 'edited\n' >>draft.txt # there at the start, then changed: kept
     printf 'change\n' >>a.txt     # tracked change: kept
   )
-  out=$(cd "$1" && bash "$rd" "$base")
-  [ $? -eq 0 ] || oops "review-diff.sh <base> failed"
+  out=$(cd "$1" && bash "$rd" "$base") || oops "review-diff.sh <base> failed"
   diff_file=$(printf '%s\n' "$out" | head -n 1)
   [ "$(printf '%s\n' "$out" | sed -n 2,\$p)" = "left out: other session/notes.md" ] ||
     oops "review-diff.sh did not report exactly the left-out file (got: $(printf '%s' "$out" | tr '\n' '|'))"
@@ -549,7 +548,7 @@ test_review_diff_leaves_out_untracked_files_from_the_start() {
   fi
   # A start list for another base does not apply.
   # The other session's file stays untracked and unchanged.
-  (cd "$1" && GIT_CONFIG_GLOBAL=/dev/null git -c user.name=t -c user.email=t@e commit -q -am more)
+  (cd "$1" && git commit -q -am more)
   out=$(cd "$1" && bash "$rd" "$(git -C "$1" rev-parse HEAD)")
   [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" = 1 ] || oops "a start list for another base was used"
   grep -qxF '+noise' "$(printf '%s\n' "$out" | head -n 1)" 2>/dev/null ||
@@ -646,8 +645,7 @@ test_catches_a_wrong_name_or_a_model() {
   edit "$1/agents/planner.md" 's/^name: planner$/name: plan/'
   expect_caught "planner named plan" check_agent_set "$1"
   broken_copy "$1/b"
-  edit "$1/b/agents/security.md" 's/^tools: \(.*\)/tools: \1\
-model: opus/'
+  edit "$1/b/agents/security.md" $'s/^tools: \\(.*\\)/tools: \\1\\\nmodel: opus/'
   expect_caught "security with a model" check_agent_set "$1/b"
 }
 
@@ -707,6 +705,7 @@ test_catches_a_level_rule_that_drifted() {
 
 test_catches_a_missing_level() {
   broken_copy "$1"
+  # shellcheck disable=SC2016 # literal backticks are meant
   edit "$1/agents/security.md" 's/`SHOULD FIX`/`MINOR`/g'
   expect_caught "security without SHOULD FIX" check_formats "$1"
 }
@@ -806,12 +805,11 @@ for t in $(declare -F | awk '{print $3}' | grep '^test_'); do
   n=$((n + 1))
   dir="$tmp_root/$n"
   mkdir -p "$dir"
-  report=$(
+  if report=$(
     fail=0
     "$t" "$dir"
     [ "$fail" -eq 0 ]
-  )
-  if [ $? -eq 0 ]; then
+  ); then
     passed=$((passed + 1))
     printf 'ok    %s\n' "$t"
   else

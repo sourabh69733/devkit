@@ -333,7 +333,11 @@ test_guard_follows_symlinks() {
   # Through a linked folder, ".." means two places. Both are checked.
   ln -s "$1/app/sub" "$1/other/link"
   expect_blocked "$1/other/link/../settings"
-  (cd "$1/app" && expect_blocked settings && [ "$fail" -eq 0 ]) || oops "a relative path to a link got through"
+  cd "$1/app" || {
+    oops "could not enter the project folder"
+    return
+  }
+  expect_blocked settings
 }
 
 test_guard_reads_every_edit_tool() {
@@ -486,6 +490,7 @@ test_stop_counts_committed_work() {
 
 test_stop_with_the_template_gate_sees_committed_work() {
   new_project "$1"
+  # shellcheck disable=SC2016 # code for the copied gate
   sed 's/^  skip # FILL IN: lint$/  for f in "$@"; do case "$f" in *.txt) if grep -q bad "$f"; then exit 1; fi ;; esac; done/' \
     "$kit_root/templates/scripts/check.sh" >"$proj/scripts/check.sh"
   commit_all
@@ -666,6 +671,7 @@ test_stop_is_quiet_on_a_question_after_letting_go() {
 test_stop_checks_the_old_failure_again_after_letting_go() {
   new_project "$1"
   # The template gate, failing while any file it is given holds "bad".
+  # shellcheck disable=SC2016 # code for the copied gate
   sed 's/^  skip # FILL IN: lint$/  echo "given: $*"; for f in "$@"; do if grep -q "^bad" "$f"; then exit 1; fi; done/' \
     "$kit_root/templates/scripts/check.sh" >"$proj/scripts/check.sh"
   commit_all
@@ -1003,6 +1009,7 @@ test_stop_without_a_json_tool_lets_go_and_says_so() {
 # Runner
 # ---------------------------------------------------------------------------
 
+# shellcheck disable=SC2016 # the other bash fills it in
 printf 'Testing the hooks with %s (%s)\n\n' "$test_bash" \
   "$("$test_bash" -c 'echo "bash $BASH_VERSION"')"
 
@@ -1013,12 +1020,11 @@ for t in $(declare -F | awk '{print $3}' | grep '^test_'); do
   n=$((n + 1))
   dir="$tmp_root/$n"
   mkdir -p "$dir"
-  report=$(
+  if report=$(
     fail=0
     "$t" "$dir"
     [ "$fail" -eq 0 ]
-  )
-  if [ $? -eq 0 ]; then
+  ); then
     passed=$((passed + 1))
     printf 'ok    %s\n' "$t"
   else

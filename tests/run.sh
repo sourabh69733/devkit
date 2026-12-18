@@ -566,6 +566,7 @@ test_growth_skills_have_frontmatter() {
   done
 }
 
+# shellcheck disable=SC2016 # literal backticks are meant
 test_growth_skills_stop_without_their_inputs() {
   for c in reach feedback; do
     f="$kit_root/skills/$c/SKILL.md"
@@ -598,6 +599,7 @@ test_growth_skills_keep_their_safety_lines() {
     oops "skills/reach/SKILL.md does not treat fetched pages as data"
   grep -qF 'Never use mirrors, proxies, caches' "$s/reach/SKILL.md" 2>/dev/null ||
     oops "skills/reach/SKILL.md allows reading a site through a mirror"
+  # shellcheck disable=SC2016 # literal backticks are meant
   grep -qF 'claims nothing about the owner that `founder.md` does not say' "$s/reach/SKILL.md" 2>/dev/null ||
     oops "skills/reach/SKILL.md lets drafts invent the owner's story"
   grep -qF 'Only posts from the last 90 days' "$s/reach/SKILL.md" 2>/dev/null ||
@@ -622,6 +624,7 @@ test_growth_files_have_no_dashes() {
 # Runner
 # ---------------------------------------------------------------------------
 
+# shellcheck disable=SC2016 # the other bash fills it in
 printf 'Testing %s with %s (%s)\n\n' "templates/scripts/check.sh" "$test_bash" \
   "$("$test_bash" -c 'echo "bash $BASH_VERSION"')"
 
@@ -632,7 +635,7 @@ for t in $(declare -F | awk '{print $3}' | grep '^test_'); do
   n=$((n + 1))
   dir="$tmp_root/$n"
   mkdir -p "$dir"
-  report=$(
+  if report=$(
     fail=0
     "$t" "$dir"
     if [ "$fail" -ne 0 ]; then
@@ -640,8 +643,7 @@ for t in $(declare -F | awk '{print $3}' | grep '^test_'); do
       printf '%s\n' "$out" | sed 's/^/    /'
       exit 1
     fi
-  )
-  if [ $? -eq 0 ]; then
+  ); then
     passed=$((passed + 1))
     printf 'ok    %s\n' "$t"
   else
