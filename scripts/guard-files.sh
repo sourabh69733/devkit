@@ -67,12 +67,14 @@ find_protected() {
   return 1
 }
 
+# Read before any exit, so Claude Code never writes to a closed pipe.
+input=$(cat)
+
 if ! json_tool >/dev/null; then
   printf '{"systemMessage": "devkit: jq and python3 are both missing, so the guard for secret files did not run. Install one of them."}\n'
   exit 0
 fi
 
-input=$(cat)
 path=$(json_get "$input" tool_input.file_path)
 [ -n "$path" ] || path=$(json_get "$input" tool_input.notebook_path)
 if [ -z "$path" ]; then

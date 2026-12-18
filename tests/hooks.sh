@@ -370,6 +370,11 @@ test_guard_without_a_json_tool_lets_go_and_says_so() {
   guard "/work/.env"
   [ "$code" -eq 0 ] || oops "exit code is $code, want 0"
   expect_let_go "no JSON tool" "jq and python3 are both missing"
+  # It still reads all it is sent, more than a pipe holds, so the sender never
+  # writes to a closed pipe.
+  { printf '%200000s' "" && printf 'all sent\n' >"$1/sent"; } |
+    PATH=$hook_path "$test_bash" "$kit_root/scripts/guard-files.sh" >/dev/null
+  [ -f "$1/sent" ] || oops "the guard ended before it read its input"
 }
 
 # ---------------------------------------------------------------------------
