@@ -325,6 +325,16 @@ check_learning() {
   got=$(lesson_shape <"$tmp_root/lesson")
   [ "$got" = ok ] || oops "templates/docs/lessons.md: the example is wrong: $got"
 
+  # Each of devkit's own lessons is a whole entry.
+  awk '/^## Entries/ { on = 1 } on && /^```/ { if (open = !open) n++; next } on && open { print > (out "." n) }' \
+    out="$tmp_root/own" "$1/docs/lessons.md"
+  for e in "$tmp_root"/own.*; do
+    [ -e "$e" ] || continue
+    got=$(lesson_shape <"$e")
+    [ "$got" = ok ] || oops "docs/lessons.md: the entry '$(sed -n 2p "$e")' is wrong: $got"
+  done
+  rm -f "$tmp_root"/own.*
+
   # /devkit:feature records more than blockers, and the tiny lane records too.
   section "$1/$skill" 9 >"$tmp_root/step9"
   for w in 'Every review finding, at any level' 'correct' 'missed' 'One entry per thing' 'add nothing'; do
@@ -1064,6 +1074,9 @@ test_catches_a_lesson_flow_that_drifted() {
   broken_copy "$1/f"
   edit "$1/f/$learn_skill" 's/^password, /pass phrase, /'
   expect_caught "learn skill with another privacy rule" check_learning "$1/f"
+  broken_copy "$1/h"
+  edit "$1/h/docs/lessons.md" '/^Why: /d'
+  expect_caught "an entry of devkit's own with no why" check_learning "$1/h"
   broken_copy "$1/g"
   edit "$1/g/hooks/hooks.json" 's/"Stop"/"UserPromptSubmit"/'
   expect_caught "a hook on every message" check_learning "$1/g"
