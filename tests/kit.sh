@@ -604,7 +604,7 @@ check_research() {
   for b in research-format research-result; do
     same_block "$1" "$b" "$research_skill" "$research_doc"
   done
-  for f in "$research_skill" "$roadmap_skill"; do
+  for f in "$research_skill" "$roadmap_skill" "$skill"; do
     same_block "$1" research-cap "$f" "$research_doc"
     has_words "$1/$f" 'devkit:researcher' || oops "$f never runs devkit:researcher"
   done
@@ -640,6 +640,12 @@ check_research() {
   for w in 'in market mode' 'skip' 'Stop and wait'; do
     has_words "$b" "$w" || oops "$roadmap_skill: the first step has no '$w' for research"
   done
+  # A spec names the outside facts it hangs on, and only those are looked up.
+  block "$1/$flow_doc" spec-format | grep -q '^Outside facts: .*"none"' ||
+    oops "$flow_doc: a spec cannot name an outside fact"
+  has_words "$1/$skill" 'in fact mode' || oops "$skill never looks up an outside fact"
+  has_words "$1/$skill" 'When "Outside facts" reads "none", skip this step' ||
+    oops "$skill does research with nothing to look up"
 }
 
 # check_switch_skill <root>: user-started only, may run nothing but the switch,
@@ -1165,6 +1171,9 @@ test_catches_research_that_drifted() {
   broken_copy "$1/d"
   edit "$1/d/$roadmap_skill" 's/in market mode/when it helps/'
   expect_caught "roadmap with no market research" check_research "$1/d"
+  broken_copy "$1/e"
+  edit "$1/e/$skill" 's/When "Outside facts" reads "none", skip this step/Always look something up/'
+  expect_caught "feature flow that always does research" check_research "$1/e"
   broken_copy "$1/h"
   edit "$1/h/$research_skill" 's/0\.05 USD/$0.05/'
   expect_caught "a price that reads as an argument" check_no_dollar_digits "$1/h"

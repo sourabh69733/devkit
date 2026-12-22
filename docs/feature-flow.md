@@ -27,6 +27,7 @@ Which steps each lane runs:
 | Note the starting commit (the base) | yes | yes | yes |
 | Planner writes the spec | | yes | yes |
 | Trace check, when `docs/needs.md` is signed off | | yes | yes |
+| Researcher, only when the spec hangs on an outside fact | | yes | yes |
 | You approve the spec | | yes | yes |
 | Tests first, then code | | yes | yes |
 | Fast check, `scripts/check.sh --since <base>` | yes | while building | while building |
@@ -113,6 +114,7 @@ Tests to write first:
 Files to touch:
   - <path>: <why>
 Risks: <risky paths touched and what could break, or "none">
+Outside facts: <each fact about something outside this repo that the plan hangs on, as a question, at most 2; or "none">
 Questions for you: <what the planner could not decide, or "none">
 ```
 
@@ -149,6 +151,10 @@ Rules for a spec:
 - "Serves" follows the trace rule below.
 - "Risks" names every risky path from `CLAUDE.md` that the work touches.
 - The planner asks in "Questions for you" instead of guessing.
+- "Outside facts" names what the plan hangs on outside the repo. Only then does
+  the skill run the `researcher` agent in fact mode, before you approve the
+  spec, and puts the answer and its link in that line. The rules and the cost
+  cap are in [research.md](research.md).
 
 ## The trace check
 

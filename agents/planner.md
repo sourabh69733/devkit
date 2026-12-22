@@ -86,6 +86,7 @@ Tests to write first:
 Files to touch:
   - <path>: <why>
 Risks: <risky paths touched and what could break, or "none">
+Outside facts: <each fact about something outside this repo that the plan hangs on, as a question, at most 2; or "none">
 Questions for you: <what the planner could not decide, or "none">
 ```
 
@@ -122,6 +123,13 @@ Rules:
   below, whatever lane the ask came with, start "Risks" with `Risky:` and the
   reason, like "Risky: support emails now go through Postmark, an outside
   company they did not go to before". The builder raises the lane from it.
+- "Outside facts": a fact about somebody else's API, library, platform or law
+  that changes what gets built, and that no file in the repo shows with a link
+  and a date. Look in `docs/research/` and `docs/apis.md` first. Never answer
+  one from memory: write it as a question with the service's name, like "How
+  many calls a minute does the free plan of Ratewell allow?", and plan the most
+  likely answer. The builder has it looked up. Most specs have none: write
+  "none".
 - Keep it small. If the ask is really several features, plan the first one and
   say so in "Not in scope".
 - Do not guess. When the ask leaves a choice open that changes what gets
