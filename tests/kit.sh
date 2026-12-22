@@ -604,7 +604,7 @@ check_research() {
   for b in research-format research-result; do
     same_block "$1" "$b" "$research_skill" "$research_doc"
   done
-  for f in "$research_skill" "$roadmap_skill" "$skill"; do
+  for f in "$research_skill" "$roadmap_skill" "$skill" "$production_skill"; do
     same_block "$1" research-cap "$f" "$research_doc"
     has_words "$1/$f" 'devkit:researcher' || oops "$f never runs devkit:researcher"
   done
@@ -646,6 +646,9 @@ check_research() {
   has_words "$1/$skill" 'in fact mode' || oops "$skill never looks up an outside fact"
   has_words "$1/$skill" 'When "Outside facts" reads "none", skip this step' ||
     oops "$skill does research with nothing to look up"
+  # Research never passes a production item by itself.
+  block "$1/$production_doc" production-rule | grep -qF 'Research alone never passes an item' ||
+    oops "$production_doc: research may pass an item without the owner"
 }
 
 # check_switch_skill <root>: user-started only, may run nothing but the switch,
@@ -1174,6 +1177,11 @@ test_catches_research_that_drifted() {
   broken_copy "$1/e"
   edit "$1/e/$skill" 's/When "Outside facts" reads "none", skip this step/Always look something up/'
   expect_caught "feature flow that always does research" check_research "$1/e"
+  broken_copy "$1/f"
+  for f in "$production_doc" agents/production.md "$production_skill"; do
+    edit "$1/f/$f" 's/Research alone never passes an item/Research passes an item/'
+  done
+  expect_caught "production items passed by research" check_research "$1/f"
   broken_copy "$1/h"
   edit "$1/h/$research_skill" 's/0\.05 USD/$0.05/'
   expect_caught "a price that reads as an argument" check_no_dollar_digits "$1/h"

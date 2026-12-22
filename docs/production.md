@@ -18,8 +18,9 @@ gate fails.
 | Any time, and before a release | `/devkit:production` runs it in check mode | each item's status in the project's `docs/production.md`, and the result line |
 | At release | `/release`, not built yet | it will run check mode, and a missing item will block the release |
 
-The agent reads and searches only. It does no web research: an agent for that
-comes later. Until then an outside fact goes to the owner.
+The agent reads and searches only. It does no web research. The `researcher`
+does ([research.md](research.md)), and `/devkit:production` can run it for an
+outside fact. What it finds helps the owner answer; it never passes an item.
 
 ## The checklist
 
@@ -67,6 +68,8 @@ record, never passes from memory. It is "owner to confirm" until
 docs/production.md has a line for it under "Owner confirmed", with a date.
 Such a line cannot undo what the repo shows: if the two differ, the item is
 missing. An item with one part missing is missing.
+Research alone never passes an item: a finding with a link can stand behind the
+question, and the owner still confirms.
 "Not needed" follows from what the project is, like no store signing for a
 plain web app. Being small, new or in a hurry is not a reason.
 READY means every item is present or not needed. <n> counts every item that
