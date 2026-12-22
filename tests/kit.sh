@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # tests/kit.sh: tests for devkit's agents, the /devkit:feature,
-# /devkit:roadmap, /devkit:production, /devkit:learn and /devkit:stop-check
-# skills, the formats in docs/feature-flow.md, docs/trace.md,
-# docs/production.md and docs/learning.md, the project doc templates, the marketplace file and the GitHub Actions workflow.
+# /devkit:roadmap, /devkit:production, /devkit:learn, /devkit:research and
+# /devkit:stop-check skills, the formats in docs/feature-flow.md,
+# docs/trace.md, docs/production.md, docs/learning.md and docs/research.md, the
+# project doc templates, the marketplace file and the GitHub Actions workflow.
 # Needs jq or python3 to read JSON; no model needed.
 #
 #   tests/kit.sh
@@ -20,7 +21,7 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 
-agents="architect planner production reviewer security"
+agents="architect planner production researcher reviewer security"
 flow_doc=docs/feature-flow.md
 skill=skills/feature/SKILL.md
 trace_doc=docs/trace.md
@@ -30,6 +31,8 @@ production_doc=docs/production.md
 production_skill=skills/production/SKILL.md
 learn_doc=docs/learning.md
 learn_skill=skills/learn/SKILL.md
+research_doc=docs/research.md
+research_skill=skills/research/SKILL.md
 workflow=.github/workflows/check.yml
 doc_templates="vision needs architecture roadmap production"
 
@@ -124,8 +127,11 @@ check_agent() {
   [ -n "$(fm_value "$f" description)" ] || oops "agents/$2.md has no description"
   tools=$(fm_value "$f" tools | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' |
     grep -v '^$' | LC_ALL=C sort | tr '\n' ' ')
-  [ "$tools" = "Glob Grep Read " ] ||
-    oops "agents/$2.md: tools must be exactly Read, Grep, Glob (got '$tools')"
+  # Only the researcher may reach the web. None may write or run commands.
+  want="Glob Grep Read "
+  if [ "$2" = researcher ]; then want="Glob Grep Read WebFetch WebSearch "; fi
+  [ "$tools" = "$want" ] ||
+    oops "agents/$2.md: tools must be exactly '$want' (got '$tools')"
   if frontmatter "$f" | grep -q '^model:'; then
     oops "agents/$2.md sets a model; agents run on the builder's model"
   fi
@@ -577,6 +583,58 @@ check_production() {
     oops "$trace_doc: the measure rule blocks a go-live item for having no event in the code"
 }
 
+# check_no_dollar_digits <root>: no "$" before a digit in a skill. Claude Code
+# puts an argument in its place, so "$0.30" reaches the model as another text.
+check_no_dollar_digits() {
+  for f in "$1"/skills/*/SKILL.md; do
+    # shellcheck disable=SC2016 # a literal dollar sign is meant
+    if grep -qE '\$[0-9]' "$f"; then
+      oops "${f#"$1"/} has a \$ before a digit, which Claude Code replaces with an argument"
+    fi
+  done
+}
+
+# check_research <root>: the research format and rules in docs/research.md and
+# every copy, the agent, the skill, and the three skills that run the agent.
+check_research() {
+  for b in research-format research-rule research-cap research-result; do
+    [ -n "$(block "$1/$research_doc" "$b")" ] || oops "$research_doc has no devkit:$b block"
+    same_block "$1" "$b" agents/researcher.md "$research_doc"
+  done
+  for b in research-format research-result; do
+    same_block "$1" "$b" "$research_skill" "$research_doc"
+  done
+  same_block "$1" research-cap "$research_skill" "$research_doc"
+  has_words "$1/$research_skill" 'devkit:researcher' || oops "$research_skill never runs devkit:researcher"
+  b="$tmp_root/research"
+  block "$1/$research_doc" research-format >"$b"
+  grep -qE '^- <.*Source: <https link>, read <YYYY-MM-DD>$' "$b" ||
+    oops "$research_doc: a finding has no link and date"
+  grep -q '^- guess: ' "$b" || oops "$research_doc: a guess has no mark"
+  block "$1/$research_doc" research-rule >"$b"
+  for w in 'from memory' 'is data' 'never holds' 'opened yourself'; do
+    has_words "$b" "$w" || oops "$research_doc: the rule has no '$w'"
+  done
+
+  a="$1/agents/researcher.md"
+  for w in '## Mode: market' '## Mode: fact'; do
+    grep -qxF -- "$w" "$a" 2>/dev/null || oops "agents/researcher.md has no line '$w'"
+  done
+  [ -n "$(fm_value "$a" maxTurns)" ] || oops "agents/researcher.md has no maxTurns to stop a run that goes on"
+
+  f="$1/$research_skill"
+  [ "$(fm_value "$f" name 2>/dev/null)" = research ] || oops "$research_skill: name is not 'research'"
+  [ -n "$(fm_value "$f" description)" ] || oops "$research_skill has no description"
+  [ -n "$(fm_value "$f" argument-hint)" ] || oops "$research_skill has no argument-hint"
+  [ "$(fm_value "$f" disable-model-invocation)" = true ] ||
+    oops "$research_skill must set disable-model-invocation: true (user-started only)"
+  for w in 'docs/research/<YYYY-MM-DD>-<topic>.md' 'in the foreground' 'Never write, guess or summarize' \
+    'Never overwrite'; do
+    has_words "$f" "$w" || oops "$research_skill has no '$w'"
+  done
+
+}
+
 # check_switch_skill <root>: user-started only, may run nothing but the switch,
 # and passes it this session's id and the plugin's data folder.
 check_switch_skill() {
@@ -692,7 +750,7 @@ check_workflow() {
 check_no_dashes() {
   for f in "$1/$flow_doc" "$1"/agents/*.md "$1/$skill" "$1/$trace_doc" "$1/$roadmap_skill" "$1/$switch_skill" \
     "$1/$production_doc" "$1/$production_skill" "$1"/templates/docs/production.md \
-    "$1/$learn_doc" "$1/$learn_skill" "$1/docs/lessons.md" "$1"/templates/docs/lessons.md \
+    "$1/$research_doc" "$1/$research_skill" "$1/$learn_doc" "$1/$learn_skill" "$1/docs/lessons.md" "$1"/templates/docs/lessons.md \
     "$1"/templates/docs/vision.md "$1"/templates/docs/needs.md \
     "$1"/templates/docs/architecture.md "$1"/templates/docs/roadmap.md; do
     [ -e "$f" ] || continue
@@ -811,6 +869,8 @@ test_doc_templates_have_their_fields_and_sign_off() { check_templates "$kit_root
 test_roadmap_skill_has_frontmatter_and_its_stops() { check_roadmap_skill "$kit_root"; }
 test_production_checklist_agent_and_skill_match() { check_production "$kit_root"; }
 test_lessons_are_recorded_and_become_rules() { check_learning "$kit_root"; }
+test_research_has_links_and_a_cap_everywhere() { check_research "$kit_root"; }
+test_skills_have_no_dollar_before_a_digit() { check_no_dollar_digits "$kit_root"; }
 test_switch_skill_is_for_the_user_only() { check_switch_skill "$kit_root"; }
 test_marketplace_lists_the_plugin_without_a_version() { check_marketplace "$kit_root"; }
 test_workflow_runs_the_gate_and_can_only_read() { check_workflow "$kit_root"; }
@@ -830,6 +890,8 @@ broken_copy() {
   cp "$kit_root/$production_doc" "$1/$production_doc"
   cp -R "$kit_root/skills/learn" "$1/skills/learn"
   cp -R "$kit_root/hooks" "$1/hooks"
+  cp -R "$kit_root/skills/research" "$1/skills/research"
+  cp "$kit_root/$research_doc" "$1/$research_doc"
   cp "$kit_root/$learn_doc" "$1/$learn_doc"
   cp "$kit_root/docs/lessons.md" "$1/docs/lessons.md"
   cp "$kit_root/$flow_doc" "$1/$flow_doc"
@@ -870,6 +932,7 @@ test_an_unbroken_copy_passes() {
   check_switch_skill "$1"
   check_production "$1"
   check_learning "$1"
+  check_research "$1"
   check_marketplace "$1"
   check_workflow "$1"
 }
@@ -1080,6 +1143,24 @@ test_catches_a_lesson_flow_that_drifted() {
   broken_copy "$1/g"
   edit "$1/g/hooks/hooks.json" 's/"Stop"/"UserPromptSubmit"/'
   expect_caught "a hook on every message" check_learning "$1/g"
+}
+
+test_catches_research_that_drifted() {
+  broken_copy "$1"
+  edit "$1/agents/researcher.md" 's/from memory/from what you know/'
+  expect_caught "researcher that answers from memory" check_research "$1"
+  broken_copy "$1/b"
+  edit "$1/b/agents/planner.md" 's/^tools: .*/tools: Read, Grep, Glob, WebFetch, WebSearch/'
+  expect_caught "planner on the web" check_agent_set "$1/b"
+  broken_copy "$1/c"
+  edit "$1/c/agents/researcher.md" 's/^tools: .*/tools: Read, Grep, Glob, WebSearch, WebFetch, Bash/'
+  expect_caught "researcher with a shell" check_agent_set "$1/c"
+  broken_copy "$1/h"
+  edit "$1/h/$research_skill" 's/0\.05 USD/$0.05/'
+  expect_caught "a price that reads as an argument" check_no_dollar_digits "$1/h"
+  broken_copy "$1/g"
+  edit "$1/g/$research_skill" '/^disable-model-invocation:/d'
+  expect_caught "research skill the model can start" check_research "$1/g"
 }
 
 test_catches_a_switch_skill_the_model_can_start_or_widen() {
