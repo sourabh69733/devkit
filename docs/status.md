@@ -6,7 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
-- New directions from the user, 2026-12-22: CI on the deploy branch only, a debugger, a strict reviewer, learning from every direction and finding, a creativity check, then production readiness, a user value critic and a research agent. Planned, not built: [plan](ideas/review-and-learning.md).
+- The 2026-12-22 plan ([plan](ideas/review-and-learning.md)) approved by the user, all 11 points. Now building: CI on `main` only, then production readiness (worker local_19635355).
 - Version 0.6.0 released 2026-12-19: `/devkit:feature` logs bugs found in CI and production, and fixes for shipped bugs are exempt from the trace rule ([trials](../evals/feature/README.md)). GitHub Actions passed on it.
 - Phase 4, CI: live, the full gate runs on Linux on each push to any branch, `shellcheck` included. To change to `main` only, see the plan.
 - Phase 5: done on the kit side: both hooks (0.5.0) and the lessons loop (0.6.0).
@@ -17,7 +17,7 @@ its own doc, linked from the item.
 - Growth stage 1 kit side is built and its trial passed (10 cases, [results](../evals/growth/README.md)); gate passes.
 
 ## Next
-- In the order of the [plan](ideas/review-and-learning.md), once you say yes: CI on `main`, production readiness, learning, research agent, strict reviewer and debugger, user value critic, options at plan time.
+- Rest of the plan, in its order: learning and `/devkit:learn`, research agent, strict reviewer and debugger (after line numbers and the test set), user value critic, options at plan time. Then a read-only production check of the current projects.
 - Reviewer line numbers: in 7 runs of the `a-logic-bug` case it found the bug every time but gave a wrong line in 3, on the old reviewer too.
 - Phase 3: check the saved Omiryn roadmap against the exit rule ([plan](plan.md)), then fix the kit flaws the test found.
 - Phase 4, the rest: `/release`, deploy and smoke steps, after the strict reviewer.
@@ -29,12 +29,11 @@ its own doc, linked from the item.
 ## Need you
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
-- The 2026-12-22 plan: yes or changes to its 11 points ([plan](ideas/review-and-learning.md), "Needs the user's yes"). It covers the reviewer model, `/devkit:learn` and the Omiryn bugs question asked before. Before it is pushed: it names five private projects, and the repo is public.
 - `docs/ideas/brain-and-managers.md` has an uncommitted edit (brain set-up date and decisions), likely from local_8d1d9804: commit it or drop it? It holds a home folder path that must come out before it goes public.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
-- local_19635355 "devkit phase 5: guard hook and stop hook": phase 5, CI and the bug fix exemption, checked; idle.
+- local_19635355 "devkit phase 5: guard hook and stop hook": now CI on `main` only, then production readiness; working.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk; left the idea doc edit uncommitted; unread, idle.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
