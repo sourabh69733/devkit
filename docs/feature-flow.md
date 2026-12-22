@@ -196,8 +196,9 @@ exist in the code after this change: already there, or added by the diff.
 If the change gives no way to get the number, that is a BLOCKER that names
 what is missing. When "Serves" reads "not stated" or "bug fix: ...", or is
 an owner override, this check does not apply. For a fix, "Measured by" may
-name the test that failed first. The reviewer never judges whether a feature
-is worth building.
+name the test that failed first. The number of the go-live guardrail is the
+/devkit:production check, so it needs no event in the code. The reviewer never
+judges whether a feature is worth building.
 ```
 
 And that a bug fix with no trace is only a fix:

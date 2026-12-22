@@ -71,6 +71,9 @@ A guardrail is one line, in the same file under "Guardrails":
 G<n>: <metric> must stay <limit>, measured by <event or count>
 ```
 
+Work that must exist to go live, like a privacy page or a spend limit, serves
+the go-live guardrail, defined in [production.md](production.md).
+
 ## A roadmap item
 
 <!-- devkit:roadmap-item-format -->
@@ -153,8 +156,9 @@ exist in the code after this change: already there, or added by the diff.
 If the change gives no way to get the number, that is a BLOCKER that names
 what is missing. When "Serves" reads "not stated" or "bug fix: ...", or is
 an owner override, this check does not apply. For a fix, "Measured by" may
-name the test that failed first. The reviewer never judges whether a feature
-is worth building.
+name the test that failed first. The number of the go-live guardrail is the
+/devkit:production check, so it needs no event in the code. The reviewer never
+judges whether a feature is worth building.
 ```
 
 A bug fix with no trace gets the opposite check, that it is only a fix:

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # tests/kit.sh: tests for devkit's agents, the /devkit:feature,
-# /devkit:roadmap and /devkit:stop-check skills, the formats in docs/feature-flow.md and
-# docs/trace.md, the project doc templates, the marketplace file and the
-# GitHub Actions workflow. Needs jq or python3 to read JSON; no model needed.
+# /devkit:roadmap, /devkit:production and /devkit:stop-check skills, the formats
+# in docs/feature-flow.md, docs/trace.md and docs/production.md, the project
+# doc templates, the marketplace file and the GitHub Actions workflow.
+# Needs jq or python3 to read JSON; no model needed.
 #
 #   tests/kit.sh
 #
@@ -19,14 +20,16 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 
-agents="architect planner reviewer security"
+agents="architect planner production reviewer security"
 flow_doc=docs/feature-flow.md
 skill=skills/feature/SKILL.md
 trace_doc=docs/trace.md
 roadmap_skill=skills/roadmap/SKILL.md
 switch_skill=skills/stop-check/SKILL.md
+production_doc=docs/production.md
+production_skill=skills/production/SKILL.md
 workflow=.github/workflows/check.yml
-doc_templates="vision needs architecture roadmap"
+doc_templates="vision needs architecture roadmap production"
 
 # The field names of a need and a roadmap item, in order ("N" is the id line).
 need_fields="N|Who|Pain|Evidence|Target number|Measured by|Status|Readings|"
@@ -126,7 +129,7 @@ check_agent() {
   fi
 }
 
-# check_agent_set <root>: exactly the four agents, each one valid.
+# check_agent_set <root>: exactly the agents named above, each one valid.
 check_agent_set() {
   for a in $agents; do check_agent "$1" "$a"; done
   grep -qF "find every place that sets or documents" "$1/agents/reviewer.md" 2>/dev/null ||
@@ -374,6 +377,7 @@ check_templates() {
     "## Boundaries and rules" "## Risky areas" "## Decisions" \
     "Decision: <what we chose>" "Because: <need, guardrail or limit>"
   has_heads roadmap "# Roadmap" "## Entry format" "## Measure check" "## Items" "## No trace"
+  has_heads production "# Production" "## The checklist" "## Owner confirmed" "## Last check"
   for n in vision needs; do
     last=$(grep -v '^[[:space:]]*$' "$t/$n.md" 2>/dev/null | tail -n 1)
     [ "$last" = "Signed off: not yet" ] ||
@@ -415,6 +419,79 @@ check_roadmap_skill() {
   for w in 'TODO: confirm' 'Never make up evidence' 'Measure check:' 'No trace:' 'Questions:'; do
     grep -qF -- "$w" "$a" 2>/dev/null || oops "agents/architect.md has no '$w'"
   done
+}
+
+# item_ids: the ids of the lines like "P3 domain: ..." on stdin, joined by spaces.
+item_ids() {
+  sed -n 's/^ *\(P[0-9][0-9]*\) .*:.*/\1/p' | tr '\n' ' '
+}
+
+# check_production <root>: the go-live checklist and its rules in
+# docs/production.md and every copy, the agent's two modes, the skill, and the
+# go-live step of /devkit:roadmap.
+check_production() {
+  for b in production-checklist production-rule production-result go-live-guardrail; do
+    [ -n "$(block "$1/$production_doc" "$b")" ] || oops "$production_doc has no devkit:$b block"
+  done
+  for f in agents/production.md "$production_skill" templates/docs/production.md; do
+    same_block "$1" production-checklist "$f" "$production_doc"
+  done
+  for f in agents/production.md "$production_skill"; do
+    same_block "$1" production-rule "$f" "$production_doc"
+    same_block "$1" production-result "$f" "$production_doc"
+  done
+  for f in agents/production.md "$roadmap_skill"; do
+    same_block "$1" go-live-guardrail "$f" "$production_doc"
+  done
+
+  # The checklist has every area, and its ids run from P1 with no gap.
+  list="$tmp_root/checklist"
+  block "$1/$production_doc" production-checklist >"$list"
+  for area in 'Accounts and hosting' 'Domain and email' 'Spend' 'Errors and logs' \
+    'Backups and rollback' 'Privacy and terms' "The platforms' own rules" 'Only the owner'; do
+    grep -qxF "$area" "$list" || oops "$production_doc: the checklist has no area '$area'"
+  done
+  ids=$(item_ids <"$list")
+  want=""
+  i=0
+  for _ in $ids; do
+    i=$((i + 1))
+    want="${want}P$i "
+  done
+  if [ -z "$ids" ] || [ "$ids" != "$want" ]; then
+    oops "$production_doc: the checklist's ids are '$ids', wanted P1, P2 and on with no gap"
+  fi
+
+  # The template's example answers every item, and its count is right.
+  example_block "$1/templates/docs/production.md" >"$tmp_root/example"
+  [ "$(item_ids <"$tmp_root/example")" = "$ids" ] ||
+    oops "templates/docs/production.md: the example does not answer every item in order"
+  open=$(grep -cE '^P[0-9]+ [^:]*: (missing|owner to confirm): ' "$tmp_root/example")
+  [ "$(tail -n 1 "$tmp_root/example")" = "production: RESULT BLOCKED ($open missing)" ] ||
+    oops "templates/docs/production.md: the example's last line does not count its $open open items"
+
+  a="$1/agents/production.md"
+  for w in '## Mode: plan' '## Mode: check' 'Before building:' 'Before release:'; do
+    grep -qxF -- "$w" "$a" 2>/dev/null || oops "agents/production.md has no line '$w'"
+  done
+  same_block "$1" roadmap-item-format agents/production.md "$trace_doc"
+
+  f="$1/$production_skill"
+  [ "$(fm_value "$f" name 2>/dev/null)" = production ] || oops "$production_skill: name is not 'production'"
+  [ -n "$(fm_value "$f" description)" ] || oops "$production_skill has no description"
+  [ "$(fm_value "$f" disable-model-invocation)" = true ] ||
+    oops "$production_skill must set disable-model-invocation: true (user-started only)"
+  for w in 'devkit:production' 'in the foreground' 'Never write, guess or summarize' 'Build nothing' \
+    'Never overwrite a file that is not in this format' 'in their own words' 'Never write a secret'; do
+    has_words "$f" "$w" || oops "$production_skill has no '$w'"
+  done
+
+  # A roadmap run plans the go-live items, and the reviewer lets them through.
+  # shellcheck disable=SC2016 # literal backticks are meant
+  has_words "$1/$roadmap_skill" 'Run `devkit:production` in the foreground in plan mode' ||
+    oops "$roadmap_skill does not plan what must exist to go live"
+  block "$1/$trace_doc" measure-rule | grep -qF 'go-live guardrail' ||
+    oops "$trace_doc: the measure rule blocks a go-live item for having no event in the code"
 }
 
 # check_switch_skill <root>: user-started only, may run nothing but the switch,
@@ -531,6 +608,7 @@ check_workflow() {
 # check_no_dashes <root>: no em dash or en dash in the flow files.
 check_no_dashes() {
   for f in "$1/$flow_doc" "$1"/agents/*.md "$1/$skill" "$1/$trace_doc" "$1/$roadmap_skill" "$1/$switch_skill" \
+    "$1/$production_doc" "$1/$production_skill" "$1"/templates/docs/production.md \
     "$1"/templates/docs/vision.md "$1"/templates/docs/needs.md \
     "$1"/templates/docs/architecture.md "$1"/templates/docs/roadmap.md; do
     [ -e "$f" ] || continue
@@ -647,6 +725,7 @@ test_flow_files_have_no_dashes() { check_no_dashes "$kit_root"; }
 test_trace_formats_match_the_trace_doc() { check_trace "$kit_root"; }
 test_doc_templates_have_their_fields_and_sign_off() { check_templates "$kit_root"; }
 test_roadmap_skill_has_frontmatter_and_its_stops() { check_roadmap_skill "$kit_root"; }
+test_production_checklist_agent_and_skill_match() { check_production "$kit_root"; }
 test_switch_skill_is_for_the_user_only() { check_switch_skill "$kit_root"; }
 test_marketplace_lists_the_plugin_without_a_version() { check_marketplace "$kit_root"; }
 test_workflow_runs_the_gate_and_can_only_read() { check_workflow "$kit_root"; }
@@ -662,6 +741,8 @@ broken_copy() {
   cp -R "$kit_root/skills/feature" "$1/skills/feature"
   cp -R "$kit_root/skills/roadmap" "$1/skills/roadmap"
   cp -R "$kit_root/skills/stop-check" "$1/skills/stop-check"
+  cp -R "$kit_root/skills/production" "$1/skills/production"
+  cp "$kit_root/$production_doc" "$1/$production_doc"
   cp "$kit_root/$flow_doc" "$1/$flow_doc"
   cp "$kit_root/$trace_doc" "$1/$trace_doc"
   cp "$kit_root/templates/docs/lessons.md" "$1/templates/docs/lessons.md"
@@ -698,6 +779,7 @@ test_an_unbroken_copy_passes() {
   check_templates "$1"
   check_roadmap_skill "$1"
   check_switch_skill "$1"
+  check_production "$1"
   check_marketplace "$1"
   check_workflow "$1"
 }
@@ -854,6 +936,33 @@ test_catches_a_roadmap_skill_the_model_can_start() {
   broken_copy "$1/b"
   edit "$1/b/$roadmap_skill" '/^argument-hint:/d'
   expect_caught "roadmap skill without argument-hint" check_roadmap_skill "$1/b"
+}
+
+test_catches_a_production_check_that_drifted() {
+  broken_copy "$1"
+  edit "$1/agents/production.md" '/^  P11 /d'
+  expect_caught "production agent with no privacy page item" check_production "$1"
+  # An area dropped everywhere at once.
+  broken_copy "$1/b"
+  for f in "$production_doc" agents/production.md "$production_skill" templates/docs/production.md; do
+    edit "$1/b/$f" '/^Spend$/d'
+  done
+  expect_caught "checklist without spend everywhere" check_production "$1/b"
+  broken_copy "$1/c"
+  edit "$1/c/$production_skill" 's/^Never guess\./Guess when unsure./'
+  expect_caught "production skill that may guess" check_production "$1/c"
+  broken_copy "$1/d"
+  edit "$1/d/$production_skill" '/^disable-model-invocation:/d'
+  expect_caught "production skill the model can start" check_production "$1/d"
+  broken_copy "$1/e"
+  edit "$1/e/$roadmap_skill" 's/in plan mode/in check mode/'
+  expect_caught "roadmap skill that plans no go-live items" check_production "$1/e"
+  broken_copy "$1/f"
+  edit "$1/f/templates/docs/production.md" 's/^production: RESULT BLOCKED (.*/production: RESULT READY/'
+  expect_caught "example that is ready with items open" check_production "$1/f"
+  broken_copy "$1/g"
+  edit "$1/g/agents/production.md" 's/^tools: .*/tools: Read, Grep, Glob, Write/'
+  expect_caught "production agent with Write" check_agent_set "$1/g"
 }
 
 test_catches_a_switch_skill_the_model_can_start_or_widen() {

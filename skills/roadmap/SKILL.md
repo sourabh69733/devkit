@@ -1,6 +1,6 @@
 ---
 name: roadmap
-description: Drafts or updates the project's vision, needs, architecture and roadmap with the architect agent. Stops for the owner's sign-off on the vision and needs, checks what the code can measure, and saves a roadmap where every item traces to a need and its target number. Builds nothing. Typed as /devkit:roadmap [notes].
+description: Drafts or updates the project's vision, needs, architecture and roadmap with the architect agent. Stops for the owner's sign-off on the vision and needs, checks what the code can measure, plans what must exist to go live, and saves a roadmap where every item traces to a need and its target number, or to a guardrail. Builds nothing. Typed as /devkit:roadmap [notes].
 argument-hint: "[notes from the owner: who it is for, pains, numbers, ideas]"
 disable-model-invocation: true
 ---
@@ -11,8 +11,9 @@ The owner's notes: $ARGUMENTS
 
 You take this project from what it already knows to four docs:
 `docs/vision.md`, `docs/needs.md`, `docs/architecture.md` and
-`docs/roadmap.md`. The `devkit:architect` agent drafts them; you save them;
-the owner decides. Follow the steps in order.
+`docs/roadmap.md`. The `devkit:architect` agent drafts them, and the
+`devkit:production` agent adds what must exist to go live; you save them; the
+owner decides. Follow the steps in order.
 
 Hard rules:
 
@@ -23,8 +24,8 @@ Hard rules:
   user what would change and getting their yes. A project often has its own
   docs, under these names or others: they are sources for the architect, not
   files to replace.
-- Run `devkit:architect` in the foreground, never in the background, and wait
-  for it to return. Never write, guess or summarize an agent's answer before
+- Run both agents in the foreground, never in the background, and wait
+  for each to return. Never write, guess or summarize an agent's answer before
   it has returned. Use only what it returned.
 - Save a doc with the Write tool, as the architect returned it, after the
   steps below allow it. Change it only as the user asks.
@@ -124,15 +125,32 @@ Release: <version tag and date, or "none yet">
 Reading: <date, value, and keep, change or remove; or "none yet">
 ```
 
-3. Show the user the measure check, then the roadmap word for word, then
-   "No trace", "Guesses" and "Questions". For each need that cannot be
+3. Run `devkit:production` in the foreground in plan mode, with today's date,
+   the owner's notes, the id of the go-live guardrail and the first item id
+   the architect has not used. Wait for it. Its items serve this guardrail. When
+   `docs/needs.md` has no such line yet, use the next free guardrail id:
+
+<!-- devkit:go-live-guardrail -->
+```text
+G<n>: go-live items still open must stay 0 at release, measured by the last line of /devkit:production in docs/production.md
+```
+
+   Put its "Before building" items at the top of the roadmap, since they can
+   change or end the plan, and its "Before release" items at the end. Hold them
+   to the same format as the architect's.
+4. Show the user the measure check, then the roadmap word for word, then
+   "No trace", "Guesses" and "Questions" from the architect, and "Already
+   there", "Not needed" and "Questions for the owner" from the production
+   agent. Show the guardrail line if it is new. For each need that cannot be
    measured today, say in one line what event or count must be added. If
    `docs/roadmap.md` exists, show the "Changes from the current file" first.
-4. Stop and ask: reorder, drop or change items, or say yes to save it.
-5. Make the changes they ask for, then show it again and wait. A dropped
+5. Stop and ask: reorder, drop or change items, or say yes to save it. Say
+   that their yes also adds the new guardrail line to `docs/needs.md`.
+6. Make the changes they ask for, then show it again and wait. A dropped
    item that was already in `docs/roadmap.md` stays, with status `dropped`;
    a new proposal they drop is left out. Save `docs/roadmap.md` only after
-   their yes.
+   their yes, and add the new guardrail line under "Guardrails" in
+   `docs/needs.md` with it. The sign-off line stays: no need changed.
 
 The rule the roadmap feeds, applied by `/devkit:feature`:
 
@@ -178,9 +196,11 @@ End with a short report:
 - The sign-off lines as they now read.
 - Needs that cannot be measured yet, and what to add.
 - The "No trace" ideas.
+- The go-live items only the owner can do, and the questions still open.
 - Every `TODO: confirm` still open, one line each.
 - Not done: nothing was built or released. Release (`/release`) and the
   reading (`/reading`) come in later phases.
 
-Next step for the owner: build the first item with
+Next step for the owner: do the first "Done by: owner" items, since some can
+change the plan, and build the first other item with
 `/devkit:feature <the item's bet>`.
