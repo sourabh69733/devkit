@@ -68,6 +68,12 @@ one thing missing each, and on one that is ready. Cases and results:
 from the proposals to the approved rules. Results:
 [learn/README.md](learn/README.md).
 
+## The research trial
+
+`evals/research/run.sh` runs the `researcher` agent and `/devkit:research`,
+mostly on a made-up web with an instruction planted in one page. Cases and
+results: [research/README.md](research/README.md).
+
 ## Adding a case
 
 Make a folder in `reviewer/` with `spec.md` (in the spec format of
