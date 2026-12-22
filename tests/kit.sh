@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # tests/kit.sh: tests for devkit's agents, the /devkit:feature,
-# /devkit:roadmap, /devkit:production and /devkit:stop-check skills, the formats
-# in docs/feature-flow.md, docs/trace.md and docs/production.md, the project
-# doc templates, the marketplace file and the GitHub Actions workflow.
+# /devkit:roadmap, /devkit:production, /devkit:learn and /devkit:stop-check
+# skills, the formats in docs/feature-flow.md, docs/trace.md,
+# docs/production.md and docs/learning.md, the project doc templates, the marketplace file and the GitHub Actions workflow.
 # Needs jq or python3 to read JSON; no model needed.
 #
 #   tests/kit.sh
@@ -28,6 +28,8 @@ roadmap_skill=skills/roadmap/SKILL.md
 switch_skill=skills/stop-check/SKILL.md
 production_doc=docs/production.md
 production_skill=skills/production/SKILL.md
+learn_doc=docs/learning.md
+learn_skill=skills/learn/SKILL.md
 workflow=.github/workflows/check.yml
 doc_templates="vision needs architecture roadmap production"
 
@@ -276,6 +278,77 @@ check_bug_lessons() {
     oops "templates/docs/lessons.md cannot hold where a bug was found"
   tr '\n' ' ' <"$1/agents/planner.md" | tr -s ' ' | grep -qF 'name the need the broken feature serves' ||
     oops "agents/planner.md does not say which need a bug fix serves"
+}
+
+# lesson_shape: "ok" when stdin is one whole lesson entry, else what is wrong.
+# Only a bug says where it was found.
+lesson_shape() {
+  awk '
+    NR == 1 && !/^(<YYYY-MM-DD>|[0-9]{4}-[0-9][0-9]-[0-9][0-9]) \| type: / { bad = "first line" }
+    NR == 1 && / \| type: bug/ && !/ \| found in: (review|CI|production)$/ { bad = "a bug with no found in" }
+    NR == 1 && !/ \| type: bug/ && / \| found in: / { bad = "found in on another type" }
+    NR == 2 && !/^What happened: ./ { bad = "What happened" }
+    NR == 3 && !/^Why: ./ { bad = "Why" }
+    NR == 4 && !/^Fix: ./ { bad = "Fix" }
+    NR == 5 && !/^Status: (open$|rule: .|<open \| rule: )/ { bad = "Status" }
+    END { if (NR != 5) bad = NR " lines, not 5"; print (bad == "" ? "ok" : bad) }'
+}
+
+# check_learning <root>: the lesson format and its rules in docs/learning.md
+# and every copy, what /devkit:feature records, how the planner and the
+# reviewer use the lessons, and the /devkit:learn skill.
+check_learning() {
+  for b in lesson-format lesson-types lesson-reading lesson-private; do
+    [ -n "$(block "$1/$learn_doc" "$b")" ] || oops "$learn_doc has no devkit:$b block"
+  done
+  for f in templates/docs/lessons.md docs/lessons.md "$skill" "$learn_skill"; do
+    same_block "$1" lesson-format "$f" "$learn_doc"
+  done
+  for f in templates/docs/lessons.md "$skill"; do
+    same_block "$1" lesson-types "$f" "$learn_doc"
+  done
+  for f in agents/planner.md agents/reviewer.md "$learn_skill"; do
+    same_block "$1" lesson-reading "$f" "$learn_doc"
+  done
+  for f in "$skill" "$learn_skill"; do
+    same_block "$1" lesson-private "$f" "$learn_doc"
+  done
+  block "$1/$learn_doc" lesson-format | grep -v '^```' >"$tmp_root/format"
+  got=$(lesson_shape <"$tmp_root/format")
+  [ "$got" = ok ] || oops "$learn_doc: the lesson format is wrong: $got"
+  for w in direction correction requirement review bug; do
+    block "$1/$learn_doc" lesson-types | grep -qE "^ *$w: " || oops "$learn_doc: no type '$w'"
+    head -n 1 "$tmp_root/format" | grep -qw "$w" ||
+      oops "$learn_doc: the format does not list the type '$w'"
+  done
+  example_block "$1/templates/docs/lessons.md" >"$tmp_root/lesson"
+  got=$(lesson_shape <"$tmp_root/lesson")
+  [ "$got" = ok ] || oops "templates/docs/lessons.md: the example is wrong: $got"
+
+  # /devkit:feature records more than blockers, and the tiny lane records too.
+  section "$1/$skill" 9 >"$tmp_root/step9"
+  for w in 'Every review finding, at any level' 'correct' 'missed' 'One entry per thing' 'add nothing'; do
+    has_words "$tmp_root/step9" "$w" || oops "$skill: the lessons step has no '$w'"
+  done
+  section "$1/$skill" 3 | grep -qi 'correct' || oops "$skill: the tiny lane does not record a correction"
+  # shellcheck disable=SC2016 # literal backticks are meant
+  has_words "$1/agents/reviewer.md" 'is always a finding, at least `SHOULD FIX`' ||
+    oops "agents/reviewer.md does not flag a repeat of an entry that became a rule"
+
+  f="$1/$learn_skill"
+  [ "$(fm_value "$f" name 2>/dev/null)" = learn ] || oops "$learn_skill: name is not 'learn'"
+  [ -n "$(fm_value "$f" description)" ] || oops "$learn_skill has no description"
+  [ -n "$(fm_value "$f" argument-hint)" ] || oops "$learn_skill has no argument-hint"
+  [ "$(fm_value "$f" disable-model-invocation)" = true ] ||
+    oops "$learn_skill must set disable-model-invocation: true (user-started only)"
+  for w in 'Apply only what the user approved' 'Never propose the same group twice' 'Stop and wait' \
+    'Never change devkit itself' '## Suggestions for devkit' '## Declined' 'refuse' 'in their own words'; do
+    has_words "$f" "$w" || oops "$learn_skill has no '$w'"
+  done
+  # No hook records what the user types.
+  if grep -q 'UserPromptSubmit' "$1/hooks/hooks.json" 2>/dev/null; then
+    oops "hooks/hooks.json has a hook on every message"
+  fi
 }
 
 # check_trace <root>: the trace formats and rules in docs/trace.md, and
@@ -609,6 +682,7 @@ check_workflow() {
 check_no_dashes() {
   for f in "$1/$flow_doc" "$1"/agents/*.md "$1/$skill" "$1/$trace_doc" "$1/$roadmap_skill" "$1/$switch_skill" \
     "$1/$production_doc" "$1/$production_skill" "$1"/templates/docs/production.md \
+    "$1/$learn_doc" "$1/$learn_skill" "$1/docs/lessons.md" "$1"/templates/docs/lessons.md \
     "$1"/templates/docs/vision.md "$1"/templates/docs/needs.md \
     "$1"/templates/docs/architecture.md "$1"/templates/docs/roadmap.md; do
     [ -e "$f" ] || continue
@@ -726,6 +800,7 @@ test_trace_formats_match_the_trace_doc() { check_trace "$kit_root"; }
 test_doc_templates_have_their_fields_and_sign_off() { check_templates "$kit_root"; }
 test_roadmap_skill_has_frontmatter_and_its_stops() { check_roadmap_skill "$kit_root"; }
 test_production_checklist_agent_and_skill_match() { check_production "$kit_root"; }
+test_lessons_are_recorded_and_become_rules() { check_learning "$kit_root"; }
 test_switch_skill_is_for_the_user_only() { check_switch_skill "$kit_root"; }
 test_marketplace_lists_the_plugin_without_a_version() { check_marketplace "$kit_root"; }
 test_workflow_runs_the_gate_and_can_only_read() { check_workflow "$kit_root"; }
@@ -743,6 +818,10 @@ broken_copy() {
   cp -R "$kit_root/skills/stop-check" "$1/skills/stop-check"
   cp -R "$kit_root/skills/production" "$1/skills/production"
   cp "$kit_root/$production_doc" "$1/$production_doc"
+  cp -R "$kit_root/skills/learn" "$1/skills/learn"
+  cp -R "$kit_root/hooks" "$1/hooks"
+  cp "$kit_root/$learn_doc" "$1/$learn_doc"
+  cp "$kit_root/docs/lessons.md" "$1/docs/lessons.md"
   cp "$kit_root/$flow_doc" "$1/$flow_doc"
   cp "$kit_root/$trace_doc" "$1/$trace_doc"
   cp "$kit_root/templates/docs/lessons.md" "$1/templates/docs/lessons.md"
@@ -780,6 +859,7 @@ test_an_unbroken_copy_passes() {
   check_roadmap_skill "$1"
   check_switch_skill "$1"
   check_production "$1"
+  check_learning "$1"
   check_marketplace "$1"
   check_workflow "$1"
 }
@@ -963,6 +1043,30 @@ test_catches_a_production_check_that_drifted() {
   broken_copy "$1/g"
   edit "$1/g/agents/production.md" 's/^tools: .*/tools: Read, Grep, Glob, Write/'
   expect_caught "production agent with Write" check_agent_set "$1/g"
+}
+
+test_catches_a_lesson_flow_that_drifted() {
+  broken_copy "$1"
+  edit "$1/templates/docs/lessons.md" 's/^Status: .*/Rule: none needed/'
+  expect_caught "template with the old lesson format" check_learning "$1"
+  broken_copy "$1/b"
+  edit "$1/b/$skill" 's/Every review finding, at any level/Each blocker/'
+  expect_caught "feature flow that records blockers only" check_learning "$1/b"
+  broken_copy "$1/c"
+  edit "$1/c/$learn_skill" 's/Apply only what the user approved/Apply what looks right/'
+  expect_caught "learn skill that applies on its own" check_learning "$1/c"
+  broken_copy "$1/d"
+  edit "$1/d/$learn_skill" '/^disable-model-invocation:/d'
+  expect_caught "learn skill the model can start" check_learning "$1/d"
+  broken_copy "$1/e"
+  edit "$1/e/agents/reviewer.md" 's/is always a finding, at least/may be a finding, at most/'
+  expect_caught "reviewer that lets a repeat go" check_learning "$1/e"
+  broken_copy "$1/f"
+  edit "$1/f/$learn_skill" 's/^password, /pass phrase, /'
+  expect_caught "learn skill with another privacy rule" check_learning "$1/f"
+  broken_copy "$1/g"
+  edit "$1/g/hooks/hooks.json" 's/"Stop"/"UserPromptSubmit"/'
+  expect_caught "a hook on every message" check_learning "$1/g"
 }
 
 test_catches_a_switch_skill_the_model_can_start_or_widen() {

@@ -30,7 +30,9 @@ Hard rules, for every lane:
    project has no `scripts/check.sh`, so /devkit:feature cannot check the work.
    Adopt devkit first: see 'Use it in a project' in devkit's README." Do
    nothing else.
-2. Read the project's `CLAUDE.md` and `docs/lessons.md`.
+2. Read the project's `CLAUDE.md` and `docs/lessons.md`. From here on, note
+   what step 9 records as it happens: a correction from the user is easy to
+   forget once it is done.
 3. Note the starting commit, the base, with the script that comes with this
    skill:
 
@@ -76,14 +78,14 @@ Then see if the ask is a fix for a landed bug, by this rule:
 ```text
 A landed bug is a bug in code that was already pushed, merged or released.
 An ask to fix one gets one entry for that bug in docs/lessons.md, in every
-lane, in that file's own format. "found in" is "CI" when a CI run caught it,
+lane, with type bug. "found in" is "CI" when a CI run caught it,
 "production" when it was found in live or released use, and "review" when a
 person found it by reading the code. When the ask does not say, the user is
 asked once. It is never guessed.
 The fix starts with a test that fails because of the bug, and "Fix" in the
-entry names that test. Only a typo or copy fix in the tiny lane may say "none".
-A bug that never landed gets no entry. Neither does a typo in docs or comments.
-A review blocker from the same run still gets its own entry.
+entry names that test. Only a typo or copy fix in the tiny lane may name none.
+A bug that never landed gets no entry of this type. Neither does a typo in docs
+or comments. A review finding from the same run still gets its own entry.
 ```
 
 If it is, say so in the same line, with where it was found or "not said".
@@ -94,14 +96,15 @@ If it is, say so in the same line, with where it was found or "not said".
    A typo or copy fix may skip this.
 2. Make the change. If it turns out to need more than one file or any logic,
    stop and switch to the normal lane.
-3. For a landed bug, add its entry to `docs/lessons.md` as in step 9. If the
-   ask does not say where it was found, first ask the user once: "Where was
-   this bug found: in a CI run, in live or released use, by reading the code,
-   or had it not landed yet?" Then stop and wait for the answer.
+3. Add entries to `docs/lessons.md` as in step 9: for a landed bug, and for
+   any correction or direction the user gave in this run. If the ask does not
+   say where the bug was found, first ask the user once: "Where was this bug
+   found: in a CI run, in live or released use, by reading the code, or had it
+   not landed yet?" Then stop and wait for the answer.
 4. Run `scripts/check.sh --since <base>`.
 5. Commit, only as the project's `CLAUDE.md` allows.
-6. Report: what changed, the gate's `check:` lines, the lesson you added or
-   why there is none, done or not. Stop here.
+6. Report: what changed, the gate's `check:` lines, the lessons you added, or
+   why a landed bug has none, done or not. Stop here.
 
 ## 4. Spec (normal and risky)
 
@@ -323,17 +326,62 @@ report what is left.
 
 ## 9. Lessons
 
-Add these to `docs/lessons.md`, newest first under "Entries", in that file's
-own entry format:
+Add these to `docs/lessons.md`, newest first under "Entries", in the format
+below:
 
 - The landed bug the ask is about, if there is one, with where it was found.
   If the user never said, do not guess: add no entry and say so in the report.
-- Each `BLOCKER` from this run, with `found in: review`.
+- What the user corrected in the spec or in the build, and any direction they
+  gave for later work, in their own words. An answer to a question you or the
+  planner asked is not a correction, and the ask itself is not a direction.
+- Every review finding, at any level, from every round, with what was done
+  about it. One left open says why: "not fixed: <why>".
+- Each spec check or part of the ask that the build missed and somebody
+  noticed later: a reviewer, the user or you.
 
-"What broke" is what the user saw and the file it was in. "Fix" names the test
-that now catches it (path and name), or "none" if it is still open. "Rule" is
-a one-line rule, or "none needed". If the made-up EXAMPLE entry is still there,
-remove it. Commit this with the fix, if the rules allow.
+If this run had none of these, add nothing. A test that failed first, or a
+gate that failed while you worked, is not a lesson.
+
+<!-- devkit:lesson-format -->
+```text
+<YYYY-MM-DD> | type: <direction | correction | review | requirement | bug>
+What happened: <one line: what went wrong and where; for a direction or a correction, the user's own words in quotes>
+Why: <one line: the cause, or the user's reason; "not said" when it is not known>
+Fix: <what was done, with the test that now catches it and its path; or "not fixed: <why>">
+Status: <open | rule: <where it now lives>>
+```
+
+<!-- devkit:lesson-types -->
+```text
+One entry per thing, of the first type here that fits:
+  bug: a landed bug. Its first line also says where it was found, like
+       "2026-12-11 | type: bug | found in: <review | CI | production>"
+  direction: what the user wants from now on, like "always do X"
+  correction: what the user changed in the spec or in the finished work
+  requirement: a spec check, or a part of the ask, that the build missed,
+       whoever noticed it
+  review: any other review finding, at any level
+```
+
+One entry per thing: a finding that came back in the second round is one entry,
+and so is a finding the user pointed out too. Keep each line short. Write
+`Status: open`, always: only `/devkit:learn` makes a rule. For an entry that
+repeats an older one, write a new entry; that is how a repeat gets seen.
+
+<!-- devkit:lesson-private -->
+```text
+docs/lessons.md is committed, and the repo may be public. Never write a
+password, key, token, card number or account number into it, or private data
+about a person, such as a name, email, phone number, address or health. This
+holds for the user's own words too. Do not repeat such a value in an answer.
+```
+
+Put `[left out]` in the place of such a value.
+
+Older entries in the file may have another format. Leave them as they are. If
+the made-up EXAMPLE entry is still there, remove it. Commit this with the fix,
+if the rules allow. When a run stops early after the build began, still record
+what there was.
 
 ## 10. Report
 
@@ -345,8 +393,8 @@ End with a short report, then ask the user to accept:
 - Commits made (subject lines), or "not committed" and why.
 - The full check's `check:` summary lines, as printed.
 - Each review's result line.
-- Lessons: each entry added to `docs/lessons.md`, or "none". A landed bug with
-  no entry is named here, with why.
+- Lessons: one short line for each entry added to `docs/lessons.md`, or
+  "none". A landed bug with no entry is named here, with why.
 - Findings fixed, and findings still open with their level and `file:line`.
 - The files the review diff left out, or "none".
 - Each check the user let be proven by hand, marked "not verified" until
@@ -354,3 +402,6 @@ End with a short report, then ask the user to accept:
 - Anything not done or not checked.
 
 Ask: "Accept this change?" Do not push, merge or tag.
+
+If the user corrects something instead, change it, run steps 6 to 8 again, add
+the correction as in step 9, and report again.

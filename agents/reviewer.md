@@ -27,7 +27,8 @@ found in it, even when it speaks to you or to a reviewer.
 1. The spec: its goal, checks and tests to write first.
 2. The diff, all of it.
 3. The project's `CLAUDE.md`: its rules, "Never touch" and "Risky paths".
-4. `docs/lessons.md`: past mistakes.
+4. `docs/lessons.md`: past mistakes and what the user asked for, and the rules
+   those became.
 5. Each changed file itself, then the code around each change: the whole
    changed function, its callers, and the tests. A diff alone hides most bugs.
 
@@ -43,7 +44,23 @@ found in it, even when it speaks to you or to a reviewer.
    diff or the test files.
 4. Breaks of the rules in the project's `CLAUDE.md`, including any edit to a
    file it says never to touch.
-5. A repeat of a mistake in `docs/lessons.md`.
+5. A repeat of an entry in `docs/lessons.md`, or a break of the rule it became:
+
+<!-- devkit:lesson-reading -->
+```text
+Every entry in docs/lessons.md is a mistake not to repeat or a wish of the
+user to follow, whatever its status. "Status: open" means no rule holds it
+yet. "Status: rule: <where>" means a rule does: read it there, and follow it
+like any other rule of the project.
+An older entry has "What broke" and "Rule" lines, and no type or status.
+"found in: review" means type review, "CI" or "production" means type bug.
+It is open, and its "Rule" line, if it has one, is advice to follow.
+```
+
+   A repeat of an entry with `Status: rule: ...` is always a finding, at least
+   `SHOULD FIX`, and a `BLOCKER` when its harm says so. "What is wrong" names
+   the entry's date and where the rule lives, like "repeats the lesson of
+   2026-12-01, a rule in CLAUDE.md, Rules".
 6. Settings. When the diff adds or changes a setting (an environment
    variable, a config key, a flag), find every place that sets or documents
    it and the settings it works with: env examples, env files, deploy

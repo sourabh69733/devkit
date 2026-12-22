@@ -34,7 +34,8 @@ Which steps each lane runs:
 | Reviewer | | yes | yes |
 | Security | | | yes |
 | A landed bug the ask fixes goes into `docs/lessons.md` | yes | yes | yes |
-| Each blocker goes into `docs/lessons.md` | | yes | yes |
+| Your corrections and directions go into `docs/lessons.md` | yes | yes | yes |
+| Every review finding, and each check the build missed, goes there too | | yes | yes |
 | Short report, you accept | report only | yes | yes |
 
 How the lane is picked, from the ask and the files it will touch. First,
@@ -69,18 +70,21 @@ that had already landed, the run logs it, so the project learns from it too:
 ```text
 A landed bug is a bug in code that was already pushed, merged or released.
 An ask to fix one gets one entry for that bug in docs/lessons.md, in every
-lane, in that file's own format. "found in" is "CI" when a CI run caught it,
+lane, with type bug. "found in" is "CI" when a CI run caught it,
 "production" when it was found in live or released use, and "review" when a
 person found it by reading the code. When the ask does not say, the user is
 asked once. It is never guessed.
 The fix starts with a test that fails because of the bug, and "Fix" in the
-entry names that test. Only a typo or copy fix in the tiny lane may say "none".
-A bug that never landed gets no entry. Neither does a typo in docs or comments.
-A review blocker from the same run still gets its own entry.
+entry names that test. Only a typo or copy fix in the tiny lane may name none.
+A bug that never landed gets no entry of this type. Neither does a typo in docs
+or comments. A review finding from the same run still gets its own entry.
 ```
 
 The user is asked together with the spec approval. The tiny lane has no spec,
 so there it asks before its report.
+
+The format of an entry, its types and what else is recorded are in
+[learning.md](learning.md). `/devkit:learn` turns repeats into rules.
 
 The trace rule below never stops a fix for a landed bug. "Serves" names the
 need the broken feature serves, or reads `bug fix: <what is broken>` when there
