@@ -56,6 +56,10 @@ Updated 2026-12-17.
   `production` agent, a go-live step in `/devkit:roadmap`, and
   `/devkit:production`. Trials in `evals/production/`. `/release` will run the
   same check and stop on a missing item.
+- Learning, added on 2026-12-22: built, not used on a real project yet.
+  `/devkit:feature` records corrections, directions, every review finding and
+  what the build missed; `/devkit:learn` turns repeats into rules you approve.
+  Defined in [learning.md](learning.md), with a trial in `evals/learn/`.
 - Phase 6: not started.
 
 ## Goal
@@ -88,7 +92,8 @@ A feature with no way to measure it is a review blocker.
 Shared, in devkit (a Claude Code plugin, with its own version tags):
 
 - 5 agents: architect, planner, production, reviewer, security
-- 5 commands: `/roadmap`, `/feature`, `/production`, `/release`, `/reading`
+- 6 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/release`,
+  `/reading`
 - 2 hooks: block edits to protected files, fast check on stop
 - Templates for the project files
 
@@ -96,7 +101,7 @@ Owned by each project:
 
 - `CLAUDE.md`: rules, under 100 lines
 - `scripts/check.sh`: the one gate, pass or fail
-- `docs/lessons.md`: past mistakes
+- `docs/lessons.md`: past mistakes, and what you asked for
 - `docs/vision.md`, `docs/needs.md`, `docs/architecture.md`, `docs/roadmap.md`
   (from phase 3)
 - `docs/production.md`: what is missing to go live, and what the owner confirmed
@@ -120,7 +125,8 @@ Exit 0 is pass. The last lines show one row per stage. Full rules:
 Ask, planner writes the spec, you approve it, build (tests first), full check,
 review by 2 fresh agents (reviewer and security), you accept. You decide twice:
 what gets built and whether it is good enough. Review blockers get at most 2
-fix rounds, and each is logged in `docs/lessons.md`.
+fix rounds. Your corrections and every finding are logged in
+`docs/lessons.md`.
 
 Three lanes keep small changes cheap:
 
@@ -151,11 +157,15 @@ the previous tag. Pushing to GitHub and saying yes to the deploy stay with you.
 
 ## The lessons loop
 
-Every bug found in review, CI or production goes into `docs/lessons.md`, then
-becomes a test or a one-line rule. `/devkit:feature` logs its own review
-blockers, and the bug itself when the ask is a fix for one that had already
-landed. A lesson that keeps coming back moves into
-`CLAUDE.md`; one true for every project moves into the kit's agents.
+`/devkit:feature` logs into `docs/lessons.md` what you correct, what you want
+from now on, every review finding, what the build missed, and the bug itself
+when the ask is a fix for one that had already landed.
+`/devkit:learn add "<direction>"` logs one thing from you at any time.
+
+`/devkit:learn` groups the open lessons and proposes a test or a one-line rule
+in `CLAUDE.md` for each group. A lesson true for every project becomes a
+written suggestion for the kit. You approve each one, and its entries then say
+where the rule lives. The planner and the reviewer follow both.
 
 ## How we know it works
 

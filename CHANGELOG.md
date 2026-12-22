@@ -54,6 +54,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `/devkit:production`, user-started only: runs the check, saves it to the project's `docs/production.md` and asks the owner to confirm what the repo cannot show. Template: `templates/docs/production.md`.
   - `/devkit:roadmap` runs plan mode and puts go-live items on the roadmap under the go-live guardrail, so the trace rule accepts them. The reviewer asks for no event in the code for that guardrail.
   - Trials in `evals/production/`. `/release` is not built yet; it will run the check and stop on a missing item.
+- Learning from everything, not only bugs:
+  - `docs/learning.md`: the lesson format (type, what happened, why, fix, status), five types (direction, correction, review, requirement, bug), how agents read lessons, what must stay out of them, and how one becomes a rule. Copies are kept in step by `tests/kit.sh`. Entries in the older format still count, as open.
+  - `/devkit:feature` records the user's corrections and directions in their words, every review finding with what was done about it, and what the build missed. Until now it recorded blockers and landed bugs only. The tiny lane records corrections too.
+  - `/devkit:learn`, user-started only: `add "<direction>"` records one direction and refuses text with a secret or private data; with no argument it groups the open lessons and proposes a rule, a test or a written suggestion for devkit for each group, and applies only what the user approves. A group that became a rule or was declined is not proposed again.
+  - The planner and the reviewer follow the rules that lessons became. The reviewer reports a repeat of such a lesson as at least `SHOULD FIX`.
+  - `docs/lessons.md`: devkit's own lessons file.
+  - The trial in `evals/learn/`, and the reviewer case `g-repeats-a-rule`. `evals/run.sh` takes `expect: any`.
 
 ### Changed
 

@@ -31,9 +31,9 @@ The rule: no trace, no build. A fix for a bug that already landed is exempt.
 | 7. Reading | `/reading`, 7 days later | did the number move? keep, change or remove |
 
 Steps 2 to 5 run as one command: `/devkit:feature`.
-Every bug found in review, CI or production becomes a test or a one-line rule
-in the project's `docs/lessons.md`. Blockers from a review go in by
-themselves. For a bug found later, in CI or in live use, run `/devkit:feature`
+Along the way it records lessons in the project's `docs/lessons.md`: your
+corrections and directions, every review finding, and what the build missed.
+`/devkit:learn` turns repeats into rules or tests, with your yes. For a bug found later, in CI or in live use, run `/devkit:feature`
 on the fix, however small: it starts with a test that fails because of the
 bug, and logs the lesson.
 
@@ -42,9 +42,9 @@ bug, and logs the lesson.
 Shared, in this repo:
 
 - 5 agents: architect, planner, production, reviewer, security (all built)
-- 5 commands: `/roadmap`, `/feature`, `/production`, `/release`, `/reading`
-  (the first three are built, as the skills `/devkit:roadmap`,
-  `/devkit:feature` and `/devkit:production`)
+- 6 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/release`,
+  `/reading` (the first four are built, as the skills `/devkit:roadmap`,
+  `/devkit:feature`, `/devkit:production` and `/devkit:learn`)
 - 2 hooks: block edits to protected files, fast check when the agent stops
   (both built, see [The hooks](#the-hooks))
 - Templates for the project files below (built for all but the deploy and
@@ -54,7 +54,7 @@ In each project that uses the kit:
 
 - `CLAUDE.md`: that project's rules
 - `scripts/check.sh`: that project's own lint, test and build commands
-- `docs/lessons.md`: that project's mistakes
+- `docs/lessons.md`: that project's mistakes, and what you asked for
 - `docs/vision.md`, `docs/needs.md`, `docs/architecture.md`, `docs/roadmap.md`:
   why, for whom, how, in what order (from phase 3)
 - `docs/production.md`: what is still missing to go live, and what the owner
@@ -162,16 +162,19 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `docs/feature-flow.md` | The lanes, the spec, the finding and the result lines |
 | `docs/trace.md` | The trace: ids, the need and roadmap item formats, sign-off, "no trace, no build" |
 | `docs/production.md` | The go-live checklist, its statuses, the result line and the go-live guardrail |
+| `docs/learning.md` | The lesson format, its types, and how a lesson becomes a rule |
+| `docs/lessons.md` | devkit's own lessons |
 | `agents/` | `architect`, `planner`, `production`, `reviewer`, `security`: read only, no shell |
 | `skills/feature/SKILL.md` | `/devkit:feature`: lane, spec, trace check, tests first, check, review |
 | `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, go-live items, roadmap |
 | `skills/production/SKILL.md` | `/devkit:production`: checks what is still missing to go live, user-started only |
+| `skills/learn/SKILL.md` | `/devkit:learn`: records a direction, and turns repeated lessons into rules you approve, user-started only |
 | `hooks/hooks.json` | Turns on the two hooks: the guard for secret files and the fast check at the end of a turn |
 | `scripts/guard-files.sh`, `scripts/stop-check.sh` | The hook scripts; `scripts/hook-json.sh` reads and writes JSON for both |
 | `skills/stop-check/SKILL.md` | `/devkit:stop-check`: switches the stop hook off or on for one session, user-started only |
 | `tests/hooks.sh` | Tests for the hooks, no model needed |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
-| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap`, the production check, the growth skills, the hooks |
+| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, the growth skills, the hooks |
 | `tests/run.sh` | Tests for the template gate and the growth files |
 
 ```text
@@ -183,17 +186,19 @@ devkit/
   docs/
     feature-flow.md, trace.md
     production.md
+    learning.md, lessons.md
     gate-contract.md
     growth.md
     plan.md, plan.html
   evals/
     run.sh, README.md
-    reviewer/base/, a-logic-bug/, b-untested-check/, c-clean/, d-setting-clash/
-    feature/, roadmap/, production/, growth/, hooks/
+    reviewer/base/, a-logic-bug/, b-untested-check/, c-clean/, d-setting-clash/,
+      e-missing-measure/, f-fix-adds-more/, g-repeats-a-rule/
+    feature/, roadmap/, production/, learn/, growth/, hooks/
   hooks/hooks.json
   scripts/check.sh, guard-files.sh, stop-check.sh, hook-json.sh
   skills/feature/SKILL.md, roadmap/SKILL.md, production/SKILL.md
-  skills/stop-check/SKILL.md
+  skills/learn/SKILL.md, stop-check/SKILL.md
   skills/brand/SKILL.md, reach/SKILL.md, feedback/SKILL.md
   templates/
     CLAUDE.md
@@ -270,6 +275,8 @@ chmod +x scripts/check.sh
    the top of the file.
 2. In `CLAUDE.md`, fill every `<...>` blank.
 3. In `docs/lessons.md`, delete the example entry when the first real one lands.
+   A project with an older `docs/lessons.md` can keep it: old entries still
+   count. To show the new format there, copy the "Entry format" part.
 4. Run `scripts/check.sh` until the last line is `check: RESULT PASS (full)`.
 
 Then the four product docs: `docs/vision.md`, `docs/needs.md`,
@@ -325,6 +332,32 @@ run the same check and stop on a missing item. The rules are in
 [docs/production.md](docs/production.md), the trials in
 [evals/production/README.md](evals/production/README.md).
 
+## Try /devkit:learn on a project
+
+To record something you want from now on, in your words:
+
+```text
+/devkit:learn add "never send a reminder at night"
+```
+
+To turn the lessons so far into rules:
+
+```text
+/devkit:learn
+```
+
+It groups the open lessons and proposes one thing for each group: a rule in
+`CLAUDE.md`, a test, or a suggestion for devkit, which is only written down.
+You say yes or no to each, and nothing changes before that. A lesson that
+became a rule says where the rule lives, and is not proposed again. Neither is
+one you declined. No hook records what you type.
+
+`docs/lessons.md` is committed, and in a public repo everyone can read your
+words there. `add` refuses text with a password, a key or private data in it,
+but a model decides that, so do not count on it. The rules are in
+[docs/learning.md](docs/learning.md), the trial in
+[evals/learn/README.md](evals/learn/README.md).
+
 ## Try /devkit:feature on a project
 
 The project needs the three files from above, with a full check that passes.
@@ -377,12 +410,14 @@ tried yet.
 `tests/kit.sh`, run by the gate, checks the agents, the skills and the doc
 templates with no model: their frontmatter, read-only tools, the template
 fields and sign-off line, the marketplace file, the workflow, and that every copy of a
-format matches `docs/feature-flow.md`, `docs/trace.md` or `docs/production.md`. `tests/hooks.sh`, also
+format matches `docs/feature-flow.md`, `docs/trace.md`, `docs/production.md`
+or `docs/learning.md`. `tests/hooks.sh`, also
 run by the gate, feeds the two hooks the JSON Claude Code would send. The
 trials call a model, so they run only by hand: see [evals/README.md](evals/README.md),
 [evals/feature/README.md](evals/feature/README.md),
 [evals/roadmap/README.md](evals/roadmap/README.md),
 [evals/production/README.md](evals/production/README.md),
+[evals/learn/README.md](evals/learn/README.md),
 [evals/growth/README.md](evals/growth/README.md) and
 [evals/hooks/README.md](evals/hooks/README.md).
 
