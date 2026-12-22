@@ -86,7 +86,9 @@ Rules:
 - "Serves": follow the trace rule below. `docs/needs.md` is signed off when
   its last line is a "Signed off:" line that is not "not yet". Name only a
   need with status `open`, and only when building this should move its
-  number; never stretch an ask to fit a need. Add the roadmap item whose bet
+  number; never stretch an ask to fit a need. An ask that is an item on
+  `docs/roadmap.md` serves what its "Need" line names, also when that is a
+  guardrail. Add the roadmap item whose bet
   this is, if there is one. When the needs are signed off and nothing fits,
   write "no trace" and name the missing need in "Questions for you". With no
   signed-off `docs/needs.md`, write the need if one fits, or "not stated".
