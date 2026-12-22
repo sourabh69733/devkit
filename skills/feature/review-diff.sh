@@ -16,6 +16,11 @@
 #       "left out: <path>" after the path. A noted file that was changed since
 #       the start is kept in.
 #
+# Each line inside a hunk starts with its line number in the file as it is now:
+# "L8 +new line", "L9  same line", "L- -removed line". Without it, a reviewer
+# takes the line number of the diff file. So this diff is for reading, not for
+# "git apply".
+#
 # The files under git's own folder are never committed, and in a normal clone
 # they sit inside the project, so the agents can read them without a prompt.
 #
@@ -61,6 +66,32 @@ start_list="$out_dir/untracked-at-start-$base"
 diff_file="$out_dir/review.diff"
 left_out="$out_dir/left-out"
 
+cannot_write() {
+  printf 'review-diff.sh: could not write %s\n' "$diff_file" >&2
+  exit 1
+}
+
+# number_lines: reads a diff, writes it with the file's line numbers. It counts
+# the lines each hunk header promises, so a line like "--- x" inside a hunk is
+# not taken for a file header.
+number_lines() {
+  LC_ALL=C awk '
+    old > 0 || new > 0 {
+      mark = substr($0, 1, 1)
+      if (mark == "-") { print "L- " $0; old--; next }
+      if (mark == "+") { print "L" at " " $0; at++; new--; next }
+      if (mark != "\\") { print "L" at " " $0; at++; old--; new--; next }
+    }
+    /^@@ / {
+      split($2, a, ","); split($3, b, ",")
+      old = ($2 ~ /,/) ? a[2] + 0 : 1
+      new = ($3 ~ /,/) ? b[2] + 0 : 1
+      at = substr(b[1], 2) + 0
+    }
+    { print }
+  '
+}
+
 # unchanged_since_start <path>: true when --start noted the file for this
 # base and its content is the same now.
 unchanged_since_start() {
@@ -86,10 +117,9 @@ unchanged_since_start() {
     git diff --no-index -- /dev/null "$f"
     [ $? -le 1 ] || exit 1
   done
-} >"$diff_file" || {
-  printf 'review-diff.sh: could not write %s\n' "$diff_file" >&2
-  exit 1
-}
+} >"$diff_file.raw" || cannot_write
+number_lines <"$diff_file.raw" >"$diff_file" || cannot_write
+rm -f "$diff_file.raw"
 
 printf '%s\n' "$diff_file"
 cat "$left_out"

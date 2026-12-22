@@ -232,6 +232,7 @@ The reviewer and the security agent both report findings in this format.
 <!-- devkit:finding-format -->
 ```text
 <LEVEL> <file>:<line>
+Code: <that line of the file, copied; "hidden" when it holds a secret>
 What is wrong: <one or two lines>
 How it fails: <concrete steps or input, and what happens then>
 Missing test: <yes or no>
@@ -261,7 +262,8 @@ Rules for findings:
   `BLOCKER src/a.py:10, src/b.py:22`.
 - Blockers first, then should fix, then notes. A blank line between findings.
 - `<file>:<line>` is the line in the file as it is now, not a line number
-  inside the diff file.
+  inside the diff file. The review diff carries it on each line, like
+  `L8 +    return x`, and "Code" copies the line, so a wrong number shows.
 - With no findings, write the line `No findings.` instead.
 - Plain text. No code fences around the findings or the last line.
 - Write nothing else: no summary of what you checked, no headings. The

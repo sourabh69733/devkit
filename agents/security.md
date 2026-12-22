@@ -68,6 +68,7 @@ Each finding in this format:
 <!-- devkit:finding-format -->
 ```text
 <LEVEL> <file>:<line>
+Code: <that line of the file, copied; "hidden" when it holds a secret>
 What is wrong: <one or two lines>
 How it fails: <concrete steps or input, and what happens then>
 Missing test: <yes or no>
@@ -90,9 +91,13 @@ for more features. It never makes a shipped bug smaller.
 
 Rules:
 
-- `<file>:<line>` is the line in the file as it is now. Open the file and
-  take the number from it: line numbers inside the diff file are not file
-  lines.
+- `<file>:<line>` is the line in the file as it is now. In the diff that is the
+  number after the `L`: `L8 +    return x` is line 8 of the file. The number
+  your Read tool puts in front of a line of the diff is not. For a file outside
+  the diff, open it and take the number from there.
+- "Code" is that same line, copied, so a wrong number shows. With several
+  places, copy the first one. For something missing, name and copy the line
+  where it belongs.
 - "How it fails" gives the request, input or steps and what leaks or breaks.
 - Never copy a real secret into a finding. Name the file and line only.
 - Group similar findings into one, with every place on the first line:

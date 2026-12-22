@@ -804,7 +804,7 @@ test_review_diff_saves_every_change_since_the_base() {
   [ "$code" -eq 0 ] || oops "review-diff.sh exited $code"
   want="$(cd "$1" && git rev-parse --absolute-git-dir)/devkit/review.diff"
   [ "$out" = "$want" ] || oops "review-diff.sh printed '$out', wanted '$want'"
-  for line in '+committed' '+staged' '+unstaged' '+untracked'; do
+  for line in 'L2 +committed' 'L2 +staged' 'L2 +unstaged' 'L1 +untracked'; do
     grep -qxF -- "$line" "$want" 2>/dev/null || oops "the review diff has no line '$line'"
   done
   # git ends a path with a space in it with a tab on this line.
@@ -815,6 +815,31 @@ test_review_diff_saves_every_change_since_the_base() {
   esac
   (cd "$1" && bash "$kit_root/skills/feature/review-diff.sh" no-such-ref >/dev/null 2>&1)
   [ $? -eq 2 ] || oops "a bad base did not exit 2"
+}
+
+# Each line of a hunk carries its line number in the file as it is now, so a
+# reviewer that never opens the file still names the right line.
+test_review_diff_numbers_lines_as_in_the_file() {
+  (
+    cd "$1" || exit 1
+    git init -q && seq 1 40 | sed 's/^/line /' >f.txt && printf 'x\n-- old\n' >g.sql &&
+      git add -A && git commit -q -m base &&
+      sed -e '3s/.*/three/' -e '10d' -e '30s/$/ and\
+++ more/' f.txt >f.new && mv f.new f.txt && printf 'x\n++ new\nno newline' >g.sql
+  ) || {
+    oops "could not set up the repo"
+    return
+  }
+  d=$(cd "$1" && bash "$kit_root/skills/feature/review-diff.sh" HEAD | head -n 1)
+  for line in 'L3 +three' 'L- -line 3' 'L- -line 10' 'L10  line 11' 'L30 +++ more' 'L31  line 31' \
+    'L- --- old' 'L2 +++ new' 'L3 +no newline' '+++ b/f.txt' '--- a/g.sql'; do
+    grep -qxF -- "$line" "$d" 2>/dev/null || oops "the review diff has no line '$line'"
+  done
+  grep -E '^L[0-9]+ ' "$d" | sed 's/^L//' | while read -r nr rest; do
+    case "$rest" in *'line '* | *three*) f=f.txt ;; *) continue ;; esac
+    [ "$(sed -n "${nr}p" "$1/$f")" = "${rest#+}" ] || printf '%s\n' "$nr $rest"
+  done >"$1/wrong"
+  [ ! -s "$1/wrong" ] || oops "numbers that do not match the file: $(tr '\n' '|' <"$1/wrong")"
 }
 
 test_review_diff_leaves_out_untracked_files_from_the_start() {
@@ -841,7 +866,7 @@ test_review_diff_leaves_out_untracked_files_from_the_start() {
   diff_file=$(printf '%s\n' "$out" | head -n 1)
   [ "$(printf '%s\n' "$out" | sed -n 2,\$p)" = "left out: other session/notes.md" ] ||
     oops "review-diff.sh did not report exactly the left-out file (got: $(printf '%s' "$out" | tr '\n' '|'))"
-  for line in '+mine' '+edited' '+change'; do
+  for line in 'L1 +mine' 'L2 +edited' 'L2 +change'; do
     grep -qxF -- "$line" "$diff_file" 2>/dev/null || oops "the review diff has no line '$line'"
   done
   if grep -qF 'noise' "$diff_file" 2>/dev/null; then
@@ -852,7 +877,7 @@ test_review_diff_leaves_out_untracked_files_from_the_start() {
   (cd "$1" && git commit -q -am more)
   out=$(cd "$1" && bash "$rd" "$(git -C "$1" rev-parse HEAD)")
   [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" = 1 ] || oops "a start list for another base was used"
-  grep -qxF '+noise' "$(printf '%s\n' "$out" | head -n 1)" 2>/dev/null ||
+  grep -qxF 'L1 +noise' "$(printf '%s\n' "$out" | head -n 1)" 2>/dev/null ||
     oops "with no start list for the base, an untracked file was left out"
   (cd "$1" && bash "$rd" --start extra >/dev/null 2>&1)
   [ $? -eq 2 ] || oops "two arguments did not exit 2"
