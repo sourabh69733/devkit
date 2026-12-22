@@ -496,8 +496,8 @@ check_marketplace() {
   fi
 }
 
-# check_workflow <root>: the GitHub Actions check runs the whole gate on every
-# push, may only read the repo, gets no secrets, and uses only GitHub's own
+# check_workflow <root>: the GitHub Actions check runs the whole gate on pushes
+# to main and pull requests into it, and on no other branch. It may only read the repo, gets no secrets, and uses only GitHub's own
 # actions at a full commit. Reads lines, not YAML, so it wants them as written.
 check_workflow() {
   w="$1/$workflow"
@@ -505,7 +505,12 @@ check_workflow() {
     oops "missing $workflow"
     return
   }
-  grep -qx 'on: push' "$w" || oops "$workflow does not run on every push"
+  runs_on=$(awk '/^[^ ]/ { on = ($0 == "on:"); next } on && NF' "$w")
+  [ "$runs_on" = "  push:
+    branches: [main]
+  pull_request:
+    branches: [main]" ] ||
+    oops "$workflow must run on pushes to main and pull requests into main, and nothing else"
   grep -qxE ' +- run: scripts/check\.sh' "$w" || oops "$workflow does not run the full gate"
   # A way to skip the gate or to pass when it fails.
   if grep -qE 'continue-on-error|[|][|]|^[ -]*if:' "$w"; then
@@ -882,7 +887,10 @@ test_catches_a_workflow_that_is_weaker_or_can_do_more() {
     if cmp -s "$1/$i/$workflow" "$kit_root/$workflow"; then oops "the edit changed nothing: $what"; fi
     expect_caught "workflow $what" check_workflow "$1/$i"
   done <<'EOF'
-that runs on pull requests only|s/^on: push$/on: pull_request/
+that runs on pushes to every branch|/^  push:$/,/branches/s/branches: .*/branches: ["**"]/
+that never runs on a pull request|/^  pull_request:$/,/branches/d
+that never runs on a push to main|/^  push:$/,/branches/d
+that runs pull request code with more rights|s/^  pull_request:$/  pull_request_target:/
 that runs the fast check|s/check\.sh$/check.sh --fast/
 that goes on after a fail|s/^    runs-on: .*/&, continue-on-error: true/
 that can write|s/contents: read/contents: write/
