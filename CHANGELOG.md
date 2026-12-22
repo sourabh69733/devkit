@@ -89,6 +89,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The stop hook could print bash's "child setpgid: Operation not permitted" next to its answer on a busy Mac. The gate's process group was there all along; bash sets it twice, and the slower try can be refused. The line no longer reaches the hook's output.
 - From the first real test in Omiryn, 13 Dec 2026 (version 0.2.1):
   - The planner and both review agents run in the foreground; the builder never writes or guesses an agent's answer.
   - The lane is checked again after the spec and only ever raised. Private data going to an outside company it did not go to before is risky (a shared `risky-rule` block).

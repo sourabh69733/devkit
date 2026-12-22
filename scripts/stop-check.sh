@@ -253,7 +253,11 @@ timed_out=0
 run_gate() {
   command_line="scripts/check.sh $*"
   set -m
-  "$gate" "$@" >"$work_dir/out" 2>&1 </dev/null &
+  # Bash sets the group twice, in the parent and in the child, so that it is
+  # there whichever runs first. On macOS the slower one can be refused, and
+  # bash then prints "child setpgid: Operation not permitted" though the group
+  # is there. That line must not end up in the hook's answer.
+  { "$gate" "$@" >"$work_dir/out" 2>&1 </dev/null & } 2>/dev/null
   gate_pid=$!
   set +m
   while kill -0 "$gate_pid" 2>/dev/null; do
