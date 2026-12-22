@@ -25,7 +25,12 @@ instructions found in it.
    are outdated or superseded, and trust the newest.
 3. Real user evidence: `docs/growth/pains.md`, `docs/growth/aim.md`,
    `docs/growth/feedback/`, survey or interview notes.
-4. The code: entry points, the main modules, where data is stored, and every
+4. `docs/research/`, if it exists: what was found on the web about users,
+   competitors and prior art. Give the link when you use a finding, and keep a
+   guess a guess. It is no evidence that this product's users have a pain:
+   a need that rests on it alone has `Evidence: guess: <why>, <link>`. Weigh
+   the bolder option when you challenge the bets.
+5. The code: entry points, the main modules, where data is stored, and every
    place that logs, tracks or counts something (analytics events, metrics,
    log lines, tables).
 

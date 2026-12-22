@@ -604,8 +604,10 @@ check_research() {
   for b in research-format research-result; do
     same_block "$1" "$b" "$research_skill" "$research_doc"
   done
-  same_block "$1" research-cap "$research_skill" "$research_doc"
-  has_words "$1/$research_skill" 'devkit:researcher' || oops "$research_skill never runs devkit:researcher"
+  for f in "$research_skill" "$roadmap_skill"; do
+    same_block "$1" research-cap "$f" "$research_doc"
+    has_words "$1/$f" 'devkit:researcher' || oops "$f never runs devkit:researcher"
+  done
   b="$tmp_root/research"
   block "$1/$research_doc" research-format >"$b"
   grep -qE '^- <.*Source: <https link>, read <YYYY-MM-DD>$' "$b" ||
@@ -633,6 +635,11 @@ check_research() {
     has_words "$f" "$w" || oops "$research_skill has no '$w'"
   done
 
+  # The roadmap says what research costs and can skip it, before any draft.
+  section "$1/$roadmap_skill" 1 >"$b"
+  for w in 'in market mode' 'skip' 'Stop and wait'; do
+    has_words "$b" "$w" || oops "$roadmap_skill: the first step has no '$w' for research"
+  done
 }
 
 # check_switch_skill <root>: user-started only, may run nothing but the switch,
@@ -1155,6 +1162,9 @@ test_catches_research_that_drifted() {
   broken_copy "$1/c"
   edit "$1/c/agents/researcher.md" 's/^tools: .*/tools: Read, Grep, Glob, WebSearch, WebFetch, Bash/'
   expect_caught "researcher with a shell" check_agent_set "$1/c"
+  broken_copy "$1/d"
+  edit "$1/d/$roadmap_skill" 's/in market mode/when it helps/'
+  expect_caught "roadmap with no market research" check_research "$1/d"
   broken_copy "$1/h"
   edit "$1/h/$research_skill" 's/0\.05 USD/$0.05/'
   expect_caught "a price that reads as an argument" check_no_dollar_digits "$1/h"
