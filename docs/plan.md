@@ -46,9 +46,11 @@ Updated 2026-12-17.
   `/devkit:feature` covers review blockers and, from version 0.6.0, bugs found in CI
   or production, with a trial in `evals/feature/`.
 - Phase 4: started. `.github/workflows/check.yml` runs devkit's own gate on
-  Linux on every push, without the plugin check, since the `claude` CLI is not
-  installed there. It passes on GitHub, with `shellcheck`. Still to do:
-  `/release`, the deploy and smoke steps, and a CI file for projects.
+  Linux on pushes to `main` and on pull requests into it, without the plugin
+  check, since the `claude` CLI is not installed there. It passes on GitHub on
+  a push, with `shellcheck`; a pull request run is not tried yet. Still to do:
+  `/release`, the deploy and smoke steps, and a CI file for
+  projects, which runs on their deploy branches only.
 - Phase 6: not started.
 
 ## Goal

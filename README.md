@@ -149,7 +149,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 |---|---|
 | `.claude-plugin/plugin.json` | The plugin manifest, with the version |
 | `.claude-plugin/marketplace.json` | Lets people install devkit from this repo |
-| `.github/workflows/check.yml` | Runs the gate on GitHub on every push, without the plugin check |
+| `.github/workflows/check.yml` | Runs the gate on GitHub on pushes to `main` and pull requests into it, without the plugin check |
 | `docs/gate-contract.md` | The `scripts/check.sh` contract |
 | `docs/growth.md` | The growth system: layers, stages, rules, project files |
 | `templates/` | The project files, in the folders they land in: rules, gate, lessons, vision, needs, architecture, roadmap |
@@ -339,9 +339,11 @@ fails on any em dash or en dash in the kit's text files, checks `plugin.json`,
 runs `tests/run.sh` (which also checks the growth templates and skills), and runs `claude plugin validate .`
 if the `claude` CLI is on PATH. It installs nothing.
 
-GitHub Actions runs the same gate on Linux on every push
-(`.github/workflows/check.yml`), without the `claude` CLI, so it does not cover
-the plugin check. It passes there, with `shellcheck`.
+GitHub Actions runs the same gate on Linux on pushes to `main` and on pull
+requests into it (`.github/workflows/check.yml`). Other branches rely on the
+local gate. It has no `claude` CLI, so it does not cover the plugin check. It
+passes there on a push, with `shellcheck`; a pull request run has not been
+tried yet.
 
 `tests/kit.sh`, run by the gate, checks the agents, the skills and the doc
 templates with no model: their frontmatter, read-only tools, the template

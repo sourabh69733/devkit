@@ -480,7 +480,7 @@ Missing test: yes</pre>
     <figcaption>The version number and the changelog come from the commit messages, which already follow the <code>feat(area):</code> and <code>fix(area):</code> style. Every release has a tag, so going back is the same command with an older tag.</figcaption>
   </figure>
   <div class="two">
-    <div class="card"><h3>What keeps main ready to ship</h3><ul><li>Unfinished work sits behind a switch that is off</li><li>Nothing lands on main without a passing full check</li><li>CI runs the same check on every push</li></ul></div>
+    <div class="card"><h3>What keeps main ready to ship</h3><ul><li>Unfinished work sits behind a switch that is off</li><li>Nothing lands on main without a passing full check</li><li>CI runs the same check on pushes to the deploy branch and pull requests into it</li></ul></div>
     <div class="card"><h3>What stays with you</h3><ul><li>Confirming the version and the changelog</li><li>Pushing to GitHub</li><li>Saying yes to the deploy</li></ul></div>
   </div>
 </section>
