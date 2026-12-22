@@ -1,6 +1,6 @@
 # Directions of 2026-12-22: CI, debugging, strict review, learning, creativity, production, user value, research
 
-Status: plan only. Nothing here is built. Each part waits for the user's yes.
+Status: approved by the user on 2026-12-22, in the order below. Being built.
 
 ## The user's words
 
@@ -103,9 +103,9 @@ stay strict and narrow; asking it "is this creative?" makes it vague.
 ## 5. Production readiness
 
 Today: nothing checks it. Across the projects the misses were not code bugs
-but things needed to go live, found at the end: no mailbox or spend limit in
-Omiryn, no hosting accounts in vote-better, no privacy page in ai-fact-check,
-an unsigned trybendyfree build, LinkedIn's terms in talking-linkedin.
+but things needed to go live, found at the end: no mailbox or spend limit,
+no hosting accounts, no privacy page, an unsigned app build, and a platform's
+terms that ruled out the plan.
 
 Plan: a `production` agent with one checklist, used twice.
 - At roadmap time, before anything is built: what must exist to go live, as
