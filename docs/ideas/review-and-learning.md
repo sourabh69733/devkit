@@ -1,4 +1,4 @@
-# Directions of 2026-12-22: CI, debugging, strict review, learning, creativity
+# Directions of 2026-12-22: CI, debugging, strict review, learning, creativity, production, user value, research
 
 Status: plan only. Nothing here is built. Each part waits for the user's yes.
 
@@ -14,6 +14,11 @@ Relayed by the Brain session, as typed:
 > whatever points or direction should be recorded for learning
 >
 > also what is about creativity or innovation part review
+
+Added the same day, after reading the first plan:
+
+> production level also, user focused review also, like does it create enough value for end user, that indepandent review also we must have,
+> also we should have some research agent
 
 ## 1. CI on the deploy branch only
 
@@ -95,20 +100,97 @@ stay strict and narrow; asking it "is this creative?" makes it vague.
 - It is measured like the rest: did the bolder option, when picked, move the
   need's number more.
 
+## 5. Production readiness
+
+Today: nothing checks it. Across the projects the misses were not code bugs
+but things needed to go live, found at the end: no mailbox or spend limit in
+Omiryn, no hosting accounts in vote-better, no privacy page in ai-fact-check,
+an unsigned trybendyfree build, LinkedIn's terms in talking-linkedin.
+
+Plan: a `production` agent with one checklist, used twice.
+- At roadmap time, before anything is built: what must exist to go live, as
+  roadmap items with an owner. Accounts and hosting, domains and email, spend
+  limits and cost per user, errors and logs someone sees, backups and
+  rollback, privacy page and terms, the platform's own rules (app store
+  signing, API terms, rate limits), and what only the user can do (sign up,
+  pay, sign). This is the real fix: found at the start, not the end.
+- At release (`/release`, phase 4): is each item there and working? A missing
+  one blocks the release.
+- It reads and searches only, plus the research agent for outside facts such
+  as a platform's terms.
+- First use: run it on the current projects, read-only, and list what each one
+  is missing today.
+
+## 6. Independent user value review
+
+Today: nothing judges value. The reviewer checks the code against the spec;
+nobody looks at the running product as a user would.
+
+Plan: a `critic` agent that uses the running product, not the diff.
+- It gets only the need from `docs/needs.md` (who, what pain, the number) and
+  a way into the running app (the browser, or the simulator for mobile). It
+  does not see the spec, the diff or the builder's notes.
+- It goes through the main path as that user, and answers: does this remove
+  the pain? What would make the user leave? Is it average?
+- The bar is the user's: poor is acceptable, average is not. Average means it
+  does what any other tool does, with nothing a user would tell a friend
+  about. An `AVERAGE` verdict blocks like a blocker, and names what would
+  make it stand out.
+- A different model from the builder's, like the strict reviewer.
+- Runs in the risky lane and for user-facing normal features, after the code
+  review passes and before release. Proved on a few known good and known
+  average screens before it can block.
+
+One critic for value and "is it average", not two: both ask the same question
+from the same seat, the user's, on the same input, the running product.
+Production readiness stays separate: different input (accounts, settings,
+terms), different time (roadmap and release), and a checklist, not a
+judgement. The code reviewer stays separate too, so each one stays narrow and
+strict.
+
+## 7. Research agent
+
+Today: research is done by hand in a session, like the Omiryn creator research.
+
+Plan: a `researcher` agent that searches the web and reads sources, and
+returns findings with a link for each claim. A claim with no source is marked
+as a guess. It edits nothing.
+- Idea and roadmap stage, from `/devkit:roadmap`: who the users are and what
+  they use now, competitors and what they do well, prior art, and the bolder
+  option for part 4.
+- During build, from the planner or the production agent, only when the spec
+  hangs on an outside fact: an API's limits or price, a library's state, a
+  platform's terms, a legal rule for privacy or data.
+- Not on every feature: most need no outside facts, and research costs time
+  and money. Each run has a cost cap.
+
+## The agents after this plan
+
+Today 4: architect, planner, reviewer, security. New: debugger, production,
+critic, researcher, so 8. The bolder option and the challenger in part 4
+become a step in the planner and `/devkit:roadmap`, not a ninth agent.
+
 ## Order
 
 1. CI on the deploy branch. Small, a few minutes.
-2. Learning: richer `docs/lessons.md` and `/devkit:learn`. The user named
-   learning as the weakest part, and the review work feeds it.
-3. Reviewer line numbers, then the phase 6 reviewer test set, then the strict
+2. Production readiness: the checklist and agent, then a read-only check of
+   each current project. It moves ahead of the rest because it is where the
+   real misses were.
+3. Learning: richer `docs/lessons.md` and `/devkit:learn`.
+4. Research agent. Production and the plan-time options use it.
+5. Reviewer line numbers, then the phase 6 reviewer test set, then the strict
    reviewer and the debugger, measured on that set.
-4. Options and challenger at plan time.
+6. The user value critic. It needs the app running and a way to drive it, so
+   it is the hardest to build and to test.
+7. Options and challenger at plan time.
 
 ## What it changes in the plan
 
+- Phase 3: `/devkit:roadmap` gains the research agent and the production
+  checklist, so go-live items become roadmap items.
 - Phase 4: the projects' CI file runs on deploy branches only. The reviewer
-  model question moves into part 2. `/release`, deploy and smoke steps wait
-  until parts 2 and 3 are done.
+  model question moves into part 2. `/release` runs the production check and,
+  for user-facing work, the critic; it waits until both exist.
 - Phase 5: reopened for learning (part 3 above).
 - Phase 6: the reviewer test set comes before `/release`, since the strict
   reviewer needs it to prove itself. `/reading` stays after.
@@ -123,5 +205,14 @@ stay strict and narrow; asking it "is this creative?" makes it vague.
    `docs/lessons.md` is committed, so in a public repo the user's directions
    become public.
 5. Creativity at plan time, not in code review.
-6. Still open from before: may Omiryn bugs be used in the reviewer test set,
-   rewritten as made-up code?
+6. Production readiness as one checklist, used at roadmap time and at
+   release, where a missing item blocks the release.
+7. A read-only production check of the current projects, as its first use.
+8. One user value critic for value and "is it average", separate from the
+   code reviewer and from production; on a different model; an `AVERAGE`
+   verdict blocks.
+9. A research agent that searches the web, at roadmap time and only when a
+   spec hangs on an outside fact, with a cost cap per run.
+10. The new order, with production second.
+11. Still open from before: may Omiryn bugs be used in the reviewer test set,
+    rewritten as made-up code?
