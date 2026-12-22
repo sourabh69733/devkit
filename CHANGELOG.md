@@ -73,6 +73,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The review diff carries each line's number in the file (`L8 +    return x`), and a finding quotes the line it names. The reviewer used to take the line number of the diff file, since it often never opened the changed file: 2 wrong lines in 4 runs before, 0 in 6 runs after. The diff is for reading and no longer fits `git apply`.
 - Gate contract: `--since <ref>`, and why fast mode must see committed work.
 - `docs/plan.md` is now a short summary of the current `docs/plan.html`: 6 phases, 4 agents, 4 commands, 2 hooks, the trace.
 - devkit's own lint stage uses `step`, so one run lists every script that fails.

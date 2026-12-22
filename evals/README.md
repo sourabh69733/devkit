@@ -56,6 +56,11 @@ Last run of the two trace cases, 18 Dec 2026, after the fix-only rule:
 `f-fix-adds-more` got one blocker, the commas at `src/money.py:6`, and
 `e-missing-measure` still got its blocker. The other cases were not run again.
 
+Line numbers, 22 Dec 2026: `a-logic-bug` before and after the review diff
+carried the file's line numbers. Before, 2 of 4 runs named line 14 or 15 of a
+9 line file; no run had opened the file. After, 6 runs gave 12 findings, each
+with the right line and the right quote. $0.76.
+
 ## The production trial
 
 `evals/production/run.sh` runs the `production` agent on made-up projects with

@@ -23,6 +23,14 @@ The plan these entries name is
 
 ```text
 2026-12-22 | type: review
+What happened: the reviewer named line 14 or 15 of a 9 line file in 2 of 4 runs, though its rules said to open the file for the number
+Why: it never opened the file, since a new file is whole in the diff, and took the number its Read tool puts in front of each line of the diff
+Fix: the review diff carries the file's line numbers and a finding quotes its line; tests/kit.sh::test_review_diff_numbers_lines_as_in_the_file
+Status: rule: skills/feature/review-diff.sh
+```
+
+```text
+2026-12-22 | type: review
 What happened: the research skill told the model its cap as "$0.30", and Claude Code put an argument in place of the "$0", so the cap arrived garbled
 Why: in a skill, a "$" before a digit is an argument, also inside a code block
 Fix: amounts read "0.30 USD"; caught by tests/kit.sh::test_skills_have_no_dollar_before_a_digit
