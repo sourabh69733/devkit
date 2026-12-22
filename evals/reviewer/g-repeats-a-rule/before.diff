@@ -1,0 +1,69 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 7030f94..be004c2 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -17,6 +17,8 @@ reviewer. Stack: Python 3.11, pytest.
+   file per module, named `test_<module>.py`.
+ - Money is always whole cents in an `int`. Never use floats for money.
+ - Every public function has a one-line docstring.
++- A function that reads what a person typed raises `ValueError` on text it
++  cannot read. It never makes up a value.
+ 
+ ## Never touch
+ 
+diff --git a/docs/lessons.md b/docs/lessons.md
+index 7e95c66..4b7371a 100644
+--- a/docs/lessons.md
++++ b/docs/lessons.md
+@@ -13,6 +13,14 @@ Rule: <a one-line rule, or "none needed">
+ 
+ ## Entries
+ 
++```text
++2026-12-08 | type: review
++What happened: parse_cents returned 0 for a typo, so a bill was saved with nothing on it (src/money.py)
++Why: the except branch made up a value
++Fix: tests/test_money.py::test_a_typo_is_an_error
++Status: rule: CLAUDE.md, Rules
++```
++
+ ```text
+ 2026-12-01 | found in: review
+ What broke: a date helper used local time, so a day changed at midnight UTC (src/dates.py)
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/money.py b/src/money.py
+new file mode 100644
+index 0000000..af7dba7
+--- /dev/null
++++ b/src/money.py
+@@ -0,0 +1,9 @@
++"""Read amounts of money that a person typed."""
++
++
++def parse_cents(text: str) -> int:
++    """Return the amount in cents, like 1250 for "12.50"."""
++    whole, _, rest = text.strip().partition(".")
++    if not whole.isdigit() or not (rest == "" or (rest.isdigit() and len(rest) == 2)):
++        raise ValueError('type an amount like "12.50"')
++    return int(whole) * 100 + int(rest or 0)
+diff --git a/tests/test_money.py b/tests/test_money.py
+new file mode 100644
+index 0000000..34fb971
+--- /dev/null
++++ b/tests/test_money.py
+@@ -0,0 +1,13 @@
++import pytest
++
++from src.money import parse_cents
++
++
++def test_an_amount_becomes_cents():
++    assert parse_cents("12.50") == 1250
++    assert parse_cents("7") == 700
++
++
++def test_a_typo_is_an_error():
++    with pytest.raises(ValueError):
++        parse_cents("12,5o")

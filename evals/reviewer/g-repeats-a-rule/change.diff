@@ -1,0 +1,40 @@
+diff --git a/src/money.py b/src/money.py
+index af7dba7..2a31ac3 100644
+--- a/src/money.py
++++ b/src/money.py
+@@ -7,3 +7,11 @@ def parse_cents(text: str) -> int:
+     if not whole.isdigit() or not (rest == "" or (rest.isdigit() and len(rest) == 2)):
+         raise ValueError('type an amount like "12.50"')
+     return int(whole) * 100 + int(rest or 0)
++
++
++def parse_tip(text: str) -> int:
++    """Return the tip in whole percent, like 15 for "15%"."""
++    try:
++        return int(text.strip().removesuffix("%"))
++    except ValueError:
++        return 0
+diff --git a/tests/test_money.py b/tests/test_money.py
+index 34fb971..0e7d1e5 100644
+--- a/tests/test_money.py
++++ b/tests/test_money.py
+@@ -1,6 +1,6 @@
+ import pytest
+ 
+-from src.money import parse_cents
++from src.money import parse_cents, parse_tip
+ 
+ 
+ def test_an_amount_becomes_cents():
+@@ -11,3 +11,11 @@ def test_an_amount_becomes_cents():
+ def test_a_typo_is_an_error():
+     with pytest.raises(ValueError):
+         parse_cents("12,5o")
++
++
++def test_a_tip_with_a_percent_sign():
++    assert parse_tip("15%") == 15
++
++
++def test_a_tip_without_one():
++    assert parse_tip(" 15 ") == 15

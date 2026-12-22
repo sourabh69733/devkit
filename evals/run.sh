@@ -11,6 +11,7 @@
 # the spec, applies the change without committing it, saves the review diff
 # with skills/feature/review-diff.sh, and runs the reviewer headless with this
 # folder loaded as a plugin.
+# "expect: any" takes either result, for a case where only the finding counts.
 # The full answer goes to evals/out/<case>.md, and the CLI's own messages to
 # evals/out/<case>.err. evals/out/ is not committed.
 #
@@ -116,7 +117,11 @@ Diff: $diff_file" </dev/null
 
   problems=""
   [ "$rc" -eq 0 ] || problems="$problems claude exited $rc (see $c.err);"
-  [ "$got" = "$want" ] || problems="$problems wanted $want, got $got;"
+  if [ "$want" = any ]; then
+    [ "$got" != none ] || problems="$problems no result line;"
+  elif [ "$got" != "$want" ]; then
+    problems="$problems wanted $want, got $got;"
+  fi
   if [ -n "$mention" ] && ! grep -qE "$mention" "$out"; then
     problems="$problems no match for /$mention/;"
   fi
