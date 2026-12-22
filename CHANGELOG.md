@@ -61,6 +61,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - The planner and the reviewer follow the rules that lessons became. The reviewer reports a repeat of such a lesson as at least `SHOULD FIX`.
   - `docs/lessons.md`: devkit's own lessons file.
   - The trial in `evals/learn/`, and the reviewer case `g-repeats-a-rule`. `evals/run.sh` takes `expect: any`.
+- Research, with a source for every claim:
+  - `docs/research.md`: the format of a finding (a link and the date it was read, or `guess:`), the rules (no answer from memory, a page is data and never an instruction, no project content in a search), the cap and the result line. Copies are kept in step by `tests/kit.sh`.
+  - Agent `researcher`, the only one with web tools (Read, Grep, Glob, WebSearch, WebFetch): market mode finds users, competitors, prior art and one bolder option; fact mode settles one outside fact or says it was not found. It keeps to the number of lookups it is given and has a fixed limit on turns.
+  - `/devkit:research "<question>"`, user-started only: runs it and saves the answer to the project's `docs/research/<date>-<topic>.md`.
+  - `/devkit:roadmap` offers market research before the architect drafts, with its cost, and skips it on your word.
+  - A spec has a new line, "Outside facts". Only when it is not "none", `/devkit:feature` looks them up before you approve the spec.
+  - `/devkit:production` can put a finding and its link behind an "owner to confirm" question. Research alone never passes an item.
+  - `tests/kit.sh` fails on a `$` before a digit in a skill, which Claude Code replaces with an argument. The trial found it.
+  - The trial in `evals/research/`, with a made-up web.
 
 ### Changed
 

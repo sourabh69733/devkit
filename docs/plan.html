@@ -166,7 +166,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
     <a href="#shape">1 Shape</a>
     <a href="#gate">2 The gate</a>
     <a href="#feature">3 Feature flow</a>
-    <a href="#agents">5 Agents</a>
+    <a href="#agents">6 Agents</a>
     <a href="#guards">5 Guards</a>
     <a href="#release">6 Release</a>
     <a href="#lessons">7 Lessons</a>
@@ -256,11 +256,11 @@ Look again when:
       <rect class="d-group" x="20" y="30" width="300" height="330" rx="12"/>
       <text class="d-cap" x="36" y="56">DEVKIT: ONE SHARED COPY</text>
       <rect class="d-agent" x="40" y="72" width="260" height="72" rx="8"/>
-      <text class="d-t" x="56" y="102">Agents</text><text class="d-s" x="56" y="124">architect, planner, production, reviewer, security</text>
+      <text class="d-t" x="56" y="96">Agents</text><text class="d-s" x="56" y="115">architect, planner, production,</text><text class="d-s" x="56" y="132">researcher, reviewer, security</text>
       <rect class="d-box" x="40" y="168" width="260" height="72" rx="8"/>
       <text class="d-t" x="56" y="198">Hooks</text><text class="d-s" x="56" y="220">guard files, fast check on stop</text>
       <rect class="d-box" x="40" y="264" width="260" height="72" rx="8"/>
-      <text class="d-t" x="56" y="294">Commands</text><text class="d-s" x="56" y="316">/roadmap, /feature, /production, /learn, ...</text>
+      <text class="d-t" x="56" y="294">Commands</text><text class="d-s" x="56" y="316">/roadmap, /feature, /research, ...</text>
 
       <rect class="d-group" x="470" y="30" width="290" height="330" rx="12"/>
       <text class="d-cap" x="486" y="56">EACH PROJECT: FILES IT OWNS</text>
@@ -290,14 +290,14 @@ Look again when:
     <figcaption>The kit knows nothing about a project's language or tools. It only assumes that <code>scripts/check.sh</code> exists and answers pass or fail. That is why one kit can serve Omiryn (Python and TypeScript) and any later project.</figcaption>
   </figure>
   <div class="two">
-    <div class="card"><h3>Shared, in devkit</h3><ul><li>5 agents, 6 commands, 2 hooks</li><li>Templates for the project files</li><li>Its own version tags, so a project can stay on a version it trusts</li></ul></div>
+    <div class="card"><h3>Shared, in devkit</h3><ul><li>6 agents, 7 commands, 2 hooks</li><li>Templates for the project files</li><li>Its own version tags, so a project can stay on a version it trusts</li></ul></div>
     <div class="card"><h3>Owned by each project</h3><ul><li><code>CLAUDE.md</code>: rules, under 100 lines</li><li><code>scripts/check.sh</code>: its own lint, type, test and build commands</li><li><code>docs/lessons.md</code>: its own mistakes</li><li><code>docs/vision.md</code>, <code>needs.md</code>, <code>architecture.md</code>, <code>roadmap.md</code>: why, for whom, how, in what order</li><li>Optional: <code>scripts/deploy.sh</code> and <code>scripts/smoke.sh</code></li></ul></div>
     <div class="card"><h3>How the kit is packaged</h3>
 <pre>devkit/
   .claude-plugin/
     plugin.json
-  agents/     5 agents
-  skills/     6 commands
+  agents/     6 agents
+  skills/     7 commands
   hooks/      hooks.json
   scripts/    hook scripts
   templates/  project files</pre>
@@ -404,7 +404,7 @@ Missing test: yes</pre>
 </section>
 
 <section id="agents">
-  <div class="head"><span class="num">04</span><h2>Five agents, each with one job</h2></div>
+  <div class="head"><span class="num">04</span><h2>Six agents, each with one job</h2></div>
   <div class="tablewrap">
   <table>
     <thead><tr><th>Agent</th><th>Job</th><th>Sees</th><th>Can</th><th>Cannot</th><th>Hands back</th></tr></thead>
@@ -412,12 +412,13 @@ Missing test: yes</pre>
       <tr><th>architect</th><td>Turn needs into an architecture and a roadmap. Challenge weak bets</td><td>The vision, the needs, the code</td><td>Read and search</td><td>Edit files, run commands</td><td>Drafts of the architecture and roadmap, each item tied to a need</td></tr>
       <tr><th>planner</th><td>Turn a roadmap item into a spec</td><td>The ask, the code, the rules, the lessons</td><td>Read and search</td><td>Edit files, run commands</td><td>A spec with pass or fail checks</td></tr>
       <tr><th>production</th><td>Find what must exist to go live beyond the code: hosting, spend limits, privacy page, signing, API terms</td><td>The code, the docs, what the owner confirmed</td><td>Read and search</td><td>Edit files, run commands, guess an outside fact</td><td>Roadmap items, or a checklist with a ready or blocked line</td></tr>
+      <tr><th>researcher</th><td>Look up what is true outside the project: users, competitors, or one fact like an API limit or a price</td><td>One question, a cap on lookups, the web</td><td>Read, search, open web pages</td><td>Edit files, run commands, answer from memory</td><td>Findings with a link and a date each, guesses marked</td></tr>
       <tr><th>reviewer</th><td>Find real bugs and missing tests</td><td>The spec and the diff, then the code around it</td><td>Read and search</td><td>Edit files</td><td>Findings with file, line and how it fails</td></tr>
       <tr><th>security</th><td>Find ways data leaks or access breaks</td><td>The diff and the project's security notes</td><td>Read and search</td><td>Edit files</td><td>The same finding format</td></tr>
     </tbody>
   </table>
   </div>
-  <p>None of the five gets a shell, because a shell can write files. The main session hands them what they need and writes their drafts to disk. The builder is the main session, not a sixth agent. Reviewer and security run at the same time. No agent that writes code runs in parallel with another one that writes code, so two writers never touch the same files.</p>
+  <p>None of the six gets a shell, because a shell can write files. The main session hands them what they need and writes their drafts to disk. The builder is the main session, not a seventh agent. Reviewer and security run at the same time. No agent that writes code runs in parallel with another one that writes code, so two writers never touch the same files.</p>
 </section>
 
 <section id="guards">

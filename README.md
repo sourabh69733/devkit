@@ -41,10 +41,12 @@ bug, and logs the lesson.
 
 Shared, in this repo:
 
-- 5 agents: architect, planner, production, reviewer, security (all built)
-- 6 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/release`,
-  `/reading` (the first four are built, as the skills `/devkit:roadmap`,
-  `/devkit:feature`, `/devkit:production` and `/devkit:learn`)
+- 6 agents: architect, planner, production, researcher, reviewer, security (all
+  built)
+- 7 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/research`,
+  `/release`, `/reading` (the first five are built, as the skills
+  `/devkit:roadmap`, `/devkit:feature`, `/devkit:production`, `/devkit:learn`
+  and `/devkit:research`)
 - 2 hooks: block edits to protected files, fast check when the agent stops
   (both built, see [The hooks](#the-hooks))
 - Templates for the project files below (built for all but the deploy and
@@ -59,6 +61,7 @@ In each project that uses the kit:
   why, for whom, how, in what order (from phase 3)
 - `docs/production.md`: what is still missing to go live, and what the owner
   confirmed
+- `docs/research/`: what was looked up outside the project, with links and dates
 - Optional: `scripts/deploy.sh` and `scripts/smoke.sh`, used by `/release`
 
 The kit assumes one thing about a project: `scripts/check.sh` exists and
@@ -163,18 +166,20 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `docs/trace.md` | The trace: ids, the need and roadmap item formats, sign-off, "no trace, no build" |
 | `docs/production.md` | The go-live checklist, its statuses, the result line and the go-live guardrail |
 | `docs/learning.md` | The lesson format, its types, and how a lesson becomes a rule |
+| `docs/research.md` | How facts from outside are looked up: the format, the rules, the cost cap |
 | `docs/lessons.md` | devkit's own lessons |
-| `agents/` | `architect`, `planner`, `production`, `reviewer`, `security`: read only, no shell |
+| `agents/` | `architect`, `planner`, `production`, `researcher`, `reviewer`, `security`: read only, no shell; only the researcher can reach the web |
 | `skills/feature/SKILL.md` | `/devkit:feature`: lane, spec, trace check, tests first, check, review |
 | `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, go-live items, roadmap |
 | `skills/production/SKILL.md` | `/devkit:production`: checks what is still missing to go live, user-started only |
 | `skills/learn/SKILL.md` | `/devkit:learn`: records a direction, and turns repeated lessons into rules you approve, user-started only |
+| `skills/research/SKILL.md` | `/devkit:research`: answers one question from outside sources, with a link for every claim, user-started only |
 | `hooks/hooks.json` | Turns on the two hooks: the guard for secret files and the fast check at the end of a turn |
 | `scripts/guard-files.sh`, `scripts/stop-check.sh` | The hook scripts; `scripts/hook-json.sh` reads and writes JSON for both |
 | `skills/stop-check/SKILL.md` | `/devkit:stop-check`: switches the stop hook off or on for one session, user-started only |
 | `tests/hooks.sh` | Tests for the hooks, no model needed |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
-| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, the growth skills, the hooks |
+| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, `/devkit:research`, the growth skills, the hooks |
 | `tests/run.sh` | Tests for the template gate and the growth files |
 
 ```text
@@ -182,11 +187,13 @@ devkit/
   .claude-plugin/plugin.json, marketplace.json
   .github/workflows/check.yml
   agents/
-    architect.md, planner.md, production.md, reviewer.md, security.md
+    architect.md, planner.md, production.md, researcher.md, reviewer.md,
+      security.md
   docs/
     feature-flow.md, trace.md
     production.md
     learning.md, lessons.md
+    research.md
     gate-contract.md
     growth.md
     plan.md, plan.html
@@ -194,11 +201,12 @@ devkit/
     run.sh, README.md
     reviewer/base/, a-logic-bug/, b-untested-check/, c-clean/, d-setting-clash/,
       e-missing-measure/, f-fix-adds-more/, g-repeats-a-rule/
-    feature/, roadmap/, production/, learn/, growth/, hooks/
+    feature/, roadmap/, production/, learn/, research/, growth/,
+      hooks/
   hooks/hooks.json
   scripts/check.sh, guard-files.sh, stop-check.sh, hook-json.sh
   skills/feature/SKILL.md, roadmap/SKILL.md, production/SKILL.md
-  skills/learn/SKILL.md, stop-check/SKILL.md
+  skills/learn/SKILL.md, research/SKILL.md, stop-check/SKILL.md
   skills/brand/SKILL.md, reach/SKILL.md, feedback/SKILL.md
   templates/
     CLAUDE.md
@@ -304,7 +312,8 @@ with your notes:
 /devkit:roadmap a shared shopping list for couples; feedback is in docs/growth/pains.md; goal: 40% of new users make a second list in 7 days
 ```
 
-The architect drafts the vision and the needs from the code, the existing
+It first offers to research the market, names the cost, and skips it if you say
+so. The architect drafts the vision and the needs from the code, the existing
 docs and your notes, marks every guess `TODO: confirm`, and the run stops for
 your sign-off. After your yes it drafts the architecture, checks what the code
 can measure, and proposes a roadmap where every item names a need and its
@@ -358,6 +367,28 @@ but a model decides that, so do not count on it. The rules are in
 [docs/learning.md](docs/learning.md), the trial in
 [evals/learn/README.md](evals/learn/README.md).
 
+## Try /devkit:research on a project
+
+To have one question about the outside world looked up:
+
+```text
+/devkit:research "How many requests an hour does the GitHub REST API allow without signing in?"
+```
+
+Every claim comes back with a link and the date it was read, or marked as a
+guess. What no page says is reported as not found, not filled in from memory.
+The answer is saved to `docs/research/`. Add `--mode market` for users,
+competitors and prior art, or `--cap 0.50` to change the cap.
+
+The cap is a number of searches and pages, at about $0.05 each. The agent
+counts them itself, so it is not a billing limit; for that, use
+`--max-budget-usd` in a `claude -p` run. `/devkit:roadmap`, `/devkit:feature`
+and `/devkit:production` run the same agent when they need it. Searches go to
+other companies, so the agent is told to keep your project's name, code and
+data out of them, but a model does that, so do not count on it for a secret.
+The rules are in [docs/research.md](docs/research.md), the trial in
+[evals/research/README.md](evals/research/README.md).
+
 ## Try /devkit:feature on a project
 
 The project needs the three files from above, with a full check that passes.
@@ -368,7 +399,8 @@ From the project's root, with devkit [installed](#install), type, for example:
 ```
 
 It says the lane and why, has the planner write a spec to `docs/specs/`, and
-waits for your yes. Then it writes the tests first, the code, runs the full
+waits for your yes. When the spec hangs on an outside fact, like an API's limit,
+it looks that up first. Then it writes the tests first, the code, runs the full
 check and the review, and ends with a short report for you to accept. Add
 `--lane tiny`, `--lane normal` or `--lane risky` to pick the lane yourself.
 It never pushes. The formats and limits are in
@@ -410,14 +442,15 @@ tried yet.
 `tests/kit.sh`, run by the gate, checks the agents, the skills and the doc
 templates with no model: their frontmatter, read-only tools, the template
 fields and sign-off line, the marketplace file, the workflow, and that every copy of a
-format matches `docs/feature-flow.md`, `docs/trace.md`, `docs/production.md`
-or `docs/learning.md`. `tests/hooks.sh`, also
+format matches `docs/feature-flow.md`, `docs/trace.md`, `docs/production.md`,
+`docs/learning.md` or `docs/research.md`. `tests/hooks.sh`, also
 run by the gate, feeds the two hooks the JSON Claude Code would send. The
 trials call a model, so they run only by hand: see [evals/README.md](evals/README.md),
 [evals/feature/README.md](evals/feature/README.md),
 [evals/roadmap/README.md](evals/roadmap/README.md),
 [evals/production/README.md](evals/production/README.md),
 [evals/learn/README.md](evals/learn/README.md),
+[evals/research/README.md](evals/research/README.md),
 [evals/growth/README.md](evals/growth/README.md) and
 [evals/hooks/README.md](evals/hooks/README.md).
 

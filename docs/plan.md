@@ -60,6 +60,11 @@ Updated 2026-12-17.
   `/devkit:feature` records corrections, directions, every review finding and
   what the build missed; `/devkit:learn` turns repeats into rules you approve.
   Defined in [learning.md](learning.md), with a trial in `evals/learn/`.
+- Research, added on 2026-12-22: built, not used on a real project yet. The
+  `researcher` agent looks up outside facts, with a link for each claim and a
+  cap on lookups, for `/devkit:research`, `/devkit:roadmap`, `/devkit:feature`
+  and `/devkit:production`. Defined in [research.md](research.md), with a trial
+  in `evals/research/`.
 - Phase 6: not started.
 
 ## Goal
@@ -91,9 +96,9 @@ A feature with no way to measure it is a review blocker.
 
 Shared, in devkit (a Claude Code plugin, with its own version tags):
 
-- 5 agents: architect, planner, production, reviewer, security
-- 6 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/release`,
-  `/reading`
+- 6 agents: architect, planner, production, researcher, reviewer, security
+- 7 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/research`,
+  `/release`, `/reading`
 - 2 hooks: block edits to protected files, fast check on stop
 - Templates for the project files
 
@@ -105,6 +110,7 @@ Owned by each project:
 - `docs/vision.md`, `docs/needs.md`, `docs/architecture.md`, `docs/roadmap.md`
   (from phase 3)
 - `docs/production.md`: what is missing to go live, and what the owner confirmed
+- `docs/research/`: what was looked up outside, with links and dates
 - Optional: `scripts/deploy.sh` and `scripts/smoke.sh`, used by `/release`
 
 The kit knows nothing about a project's language. It only assumes
@@ -136,7 +142,7 @@ Three lanes keep small changes cheap:
 | Normal | a feature or a bug fix | spec you approve, tests first, fast and full check, reviewer |
 | Risky | login, private data, sharing, payments, database changes | all of normal, plus the security agent |
 
-No agent gets a shell. The main session is the builder and writes agent drafts
+No agent gets a shell, and only the researcher can reach the web. The main session is the builder and writes agent drafts
 to disk. Two writers never touch the same files.
 
 ## Guards
