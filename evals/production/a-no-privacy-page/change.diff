@@ -1,0 +1,61 @@
+diff --git a/docs/deploy.md b/docs/deploy.md
+index fa103dd..1437156 100644
+--- a/docs/deploy.md
++++ b/docs/deploy.md
+@@ -25,8 +25,7 @@ was damaged, restore the last night's backup as above.
+ ## The Android app
+ 
+ `mobile/` builds the app. The store build is signed with the release key, which
+-is on the owner's machine, never in the repo. The store listing links to
+-https://tally.example/privacy and says what is kept.
++is on the owner's machine, never in the repo.
+ 
+ ## What only the owner does
+ 
+diff --git a/pages/privacy.html b/pages/privacy.html
+deleted file mode 100644
+index f1ecdf7..0000000
+--- a/pages/privacy.html
++++ /dev/null
+@@ -1,16 +0,0 @@
+-<h1>Privacy</h1>
+-<p>Last changed on 1 December 2026.</p>
+-<h2>What we keep, and why</h2>
+-<p>Your email address, so you can sign in. The bills you save, so you can open
+-them again. How many currency conversions you made today, to keep the service
+-within its limits. We keep them until you delete your account. Backups are
+-gone 30 days later.</p>
+-<h2>Who gets it</h2>
+-<p>Our host, Northhost, stores it for us. Nobody else. Exchange rates come from
+-Ratewell, and error mails to us go through Postlark; neither gets anything
+-about you or your bills.</p>
+-<h2>Your choices</h2>
+-<p>Delete your account and everything in it under Account, Delete, on the web
+-and in the app. For a copy of your data or any question, write to
+-<a href="mailto:help@tally.example">help@tally.example</a>.</p>
+-<footer>{footer}</footer>
+diff --git a/src/app.py b/src/app.py
+index 233da36..4ad6a32 100644
+--- a/src/app.py
++++ b/src/app.py
+@@ -9,7 +9,7 @@ log = logging.getLogger("tally")
+ app = App()
+ 
+ FOOTER = (
+-    '<a href="/privacy">Privacy</a> <a href="/terms">Terms</a> '
++    '<a href="/terms">Terms</a> '
+     '<a href="mailto:help@tally.example">help@tally.example</a>'
+ )
+ 
+@@ -19,11 +19,6 @@ def home(request: Request) -> Response:
+     return page("pages/home.html", footer=FOOTER)
+ 
+ 
+-@app.get("/privacy")
+-def privacy(request: Request) -> Response:
+-    return page("pages/privacy.html", footer=FOOTER)
+-
+-
+ @app.get("/terms")
+ def terms(request: Request) -> Response:
+     return page("pages/terms.html", footer=FOOTER)

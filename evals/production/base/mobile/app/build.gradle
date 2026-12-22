@@ -1,0 +1,32 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'example.tally'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'example.tally'
+        minSdk 26
+        targetSdk 36
+        versionCode 12
+        versionName '1.2.0'
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('TALLY_KEYSTORE') ?: 'missing.jks')
+            storePassword System.getenv('TALLY_KEYSTORE_PASSWORD')
+            keyAlias 'tally'
+            keyPassword System.getenv('TALLY_KEY_PASSWORD')
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            signingConfig signingConfigs.release
+        }
+    }
+}

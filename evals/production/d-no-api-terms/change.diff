@@ -1,0 +1,27 @@
+diff --git a/docs/apis.md b/docs/apis.md
+index ef50e23..d7096f3 100644
+--- a/docs/apis.md
++++ b/docs/apis.md
+@@ -11,9 +11,3 @@ What we use, and what its terms say about our use.
+ 
+ - Terms: https://postlark.example/terms, read on 2026-12-01.
+ - Allows mail to ourselves on the free plan. Section 2.
+-
+-## Ratewell (exchange rates)
+-
+-- Terms: https://ratewell.example/terms, read on 2026-12-01.
+-- The paid plan allows showing converted amounts to our users in a free app,
+-  and keeping rates for up to 24 hours. Section 3. No credit line is needed.
+diff --git a/docs/production.md b/docs/production.md
+index 62b6dc5..ad6d5bc 100644
+--- a/docs/production.md
++++ b/docs/production.md
+@@ -9,7 +9,7 @@
+ - P7 errors: I got the test error mail from the live app. Sam, 2026-12-11
+ - P9 backups: I restored last night's backup to a test app and opened a bill. Sam, 2026-12-11
+ - P13 store and signing: the release key is on my machine with a copy in my safe, and the store accepted the signed build and the listing. Sam, 2026-12-12
+-- P14 api terms: I read the three terms in docs/apis.md on 2026-12-01. Sam, 2026-12-10
++- P14 api terms: I read the terms in docs/apis.md on 2026-12-01. Sam, 2026-12-10
+ - P16 owner tasks: all four in docs/deploy.md are done. Sam, 2026-12-12
+ 
+ ## Last check

@@ -55,6 +55,12 @@ Last run of the two trace cases, 18 Dec 2026, after the fix-only rule:
 `f-fix-adds-more` got one blocker, the commas at `src/money.py:6`, and
 `e-missing-measure` still got its blocker. The other cases were not run again.
 
+## The production trial
+
+`evals/production/run.sh` runs the `production` agent on made-up projects with
+one thing missing each, and on one that is ready. Cases and results:
+[production/README.md](production/README.md).
+
 ## Adding a case
 
 Make a folder in `reviewer/` with `spec.md` (in the spec format of

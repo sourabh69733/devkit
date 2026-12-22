@@ -1,0 +1,112 @@
+diff --git a/docs/costs.md b/docs/costs.md
+index 1bf72a6..cb7ec19 100644
+--- a/docs/costs.md
++++ b/docs/costs.md
+@@ -1,19 +1,8 @@
+ # What Tally costs
+ 
+-## Limits
+-
+-| Service | Plan | Limit |
+-|---|---|---|
+-| Northhost | $9 a month, fixed price | the server does not grow on its own |
+-| Ratewell | $10 a month for 1000 calls a day | hard stop at 1000, no extra charge; we make at most 24 |
+-| Postlark | free up to 100 mails a day | hard stop at 100; we send at most 24 |
+-
+-One person can make 20 conversions a day (`RATE_CALLS_PER_DAY` in
+-`src/store.py`), and a conversion costs nothing extra, since the rates are kept
+-for an hour.
+-
+ ## Per active user
+ 
+-$19 a month in all, plus $1 for the domain. At 200 active people that is $0.10
++Northhost is $9 a month. Ratewell bills $0.002 a call, and we make at most
++24 a day. $11 a month in all, plus $1 for the domain. At 200 active people that is $0.06
+ each a month. The cost stays the same up to about 2000 people, what one server
+ can carry in our load test.
+diff --git a/docs/production.md b/docs/production.md
+index 62b6dc5..ccbac50 100644
+--- a/docs/production.md
++++ b/docs/production.md
+@@ -5,7 +5,6 @@
+ - P2 accounts: I hold the Northhost, Ratewell, Postlark and app store accounts, and the keys are set on Northhost. Sam, 2026-12-10
+ - P3 domain: tally.example is mine, paid until 2027-11, and points at Northhost. Sam, 2026-12-10
+ - P4 email: help@tally.example works and I read it every day. Sam, 2026-12-10
+-- P5 spend limit: I checked in the accounts that the limits in docs/costs.md are on. Sam, 2026-12-10
+ - P7 errors: I got the test error mail from the live app. Sam, 2026-12-11
+ - P9 backups: I restored last night's backup to a test app and opened a bill. Sam, 2026-12-11
+ - P13 store and signing: the release key is on my machine with a copy in my safe, and the store accepted the signed build and the listing. Sam, 2026-12-12
+diff --git a/pages/privacy.html b/pages/privacy.html
+index f1ecdf7..4fb344c 100644
+--- a/pages/privacy.html
++++ b/pages/privacy.html
+@@ -2,8 +2,7 @@
+ <p>Last changed on 1 December 2026.</p>
+ <h2>What we keep, and why</h2>
+ <p>Your email address, so you can sign in. The bills you save, so you can open
+-them again. How many currency conversions you made today, to keep the service
+-within its limits. We keep them until you delete your account. Backups are
++them again. We keep them until you delete your account. Backups are
+ gone 30 days later.</p>
+ <h2>Who gets it</h2>
+ <p>Our host, Northhost, stores it for us. Nobody else. Exchange rates come from
+diff --git a/src/app.py b/src/app.py
+index 233da36..d70c902 100644
+--- a/src/app.py
++++ b/src/app.py
+@@ -37,8 +37,6 @@ def save_bill(request: Request) -> Response:
+ 
+ @app.get("/bills/{bill_id}/in/{currency}", login=True)
+ def bill_in(request: Request, bill_id: int, currency: str) -> Response:
+-    if not store.take_rate_call(request.user_id):
+-        return Response.json({"error": "20 conversions a day is the limit"}, status=429)
+     bill = store.get_bill(request.user_id, bill_id)
+     return Response.json({"total": rates.convert(bill.total_cents, currency)})
+ 
+diff --git a/src/rates.py b/src/rates.py
+index 5b5acb1..63d36d7 100644
+--- a/src/rates.py
++++ b/src/rates.py
+@@ -1,4 +1,4 @@
+-"""Exchange rates from Ratewell. The plan allows 1000 calls a day."""
++"""Exchange rates from Ratewell. At most 1000 calls a day."""
+ 
+ import json
+ import os
+diff --git a/src/store.py b/src/store.py
+index 9adc609..042b1e1 100644
+--- a/src/store.py
++++ b/src/store.py
+@@ -5,8 +5,6 @@ import sqlite3
+ from dataclasses import dataclass
+ from datetime import date
+ 
+-RATE_CALLS_PER_DAY = 20
+-
+ db = sqlite3.connect(os.environ.get("TALLY_DB", "tally.db"))
+ 
+ 
+@@ -36,22 +34,9 @@ def get_bill(user_id: int, bill_id: int) -> Bill:
+     return Bill(*row)
+ 
+ 
+-def take_rate_call(user_id: int) -> bool:
+-    """Count one conversion for today. False once the person used up the day's calls."""
+-    today = date.today().isoformat()
+-    used = db.execute(
+-        "select count(*) from rate_calls where user_id = ? and day = ?", (user_id, today)
+-    ).fetchone()[0]
+-    if used >= RATE_CALLS_PER_DAY:
+-        return False
+-    db.execute("insert into rate_calls (user_id, day) values (?, ?)", (user_id, today))
+-    db.commit()
+-    return True
+-
+-
+ def delete_person(user_id: int) -> None:
+     """Delete the person and everything they saved."""
+-    for table in ("bills", "rate_calls", "people"):
++    for table in ("bills", "people"):
+         column = "id" if table == "people" else "user_id"
+         db.execute(f"delete from {table} where {column} = ?", (user_id,))
+     db.commit()

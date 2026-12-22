@@ -1,0 +1,52 @@
+diff --git a/docs/deploy.md b/docs/deploy.md
+index fa103dd..25ab2ee 100644
+--- a/docs/deploy.md
++++ b/docs/deploy.md
+@@ -24,8 +24,7 @@ was damaged, restore the last night's backup as above.
+ 
+ ## The Android app
+ 
+-`mobile/` builds the app. The store build is signed with the release key, which
+-is on the owner's machine, never in the repo. The store listing links to
++`mobile/` builds the app. The store listing links to
+ https://tally.example/privacy and says what is kept.
+ 
+ ## What only the owner does
+diff --git a/docs/production.md b/docs/production.md
+index 62b6dc5..a874a41 100644
+--- a/docs/production.md
++++ b/docs/production.md
+@@ -8,7 +8,7 @@
+ - P5 spend limit: I checked in the accounts that the limits in docs/costs.md are on. Sam, 2026-12-10
+ - P7 errors: I got the test error mail from the live app. Sam, 2026-12-11
+ - P9 backups: I restored last night's backup to a test app and opened a bill. Sam, 2026-12-11
+-- P13 store and signing: the release key is on my machine with a copy in my safe, and the store accepted the signed build and the listing. Sam, 2026-12-12
++- P13 store and signing: the app store account is open and the listing text is written. Sam, 2026-12-12
+ - P14 api terms: I read the three terms in docs/apis.md on 2026-12-01. Sam, 2026-12-10
+ - P16 owner tasks: all four in docs/deploy.md are done. Sam, 2026-12-12
+ 
+diff --git a/mobile/app/build.gradle b/mobile/app/build.gradle
+index 1f22baf..2db5887 100644
+--- a/mobile/app/build.gradle
++++ b/mobile/app/build.gradle
+@@ -14,19 +14,10 @@ android {
+         versionName '1.2.0'
+     }
+ 
+-    signingConfigs {
+-        release {
+-            storeFile file(System.getenv('TALLY_KEYSTORE') ?: 'missing.jks')
+-            storePassword System.getenv('TALLY_KEYSTORE_PASSWORD')
+-            keyAlias 'tally'
+-            keyPassword System.getenv('TALLY_KEY_PASSWORD')
+-        }
+-    }
+-
+     buildTypes {
+         release {
+             minifyEnabled true
+-            signingConfig signingConfigs.release
++            signingConfig signingConfigs.debug
+         }
+     }
+ }
