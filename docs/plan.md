@@ -51,6 +51,11 @@ Updated 2026-12-17.
   a push, with `shellcheck`; a pull request run is not tried yet. Still to do:
   `/release`, the deploy and smoke steps, and a CI file for
   projects, which runs on their deploy branches only.
+- Production readiness, added on 2026-12-22: built, not used on a real project
+  yet. One checklist in [production.md](production.md), the read-only
+  `production` agent, a go-live step in `/devkit:roadmap`, and
+  `/devkit:production`. Trials in `evals/production/`. `/release` will run the
+  same check and stop on a missing item.
 - Phase 6: not started.
 
 ## Goal
@@ -82,8 +87,8 @@ A feature with no way to measure it is a review blocker.
 
 Shared, in devkit (a Claude Code plugin, with its own version tags):
 
-- 4 agents: architect, planner, reviewer, security
-- 4 commands: `/roadmap`, `/feature`, `/release`, `/reading`
+- 5 agents: architect, planner, production, reviewer, security
+- 5 commands: `/roadmap`, `/feature`, `/production`, `/release`, `/reading`
 - 2 hooks: block edits to protected files, fast check on stop
 - Templates for the project files
 
@@ -94,6 +99,7 @@ Owned by each project:
 - `docs/lessons.md`: past mistakes
 - `docs/vision.md`, `docs/needs.md`, `docs/architecture.md`, `docs/roadmap.md`
   (from phase 3)
+- `docs/production.md`: what is missing to go live, and what the owner confirmed
 - Optional: `scripts/deploy.sh` and `scripts/smoke.sh`, used by `/release`
 
 The kit knows nothing about a project's language. It only assumes
@@ -138,7 +144,7 @@ Two hooks that do not depend on the agent remembering a rule:
 
 ## Release
 
-`/release`: clean main, full check, version and changelog from `feat(area):`
+`/release`: clean main, full check, the production check with nothing missing, version and changelog from `feat(area):`
 and `fix(area):` commits, you confirm, tag (like `v0.2.0`), `deploy.sh`,
 `smoke.sh`. If the check fails nothing ships. If the smoke test fails, deploy
 the previous tag. Pushing to GitHub and saying yes to the deploy stay with you.

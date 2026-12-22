@@ -41,9 +41,10 @@ bug, and logs the lesson.
 
 Shared, in this repo:
 
-- 4 agents: architect, planner, reviewer, security (all built)
-- 4 commands: `/roadmap`, `/feature`, `/release`, `/reading` (`/roadmap` and
-  `/feature` are built, as the skills `/devkit:roadmap` and `/devkit:feature`)
+- 5 agents: architect, planner, production, reviewer, security (all built)
+- 5 commands: `/roadmap`, `/feature`, `/production`, `/release`, `/reading`
+  (the first three are built, as the skills `/devkit:roadmap`,
+  `/devkit:feature` and `/devkit:production`)
 - 2 hooks: block edits to protected files, fast check when the agent stops
   (both built, see [The hooks](#the-hooks))
 - Templates for the project files below (built for all but the deploy and
@@ -56,6 +57,8 @@ In each project that uses the kit:
 - `docs/lessons.md`: that project's mistakes
 - `docs/vision.md`, `docs/needs.md`, `docs/architecture.md`, `docs/roadmap.md`:
   why, for whom, how, in what order (from phase 3)
+- `docs/production.md`: what is still missing to go live, and what the owner
+  confirmed
 - Optional: `scripts/deploy.sh` and `scripts/smoke.sh`, used by `/release`
 
 The kit assumes one thing about a project: `scripts/check.sh` exists and
@@ -152,21 +155,23 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `.github/workflows/check.yml` | Runs the gate on GitHub on pushes to `main` and pull requests into it, without the plugin check |
 | `docs/gate-contract.md` | The `scripts/check.sh` contract |
 | `docs/growth.md` | The growth system: layers, stages, rules, project files |
-| `templates/` | The project files, in the folders they land in: rules, gate, lessons, vision, needs, architecture, roadmap |
+| `templates/` | The project files, in the folders they land in: rules, gate, lessons, vision, needs, architecture, roadmap, production |
 | `templates/docs/growth/` | Growth templates: `founder.md`, `brand.md`, `aim.md` |
 | `skills/brand/`, `skills/reach/`, `skills/feedback/` | `/devkit:brand`, `/devkit:reach`, `/devkit:feedback`: the growth skills, draft only |
 | `scripts/check.sh` | devkit's own gate, built from the template |
 | `docs/feature-flow.md` | The lanes, the spec, the finding and the result lines |
 | `docs/trace.md` | The trace: ids, the need and roadmap item formats, sign-off, "no trace, no build" |
-| `agents/` | `architect`, `planner`, `reviewer`, `security`: read only, no shell |
+| `docs/production.md` | The go-live checklist, its statuses, the result line and the go-live guardrail |
+| `agents/` | `architect`, `planner`, `production`, `reviewer`, `security`: read only, no shell |
 | `skills/feature/SKILL.md` | `/devkit:feature`: lane, spec, trace check, tests first, check, review |
-| `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, roadmap |
+| `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, go-live items, roadmap |
+| `skills/production/SKILL.md` | `/devkit:production`: checks what is still missing to go live, user-started only |
 | `hooks/hooks.json` | Turns on the two hooks: the guard for secret files and the fast check at the end of a turn |
 | `scripts/guard-files.sh`, `scripts/stop-check.sh` | The hook scripts; `scripts/hook-json.sh` reads and writes JSON for both |
 | `skills/stop-check/SKILL.md` | `/devkit:stop-check`: switches the stop hook off or on for one session, user-started only |
 | `tests/hooks.sh` | Tests for the hooks, no model needed |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
-| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap`, the growth skills, the hooks |
+| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap`, the production check, the growth skills, the hooks |
 | `tests/run.sh` | Tests for the template gate and the growth files |
 
 ```text
@@ -174,24 +179,27 @@ devkit/
   .claude-plugin/plugin.json, marketplace.json
   .github/workflows/check.yml
   agents/
-    architect.md, planner.md, reviewer.md, security.md
+    architect.md, planner.md, production.md, reviewer.md, security.md
   docs/
     feature-flow.md, trace.md
+    production.md
     gate-contract.md
     growth.md
     plan.md, plan.html
   evals/
     run.sh, README.md
     reviewer/base/, a-logic-bug/, b-untested-check/, c-clean/, d-setting-clash/
-    feature/, roadmap/, growth/, hooks/
+    feature/, roadmap/, production/, growth/, hooks/
   hooks/hooks.json
   scripts/check.sh, guard-files.sh, stop-check.sh, hook-json.sh
-  skills/feature/SKILL.md, roadmap/SKILL.md, stop-check/SKILL.md
+  skills/feature/SKILL.md, roadmap/SKILL.md, production/SKILL.md
+  skills/stop-check/SKILL.md
   skills/brand/SKILL.md, reach/SKILL.md, feedback/SKILL.md
   templates/
     CLAUDE.md
     scripts/check.sh
     docs/lessons.md, vision.md, needs.md, architecture.md, roadmap.md
+    docs/production.md
     docs/growth/founder.md, brand.md, aim.md
   tests/run.sh, kit.sh, hooks.sh
 ```
@@ -293,8 +301,29 @@ The architect drafts the vision and the needs from the code, the existing
 docs and your notes, marks every guess `TODO: confirm`, and the run stops for
 your sign-off. After your yes it drafts the architecture, checks what the code
 can measure, and proposes a roadmap where every item names a need and its
-number; ideas with no need go under "No trace". It saves the roadmap after
+number; ideas with no need go under "No trace". It also lists what must exist
+to go live, like a privacy page or a spend limit, as items done by an agent or
+by you. It saves the roadmap after
 your yes. It builds and releases nothing. Trials: [evals/roadmap/README.md](evals/roadmap/README.md).
+
+## Try /devkit:production on a project
+
+From the project's root, at any time, and always before a release. Notes are
+optional; use them for what is already set up:
+
+```text
+/devkit:production the domain is mine and points at the host
+```
+
+It goes through one checklist: hosting and accounts, domain and email, spend
+limit and cost per user, errors and logs, backups and rollback, privacy page
+and terms, store signing, API terms and rate limits, and what only you can do.
+Each item is present, missing, not needed with a reason, or yours to confirm,
+since it never guesses a fact the repo cannot show. It saves the result to
+`docs/production.md` and builds nothing. `/release` is not built yet; it will
+run the same check and stop on a missing item. The rules are in
+[docs/production.md](docs/production.md), the trials in
+[evals/production/README.md](evals/production/README.md).
 
 ## Try /devkit:feature on a project
 
@@ -348,11 +377,12 @@ tried yet.
 `tests/kit.sh`, run by the gate, checks the agents, the skills and the doc
 templates with no model: their frontmatter, read-only tools, the template
 fields and sign-off line, the marketplace file, the workflow, and that every copy of a
-format matches `docs/feature-flow.md` or `docs/trace.md`. `tests/hooks.sh`, also
+format matches `docs/feature-flow.md`, `docs/trace.md` or `docs/production.md`. `tests/hooks.sh`, also
 run by the gate, feeds the two hooks the JSON Claude Code would send. The
 trials call a model, so they run only by hand: see [evals/README.md](evals/README.md),
 [evals/feature/README.md](evals/feature/README.md),
 [evals/roadmap/README.md](evals/roadmap/README.md),
+[evals/production/README.md](evals/production/README.md),
 [evals/growth/README.md](evals/growth/README.md) and
 [evals/hooks/README.md](evals/hooks/README.md).
 
