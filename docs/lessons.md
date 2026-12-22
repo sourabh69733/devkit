@@ -22,10 +22,18 @@ The plan these entries name is
 2026-12-22 are in [CHANGELOG.md](../CHANGELOG.md).
 
 ```text
+2026-12-22 | type: review
+What happened: the research skill told the model its cap as "$0.30", and Claude Code put an argument in place of the "$0", so the cap arrived garbled
+Why: in a skill, a "$" before a digit is an argument, also inside a code block
+Fix: amounts read "0.30 USD"; caught by tests/kit.sh::test_skills_have_no_dollar_before_a_digit
+Status: rule: tests/kit.sh::test_skills_have_no_dollar_before_a_digit
+```
+
+```text
 2026-12-22 | type: direction
 What happened: the user said: "also we should have some research agent"
 Why: not said
-Fix: not fixed: plan part 7, being built
+Fix: plan part 7, built in e29b555
 Status: open
 ```
 
