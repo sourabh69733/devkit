@@ -23,6 +23,14 @@ The plan these entries name is
 
 ```text
 2026-12-23 | type: review
+What happened: the debugger kept a file outside its copy, in Claude Code's own scratchpad folder (agents/debugger.md)
+Why: Claude Code tells every agent to use that folder, and our rule did not name it
+Fix: the rule names such folders; evals/debugger/outside.py looks for them, tested by test_debugger_trial_reads_reports_and_logs in tests/kit.sh
+Status: open
+```
+
+```text
+2026-12-23 | type: review
 What happened: three "clean" cases of the reviewer set were not clean: paging that never ends, an id used twice, and a test that cannot fail (evals/reviewer)
 Why: their author checked that the tests pass, not that the change is right
 Fix: the cases are right now; a probe with random input found the first, the reviewer the other two
@@ -97,7 +105,7 @@ Status: rule: docs/learning.md
 2026-12-22 | type: direction
 What happened: the user said: "debugging and fixing agent should be there and critic or very indepandent or strict review must be there"
 Why: not said
-Fix: not fixed: plan part 2, the debugger and the strict reviewer, not started
+Fix: the debugger is built (agents/debugger.md, docs/debugging.md); the strict reviewer is not, since the current one catches all 20 bugs of its test set with no false blocker, so nothing can beat it there (evals/README.md)
 Status: open
 ```
 

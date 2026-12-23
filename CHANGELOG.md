@@ -70,6 +70,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `/devkit:production` can put a finding and its link behind an "owner to confirm" question. Research alone never passes an item.
   - `tests/kit.sh` fails on a `$` before a digit in a skill, which Claude Code replaces with an argument. The trial found it.
   - The trial in `evals/research/`, with a made-up web.
+- The debugger:
+  - `docs/debugging.md`: the rules (nothing is a cause until a run shows it, the fix goes in at the root cause), the scratch copy, the report and the result lines `FOUND`, `NOT PROVEN` and `NOT REPRODUCED`.
+  - Agent `debugger`, the only one with a shell (Read, Grep, Glob, Bash): reproduces a bug in a scratch copy, proves the cause both ways, and returns a failing test and the smallest fix as text. With no copy it runs nothing and says so.
+  - `skills/feature/scratch-copy.sh`: makes the copy in a temp folder, says whether the project changed since, and deletes the copy.
+  - `/devkit:feature` runs it for a bug before the spec, and once when the full check has failed 3 times. It builds no fix for a bug that nobody has seen fail.
+  - The trial in `evals/debugger/`: 3 made-up bugs, one with the cause far from the symptom, and a run with no copy.
 
 ### Changed
 
