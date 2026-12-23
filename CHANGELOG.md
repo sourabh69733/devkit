@@ -73,6 +73,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The reviewer trial is a scored test set: 20 known bugs and 6 clean changes in `evals/reviewer/`. `evals/run.sh` runs them in parallel and more than once, and `evals/score.py` counts the bugs caught, the right level, the right line, false blockers and wrong quotes. `tests/kit.sh` tests the score and that every case applies. The reviewer caught 20 of 20 with no false blocker; Sonnet and Haiku caught as many, with a few false blockers, so the agent keeps running on the model of the session.
 - The review diff carries each line's number in the file (`L8 +    return x`), and a finding quotes the line it names. The reviewer used to take the line number of the diff file, since it often never opened the changed file: 2 wrong lines in 4 runs before, 0 in 6 runs after. The diff is for reading and no longer fits `git apply`.
 - Gate contract: `--since <ref>`, and why fast mode must see committed work.
 - `docs/plan.md` is now a short summary of the current `docs/plan.html`: 6 phases, 4 agents, 4 commands, 2 hooks, the trace.

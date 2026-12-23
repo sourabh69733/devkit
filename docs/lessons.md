@@ -22,6 +22,22 @@ The plan these entries name is
 2026-12-22 are in [CHANGELOG.md](../CHANGELOG.md).
 
 ```text
+2026-12-23 | type: review
+What happened: three "clean" cases of the reviewer set were not clean: paging that never ends, an id used twice, and a test that cannot fail (evals/reviewer)
+Why: their author checked that the tests pass, not that the change is right
+Fix: the cases are right now; a probe with random input found the first, the reviewer the other two
+Status: open
+```
+
+```text
+2026-12-23 | type: review
+What happened: evals/run.sh scored a sign-in that had expired as two missed bugs
+Why: it took an empty answer for a review
+Fix: it stops and shows the error when a run has no cost; no test, since that needs the claude CLI
+Status: open
+```
+
+```text
 2026-12-22 | type: review
 What happened: the reviewer named line 14 or 15 of a 9 line file in 2 of 4 runs, though its rules said to open the file for the number
 Why: it never opened the file, since a new file is whole in the diff, and took the number its Read tool puts in front of each line of the diff
