@@ -1,12 +1,12 @@
 # Status
 
-Updated: 2026-12-22
+Updated: 2026-12-23
 
 Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
-- The 2026-12-22 plan ([plan](ideas/review-and-learning.md)) approved by the user, all 11 points. Done and checked: CI on `main` only (untested on GitHub until pushed), production readiness, learning and `/devkit:learn`, the research agent and `/devkit:research` (e29b555 to 18c1f0f, [trial](../evals/research/README.md)), the flaky hooks test (65e046e), the user's directions in [lessons](lessons.md). Now: reviewer line numbers, the reviewer test set, the strict reviewer and the debugger, capped at 14 USD (worker local_19635355). Not pushed: 27 commits.
+- The 2026-12-22 plan ([plan](ideas/review-and-learning.md)) approved by the user, all 11 points. Done and checked: CI on `main` only (untested on GitHub until pushed), production readiness, learning and `/devkit:learn`, the research agent and `/devkit:research`, the flaky hooks test, the user's directions in [lessons](lessons.md), and reviewer line numbers (16f45a5, 1c2e31f: 0 wrong in 6 runs). All sessions stopped 2026-12-22 22:37; resumed 2026-12-23 at the user's word: the reviewer test set, the strict reviewer and the debugger, 13.20 of 14 USD left (worker local_19635355). Not pushed: 31 commits.
 - Version 0.6.0 released 2026-12-19: `/devkit:feature` logs bugs found in CI and production, and fixes for shipped bugs are exempt from the trace rule ([trials](../evals/feature/README.md)). GitHub Actions passed on it.
 - Phase 4, CI: live; after the next push it runs only on pushes and pull requests to `main`.
 - Phase 5: done on the kit side: both hooks (0.5.0) and the lessons loop (0.6.0).
@@ -32,7 +32,7 @@ its own doc, linked from the item.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
-- local_19635355 "devkit phase 5: guard hook and stop hook": now the strict reviewer and debugger; working.
+- local_19635355 "devkit phase 5: guard hook and stop hook": resumed on the test set, strict reviewer and debugger; working.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk; left the idea doc edit uncommitted; unread, idle.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
