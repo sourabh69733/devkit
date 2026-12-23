@@ -25,6 +25,7 @@ Which steps each lane runs:
 | Step | Tiny | Normal | Risky |
 |---|---|---|---|
 | Note the starting commit (the base) | yes | yes | yes |
+| Debugger finds the cause, only for a bug | yes, but for a typo | yes | yes |
 | Planner writes the spec | | yes | yes |
 | Trace check, when `docs/needs.md` is signed off | | yes | yes |
 | Researcher, only when the spec hangs on an outside fact | | yes | yes |
@@ -61,6 +62,14 @@ or a risky topic, the lane goes up to risky, and the builder says so in one
 line. The lane never goes down. The user can override the
 lane with `--lane tiny`, `--lane normal` or `--lane risky`. If a tiny change
 turns out to need more than one file or any logic, stop and move it to normal.
+
+## Finding the cause of a bug
+
+For an ask to fix a bug, the `debugger` agent runs before the planner. It
+reproduces the bug in a scratch copy, proves the cause, and returns a failing
+test and the smallest fix as text. With no way to reproduce it, the run stops
+and asks for the steps. It also runs once when the full check has failed 3
+times in a row. The rules are in [debugging.md](debugging.md).
 
 ## A bug that got past review
 
@@ -308,7 +317,8 @@ read it without a permission prompt.
 
 ## Limits
 
-- Full check fails: fix and run again, at most 3 tries, then stop and report.
+- Full check fails: fix and run again, at most 3 tries, then the debugger runs
+  once and its fix gets one more try, then stop and report.
 - Review blockers: fix, run the full check and the review again, at most 2
   rounds, then stop and report what is left.
 - The gate is never weakened or edited to make it pass.

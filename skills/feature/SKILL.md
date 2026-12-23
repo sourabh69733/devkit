@@ -20,8 +20,8 @@ Hard rules, for every lane:
 - Never touch a file the project's `CLAUDE.md` protects ("Never touch").
 - Commit only as the project's `CLAUDE.md` allows. Never push.
 - Say plainly when something is not done, not checked, or failed.
-- Run every agent (planner, researcher, reviewer, security) in the foreground, never in
-  the background, and wait for it to return. Never write, guess or summarize
+- Run every agent (debugger, planner, researcher, reviewer, security) in the
+  foreground, never in the background, and wait for it to return. Never write, guess or summarize
   an agent's answer before it has returned. Use only what it returned.
 
 ## 1. Start
@@ -90,10 +90,61 @@ or comments. A review finding from the same run still gets its own entry.
 
 If it is, say so in the same line, with where it was found or "not said".
 
+### Find the cause of a bug
+
+For any ask to fix a bug, landed or not, find the cause before the spec and
+before any code. Skip this only for a typo or copy text.
+
+1. Make a scratch copy with the script that comes with this skill:
+
+   ```bash
+   bash "${CLAUDE_SKILL_DIR}/scratch-copy.sh"
+   ```
+
+   The first line it prints is the path of the copy. If it is denied or fails,
+   go on without a copy, and say in the report that the debugger was read-only.
+2. Run `devkit:debugger` in the foreground with only these lines:
+
+   ```text
+   Bug: <the ask, word for word>
+   Copy: <the path of the copy; or "none">
+   Tried: <what was tried already; or "nothing">
+   ```
+
+3. Its answer ends with one of these lines:
+
+<!-- devkit:debug-result -->
+```text
+debug: RESULT FOUND
+debug: RESULT NOT PROVEN
+debug: RESULT NOT REPRODUCED
+```
+
+   - `FOUND`: tell the user the cause in one or two lines, with its
+     `file:line`. The planner gets the whole answer, and the build starts from
+     its test and its fix.
+   - `NOT PROVEN`: the same, but call it a likely cause, and write your own
+     test first.
+   - `NOT REPRODUCED`: tell the user what was tried, ask for the steps, the
+     input or the output they saw, and stop after step 4. Build no fix for a
+     bug that nobody has seen fail.
+4. See that the project is as it was, then delete the copy:
+
+   ```bash
+   bash "${CLAUDE_SKILL_DIR}/scratch-copy.sh" --check <copy>
+   ```
+
+   ```bash
+   bash "${CLAUDE_SKILL_DIR}/scratch-copy.sh" --remove <copy>
+   ```
+
+   On "changed", show `git status --short` to the user and ask before you go
+   on: the debugger or another session changed a file. Undo nothing yourself.
+
 ## 3. Tiny lane
 
-1. For a landed bug, write its test first and see it fail because of the bug.
-   A typo or copy fix may skip this.
+1. For a landed bug, write its test first, from the debugger's answer, and see
+   it fail because of the bug. A typo or copy fix may skip this.
 2. Make the change. If it turns out to need more than one file or any logic,
    stop and switch to the normal lane.
 3. Add entries to `docs/lessons.md` as in step 9: for a landed bug, and for
@@ -109,8 +160,8 @@ If it is, say so in the same line, with where it was found or "not said".
 ## 4. Spec (normal and risky)
 
 1. Run the `devkit:planner` agent in the foreground with the ask, the lane,
-   today's date and, for a bug, whether it had landed as far as you know. Wait
-   for its spec.
+   today's date and, for a bug, whether it had landed as far as you know, and
+   the debugger's whole answer. Wait for its spec.
 2. Check that the spec it returns has every field below, in this order, and
    keeps to the limits and the test rules after it. If not, ask the planner
    again once, saying what is wrong.
@@ -254,6 +305,8 @@ lookups in market mode. With no cap at all it does 6 lookups.
 1. Write the tests from "Tests to write first". Run them and see them fail for
    the right reason. A test that passes before the code exists proves nothing:
    fix the test. For a landed bug, the first test fails because of that bug.
+   With a debugger's answer, apply its test first, see it fail here too, and
+   then its fix. They are a proposal: read them, and change what does not fit.
    If the command for one test is denied, run
    `scripts/check.sh --since <base>` instead to see them fail and pass, and
    give the user the permission rule that would allow it.
@@ -268,8 +321,12 @@ lookups in market mode. With no cap at all it does 6 lookups.
 Run `scripts/check.sh`. It must end with `check: RESULT PASS (full)`.
 
 On fail: read the failing stage, fix the code, and run it again. At most 3
-tries in all. After the third fail, stop and report honestly: which stage
-fails, why, and what you tried. Do not go on to review.
+tries in all. After the third fail, stop guessing: run the debugger once, as in
+"Find the cause of a bug", with the failing stage's output as "Bug" and your
+tries as "Tried". On `FOUND`, apply its fix and run the full check one last
+time. If that fails too, or on any other result, stop and report honestly:
+which stage fails, why, what you tried, and what the debugger found. Do not go
+on to review. The debugger runs for this at most once in a run.
 
 ## 7. Review
 
@@ -415,6 +472,8 @@ End with a short report, then ask the user to accept:
 - Lane, spec path, and what was built in one or two lines.
 - Trace: the spec's "Serves" line, or "missing, no signed-off
   `docs/needs.md`".
+- For a bug: the cause with its `file:line`, whether it was proven, and
+  whether the debugger had a copy.
 - Outside facts looked up, each with its link, or not found. Leave this line
   out when there were none.
 - Commits made (subject lines), or "not committed" and why.

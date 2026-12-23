@@ -21,7 +21,7 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 
-agents="architect planner production researcher reviewer security"
+agents="architect debugger planner production researcher reviewer security"
 flow_doc=docs/feature-flow.md
 skill=skills/feature/SKILL.md
 trace_doc=docs/trace.md
@@ -32,6 +32,7 @@ production_skill=skills/production/SKILL.md
 learn_doc=docs/learning.md
 learn_skill=skills/learn/SKILL.md
 research_doc=docs/research.md
+debug_doc=docs/debugging.md
 research_skill=skills/research/SKILL.md
 workflow=.github/workflows/check.yml
 doc_templates="vision needs architecture roadmap production"
@@ -127,9 +128,13 @@ check_agent() {
   [ -n "$(fm_value "$f" description)" ] || oops "agents/$2.md has no description"
   tools=$(fm_value "$f" tools | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' |
     grep -v '^$' | LC_ALL=C sort | tr '\n' ' ')
-  # Only the researcher may reach the web. None may write or run commands.
-  want="Glob Grep Read "
-  if [ "$2" = researcher ]; then want="Glob Grep Read WebFetch WebSearch "; fi
+  # Only the researcher may reach the web, and only the debugger may run
+  # commands. None may write.
+  case "$2" in
+    researcher) want="Glob Grep Read WebFetch WebSearch " ;;
+    debugger) want="Bash Glob Grep Read " ;;
+    *) want="Glob Grep Read " ;;
+  esac
   [ "$tools" = "$want" ] ||
     oops "agents/$2.md: tools must be exactly '$want' (got '$tools')"
   if frontmatter "$f" | grep -q '^model:'; then
@@ -170,7 +175,7 @@ check_skill() {
     oops "$skill must set disable-model-invocation: true (user-started only)"
   # shellcheck disable=SC2016 # a literal $ARGUMENTS is meant
   grep -qF '$ARGUMENTS' "$f" || oops "$skill never reads \$ARGUMENTS"
-  for a in planner reviewer security; do
+  for a in debugger planner reviewer security; do
     grep -qF "devkit:$a" "$f" || oops "$skill never runs devkit:$a"
   done
   { grep -qF "Check the lane again" "$f" && grep -qF "Never lower the lane" "$f"; } ||
@@ -583,6 +588,29 @@ check_production() {
     oops "$trace_doc: the measure rule blocks a go-live item for having no event in the code"
 }
 
+# check_debugger <root>: the rules in docs/debugging.md and every copy, and the
+# two places where /devkit:feature runs the agent.
+check_debugger() {
+  for b in debug-rule debug-copy debug-format debug-result; do
+    [ -n "$(block "$1/$debug_doc" "$b")" ] || oops "$debug_doc has no devkit:$b block"
+    same_block "$1" "$b" agents/debugger.md "$debug_doc"
+  done
+  same_block "$1" debug-result "$skill" "$debug_doc"
+  a="$1/agents/debugger.md"
+  [ -n "$(fm_value "$a" maxTurns)" ] || oops "agents/debugger.md has no maxTurns to stop a run that goes on"
+  # shellcheck disable=SC2016 # literal backticks are meant
+  for w in 'and nowhere else' 'also not in a temp or scratchpad folder' 'With no copy it runs nothing' 'You change nothing in the project' \
+    'Never write `FOUND` because it is likely'; do
+    has_words "$a" "$w" || oops "agents/debugger.md has no '$w'"
+  done
+  f="$1/$skill"
+  for w in 'find the cause before the spec' 'Build no fix for a bug that nobody has seen fail' \
+    'After the third fail, stop guessing: run the debugger once' 'scratch-copy.sh" --check <copy>' \
+    'scratch-copy.sh" --remove <copy>'; do
+    has_words "$f" "$w" || oops "$skill has no '$w'"
+  done
+}
+
 # check_no_dollar_digits <root>: no "$" before a digit in a skill. Claude Code
 # puts an argument in its place, so "$0.30" reaches the model as another text.
 check_no_dollar_digits() {
@@ -766,7 +794,7 @@ check_workflow() {
 check_no_dashes() {
   for f in "$1/$flow_doc" "$1"/agents/*.md "$1/$skill" "$1/$trace_doc" "$1/$roadmap_skill" "$1/$switch_skill" \
     "$1/$production_doc" "$1/$production_skill" "$1"/templates/docs/production.md \
-    "$1/$research_doc" "$1/$research_skill" "$1/$learn_doc" "$1/$learn_skill" "$1/docs/lessons.md" "$1"/templates/docs/lessons.md \
+    "$1/$debug_doc" "$1/$research_doc" "$1/$research_skill" "$1/$learn_doc" "$1/$learn_skill" "$1/docs/lessons.md" "$1"/templates/docs/lessons.md \
     "$1"/templates/docs/vision.md "$1"/templates/docs/needs.md \
     "$1"/templates/docs/architecture.md "$1"/templates/docs/roadmap.md; do
     [ -e "$f" ] || continue
@@ -1009,6 +1037,7 @@ test_roadmap_skill_has_frontmatter_and_its_stops() { check_roadmap_skill "$kit_r
 test_production_checklist_agent_and_skill_match() { check_production "$kit_root"; }
 test_lessons_are_recorded_and_become_rules() { check_learning "$kit_root"; }
 test_research_has_links_and_a_cap_everywhere() { check_research "$kit_root"; }
+test_debugger_works_in_a_copy_only() { check_debugger "$kit_root"; }
 test_skills_have_no_dollar_before_a_digit() { check_no_dollar_digits "$kit_root"; }
 test_switch_skill_is_for_the_user_only() { check_switch_skill "$kit_root"; }
 test_marketplace_lists_the_plugin_without_a_version() { check_marketplace "$kit_root"; }
@@ -1031,6 +1060,7 @@ broken_copy() {
   cp -R "$kit_root/hooks" "$1/hooks"
   cp -R "$kit_root/skills/research" "$1/skills/research"
   cp "$kit_root/$research_doc" "$1/$research_doc"
+  cp "$kit_root/$debug_doc" "$1/$debug_doc"
   cp "$kit_root/$learn_doc" "$1/$learn_doc"
   cp "$kit_root/docs/lessons.md" "$1/docs/lessons.md"
   cp "$kit_root/$flow_doc" "$1/$flow_doc"
@@ -1072,6 +1102,7 @@ test_an_unbroken_copy_passes() {
   check_production "$1"
   check_learning "$1"
   check_research "$1"
+  check_debugger "$1"
   check_marketplace "$1"
   check_workflow "$1"
 }
@@ -1282,6 +1313,21 @@ test_catches_a_lesson_flow_that_drifted() {
   broken_copy "$1/g"
   edit "$1/g/hooks/hooks.json" 's/"Stop"/"UserPromptSubmit"/'
   expect_caught "a hook on every message" check_learning "$1/g"
+}
+
+test_catches_a_debugger_that_drifted() {
+  broken_copy "$1"
+  edit "$1/agents/debugger.md" 's/^tools: .*/tools: Read, Grep, Glob, Bash, Edit/'
+  expect_caught "debugger that can edit" check_agent_set "$1"
+  broken_copy "$1/b"
+  edit "$1/b/agents/reviewer.md" 's/^tools: .*/tools: Read, Grep, Glob, Bash/'
+  expect_caught "reviewer with a shell" check_agent_set "$1/b"
+  broken_copy "$1/c"
+  edit "$1/c/agents/debugger.md" 's/and nowhere else/when it can/'
+  expect_caught "debugger that works in the project" check_debugger "$1/c"
+  broken_copy "$1/d"
+  edit "$1/d/$skill" '/scratch-copy.sh" --check/d'
+  expect_caught "feature flow that never looks if the project changed" check_debugger "$1/d"
 }
 
 test_catches_research_that_drifted() {
