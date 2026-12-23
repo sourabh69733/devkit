@@ -65,7 +65,13 @@ Updated 2026-12-17.
   cap on lookups, for `/devkit:research`, `/devkit:roadmap`, `/devkit:feature`
   and `/devkit:production`. Defined in [research.md](research.md), with a trial
   in `evals/research/`.
-- Phase 6: not started.
+- Debugger, added on 2026-12-23: built, not used on a real project yet. It
+  finds the cause of a bug in a scratch copy and returns a failing test and the
+  smallest fix. `/devkit:feature` runs it for a bug, and when the full check
+  has failed 3 times. Defined in [debugging.md](debugging.md), with a trial in
+  `evals/debugger/`.
+- Phase 6: the reviewer test is done, with 20 known bugs and 20 caught. The rest
+  is not started.
 
 ## Goal
 
@@ -96,7 +102,8 @@ A feature with no way to measure it is a review blocker.
 
 Shared, in devkit (a Claude Code plugin, with its own version tags):
 
-- 6 agents: architect, planner, production, researcher, reviewer, security
+- 7 agents: architect, debugger, planner, production, researcher, reviewer,
+  security
 - 7 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/research`,
   `/release`, `/reading`
 - 2 hooks: block edits to protected files, fast check on stop
@@ -142,8 +149,9 @@ Three lanes keep small changes cheap:
 | Normal | a feature or a bug fix | spec you approve, tests first, fast and full check, reviewer |
 | Risky | login, private data, sharing, payments, database changes | all of normal, plus the security agent |
 
-No agent gets a shell, and only the researcher can reach the web. The main session is the builder and writes agent drafts
-to disk. Two writers never touch the same files.
+No agent has an edit tool. Only the debugger has a shell, for a scratch copy of
+the project, and only the researcher has web tools. The main session is the
+builder and writes agent drafts to disk. Two writers never touch the same files.
 
 ## Guards
 

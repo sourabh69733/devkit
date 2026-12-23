@@ -41,8 +41,8 @@ bug, and logs the lesson.
 
 Shared, in this repo:
 
-- 6 agents: architect, planner, production, researcher, reviewer, security (all
-  built)
+- 7 agents: architect, debugger, planner, production, researcher, reviewer,
+  security (all built)
 - 7 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/research`,
   `/release`, `/reading` (the first five are built, as the skills
   `/devkit:roadmap`, `/devkit:feature`, `/devkit:production`, `/devkit:learn`
@@ -167,9 +167,11 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `docs/production.md` | The go-live checklist, its statuses, the result line and the go-live guardrail |
 | `docs/learning.md` | The lesson format, its types, and how a lesson becomes a rule |
 | `docs/research.md` | How facts from outside are looked up: the format, the rules, the cost cap |
+| `docs/debugging.md` | How the cause of a bug is found: the rules, the scratch copy, the report |
 | `docs/lessons.md` | devkit's own lessons |
-| `agents/` | `architect`, `planner`, `production`, `researcher`, `reviewer`, `security`: read only, no shell; only the researcher can reach the web |
-| `skills/feature/SKILL.md` | `/devkit:feature`: lane, spec, trace check, tests first, check, review |
+| `agents/` | `architect`, `debugger`, `planner`, `production`, `researcher`, `reviewer`, `security`: none has an edit tool; only the debugger has a shell, for a scratch copy, and only the researcher has web tools |
+| `skills/feature/SKILL.md` | `/devkit:feature`: lane, cause of a bug, spec, trace check, tests first, check, review |
+| `skills/feature/scratch-copy.sh` | Makes, compares and deletes the debugger's copy of the project |
 | `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, go-live items, roadmap |
 | `skills/production/SKILL.md` | `/devkit:production`: checks what is still missing to go live, user-started only |
 | `skills/learn/SKILL.md` | `/devkit:learn`: records a direction, and turns repeated lessons into rules you approve, user-started only |
@@ -179,7 +181,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `skills/stop-check/SKILL.md` | `/devkit:stop-check`: switches the stop hook off or on for one session, user-started only |
 | `tests/hooks.sh` | Tests for the hooks, no model needed |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
-| `evals/` | By-hand trials that call a model: the reviewer cases, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, `/devkit:research`, the growth skills, the hooks |
+| `evals/` | By-hand trials that call a model: the reviewer cases, the debugger, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, `/devkit:research`, the growth skills, the hooks |
 | `tests/run.sh` | Tests for the template gate and the growth files |
 
 ```text
@@ -187,21 +189,21 @@ devkit/
   .claude-plugin/plugin.json, marketplace.json
   .github/workflows/check.yml
   agents/
-    architect.md, planner.md, production.md, researcher.md, reviewer.md,
-      security.md
+    architect.md, debugger.md, planner.md, production.md, researcher.md,
+      reviewer.md, security.md
   docs/
     feature-flow.md, trace.md
     production.md
     learning.md, lessons.md
     research.md
+    debugging.md
     gate-contract.md
     growth.md
     plan.md, plan.html
   evals/
-    run.sh, README.md
-    reviewer/base/, a-logic-bug/, b-untested-check/, c-clean/, d-setting-clash/,
-      e-missing-measure/, f-fix-adds-more/, g-repeats-a-rule/
-    feature/, roadmap/, production/, learn/, research/, growth/,
+    run.sh, score.py, README.md
+    reviewer/base/ and a folder for each case
+    debugger/, feature/, roadmap/, production/, learn/, research/, growth/,
       hooks/
   hooks/hooks.json
   scripts/check.sh, guard-files.sh, stop-check.sh, hook-json.sh
@@ -443,9 +445,10 @@ tried yet.
 templates with no model: their frontmatter, read-only tools, the template
 fields and sign-off line, the marketplace file, the workflow, and that every copy of a
 format matches `docs/feature-flow.md`, `docs/trace.md`, `docs/production.md`,
-`docs/learning.md` or `docs/research.md`. `tests/hooks.sh`, also
+`docs/learning.md`, `docs/research.md` or `docs/debugging.md`. `tests/hooks.sh`, also
 run by the gate, feeds the two hooks the JSON Claude Code would send. The
 trials call a model, so they run only by hand: see [evals/README.md](evals/README.md),
+[evals/debugger/README.md](evals/debugger/README.md),
 [evals/feature/README.md](evals/feature/README.md),
 [evals/roadmap/README.md](evals/roadmap/README.md),
 [evals/production/README.md](evals/production/README.md),
