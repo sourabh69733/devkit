@@ -23,9 +23,11 @@ its own doc, linked from the item.
 - Phase 4, the rest: `/release`, deploy and smoke steps, after the strict reviewer.
 
 ## Blocked
+- Strict reviewer trials: the `claude` CLI on this Mac is signed out (`claude auth status`: loggedIn false), so no model run can happen. Test set committed (3f9cd1d, 13 bugs and 4 clean changes); the baseline is next.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
+- Sign the `claude` CLI back in: run `claude auth login` in a terminal, then tell me.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
 - `docs/ideas/brain-and-managers.md` has an uncommitted edit (brain set-up date and decisions), likely from local_8d1d9804: commit it or drop it? It holds a home folder path that must come out before it goes public.
