@@ -880,6 +880,41 @@ test_review_diff_saves_every_change_since_the_base() {
   [ $? -eq 2 ] || oops "a bad base did not exit 2"
 }
 
+test_scratch_copy_is_whole_and_apart() {
+  sc="$kit_root/skills/feature/scratch-copy.sh"
+  p="$1/my project"
+  mkdir -p "$p" "$1/tmp" && (
+    cd "$p" && git init -q &&
+      printf 'a\n' >a.txt && printf 'b\n' >gone.txt && printf 'node_modules/\n*.log\n.env\n' >.gitignore &&
+      git add -A && git commit -q -m base && git remote add origin https://example.com/x.git &&
+      printf 'changed\n' >>a.txt && mv gone.txt old.log && mkdir -p "new dir" node_modules/x &&
+      printf 'new\n' >"new dir/n.txt" && printf 'x\n' >node_modules/x/i.js &&
+      printf 'S=1\n' >.env && printf 'k\n' >server.key
+  ) || {
+    oops "could not set up the repo"
+    return
+  }
+  out=$(cd "$p/new dir" && TMPDIR="$1/tmp" bash "$sc") || oops "scratch-copy.sh failed"
+  copy=$(printf '%s\n' "$out" | head -n 1)
+  [ "$(printf '%s\n' "$out" | sed -n '2,$p')" = "not copied: server.key" ] || oops "it did not name the key it left out: $out"
+  [ "$(cat "$copy/a.txt" "$copy/new dir/n.txt" "$copy/node_modules/x/i.js" 2>/dev/null | tr '\n' ' ')" = "a changed new x " ] ||
+    oops "the copy misses a changed file, a new file or the packages"
+  for f in gone.txt .env old.log server.key; do
+    [ ! -e "$copy/$f" ] || oops "the copy holds $f"
+  done
+  [ -z "$(git -C "$copy" remote)$(git -C "$copy" status --porcelain)" ] || oops "the copy has a remote or starts with changes"
+  [ "$(cd "$p" && bash "$sc" --check "$copy")" = unchanged ] || oops "--check says the project changed"
+  printf 'in the copy\n' >>"$copy/a.txt"
+  [ "$(cd "$p" && bash "$sc" --check "$copy")" = unchanged ] || oops "a change in the copy reached the project"
+  printf 'more\n' >>"$p/new dir/n.txt"
+  got=$(cd "$p" && bash "$sc" --check "$copy") && oops "--check exits 0 for a changed project"
+  [ "$got" = changed ] || oops "--check does not see a changed new file"
+  (cd "$p" && bash "$sc" --remove "$p" 2>/dev/null) && oops "--remove took a folder it did not make"
+  [ -f "$p/a.txt" ] || oops "--remove deleted the project"
+  (cd "$p" && bash "$sc" --remove "$copy") || oops "--remove failed"
+  [ -z "$(ls "$1/tmp")" ] || oops "--remove left something behind"
+}
+
 # Each line of a hunk carries its line number in the file as it is now, so a
 # reviewer that never opens the file still names the right line.
 test_review_diff_numbers_lines_as_in_the_file() {
