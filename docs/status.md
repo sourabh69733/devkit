@@ -6,7 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
-- The 2026-12-22 plan ([plan](ideas/review-and-learning.md)) approved by the user, all 11 points. Done and checked: CI on `main` only (untested on GitHub until pushed), production readiness, learning and `/devkit:learn`, the research agent and `/devkit:research`, the flaky hooks test, the user's directions in [lessons](lessons.md), and reviewer line numbers (16f45a5, 1c2e31f: 0 wrong in 6 runs). All sessions stopped 2026-12-22 22:37; resumed 2026-12-23 at the user's word: the reviewer test set, the strict reviewer and the debugger, 13.20 of 14 USD left (worker local_19635355). Not pushed: 31 commits.
+- The 2026-12-22 plan ([plan](ideas/review-and-learning.md)) approved by the user, all 11 points. Done and checked: CI on `main` only (untested on GitHub until pushed), production readiness, learning and `/devkit:learn`, the research agent, the user's directions in [lessons](lessons.md), reviewer line numbers, the reviewer test set (20 bugs, 6 clean changes; today's reviewer caught all 20 with no false blocker, [results](../evals/README.md)), and the debugger (3 of 3 bugs in both runs). The strict reviewer was not built: today's reviewer is already at the top of the set, so nothing could beat it. About 8.30 of 14 USD spent. Not pushed: 44 commits.
 - Version 0.6.0 released 2026-12-19: `/devkit:feature` logs bugs found in CI and production, and fixes for shipped bugs are exempt from the trace rule ([trials](../evals/feature/README.md)). GitHub Actions passed on it.
 - Phase 4, CI: live; after the next push it runs only on pushes and pull requests to `main`.
 - Phase 5: done on the kit side: both hooks (0.5.0) and the lessons loop (0.6.0).
@@ -26,13 +26,14 @@ its own doc, linked from the item.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
+- Strict reviewer: the test set is too easy to show a stricter one is better. Write harder cases (bugs that only show when the code runs, across files, or at go-live) and try again, or move on to the user value critic?
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
 - `docs/ideas/brain-and-managers.md` has an uncommitted edit (brain set-up date and decisions), likely from local_8d1d9804: commit it or drop it? It holds a home folder path that must come out before it goes public.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
-- local_19635355 "devkit phase 5: guard hook and stop hook": resumed on the test set, strict reviewer and debugger; working.
+- local_19635355 "devkit phase 5: guard hook and stop hook": test set and debugger done and checked; idle.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk; left the idea doc edit uncommitted; unread, idle.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
