@@ -967,6 +967,24 @@ test_scratch_copy_is_whole_and_apart() {
   [ -z "$(ls "$1/tmp")" ] || oops "--remove left something behind"
 }
 
+# Git packs a repo by itself after a commit, and deletes the loose objects. A
+# copy made at that moment must not miss one.
+test_scratch_copy_holds_while_git_packs() {
+  mkdir -p "$1/p" "$1/tmp" && (
+    cd "$1/p" && git init -q && git config gc.auto 0 && git config maintenance.auto false &&
+      awk 'BEGIN { for (i = 0; i < 1500; i++) { print i > ("f" i); close("f" i) } }' &&
+      git add -A && git commit -q -m base
+  ) || {
+    oops "could not set up the repo"
+    return
+  }
+  git -C "$1/p" repack -adq &
+  copy=$(cd "$1/p" && TMPDIR="$1/tmp" bash "$kit_root/skills/feature/scratch-copy.sh" 2>"$1/err") ||
+    oops "the copy failed while git packed the repo: $(tail -n 1 "$1/err")"
+  wait
+  [ "$(cat "$copy/f1499" 2>/dev/null)" = 1499 ] || oops "the copy misses a file"
+}
+
 # Each line of a hunk carries its line number in the file as it is now, so a
 # reviewer that never opens the file still names the right line.
 test_review_diff_numbers_lines_as_in_the_file() {

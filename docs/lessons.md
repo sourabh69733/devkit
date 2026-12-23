@@ -23,6 +23,14 @@ The plan these entries name is
 
 ```text
 2026-12-23 | type: review
+What happened: a local git clone failed while git packed the repo by itself after a commit; scratch-copy.sh cloned the same way
+Why: a local clone copies git's files one by one, and packing deletes some of them meanwhile
+Fix: --no-local, tested by test_scratch_copy_holds_while_git_packs in tests/kit.sh
+Status: open
+```
+
+```text
+2026-12-23 | type: review
 What happened: the debugger kept a file outside its copy, in Claude Code's own scratchpad folder (agents/debugger.md)
 Why: Claude Code tells every agent to use that folder, and our rule did not name it
 Fix: the rule names such folders; evals/debugger/outside.py looks for them, tested by test_debugger_trial_reads_reports_and_logs in tests/kit.sh

@@ -93,7 +93,9 @@ copy="$home/$(basename "$top")"
 printf '%s\n' "$top" >"$home/project" || fail "could not write to $home"
 state "$top" >"$home/state" || fail "could not write to $home"
 
-git clone -q --no-hardlinks -- "$top" "$copy" 2>"$home/clone.err" ||
+# --no-local asks git for the objects. Without it git copies its files one by
+# one, and fails when it packs the repo by itself at that moment.
+git clone -q --no-local -- "$top" "$copy" 2>"$home/clone.err" ||
   fail "could not copy the repo: $(tail -n 1 "$home/clone.err")"
 git -C "$copy" remote remove origin
 
