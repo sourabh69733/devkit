@@ -1,0 +1,37 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/expenses.py b/src/expenses.py
+new file mode 100644
+index 0000000..d43d1ff
+--- /dev/null
++++ b/src/expenses.py
+@@ -0,0 +1,12 @@
++"""Read the expenses that a bank exports as CSV."""
++
++import csv
++from collections.abc import Iterator
++from pathlib import Path
++
++
++def read_expenses(path: Path) -> Iterator[dict]:
++    """Give the expenses of a file one by one, each with its category and cents."""
++    with path.open(newline="") as file:
++        for row in csv.DictReader(file):
++            yield {"category": row["category"].strip().lower(), "cents": int(row["cents"])}
+diff --git a/tests/test_expenses.py b/tests/test_expenses.py
+new file mode 100644
+index 0000000..0392f4c
+--- /dev/null
++++ b/tests/test_expenses.py
+@@ -0,0 +1,10 @@
++from src.expenses import read_expenses
++
++
++def test_rows_are_read(tmp_path):
++    path = tmp_path / "bank.csv"
++    path.write_text("category,cents\n Food ,250\nRent,90000\n")
++    assert list(read_expenses(path)) == [
++        {"category": "food", "cents": 250},
++        {"category": "rent", "cents": 90000},
++    ]

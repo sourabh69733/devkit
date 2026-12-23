@@ -1,0 +1,50 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/groups.py b/src/groups.py
+new file mode 100644
+index 0000000..01b8308
+--- /dev/null
++++ b/src/groups.py
+@@ -0,0 +1,18 @@
++"""Groups of people who share bills, read from the settings file."""
++
++import json
++from functools import lru_cache
++from pathlib import Path
++
++SETTINGS = Path("groups.json")
++
++
++@lru_cache(maxsize=None)
++def members(group: str) -> list[str]:
++    """Return the names of the people in a group, in the order they joined."""
++    return json.loads(SETTINGS.read_text())[group]
++
++
++def first_to_pay(group: str) -> str:
++    """Return who pays the first bill of a group: the one who joined first."""
++    return members(group)[0]
+diff --git a/tests/test_groups.py b/tests/test_groups.py
+new file mode 100644
+index 0000000..1a5910a
+--- /dev/null
++++ b/tests/test_groups.py
+@@ -0,0 +1,17 @@
++import json
++
++import pytest
++
++from src import groups
++
++
++@pytest.fixture(autouse=True)
++def settings(tmp_path, monkeypatch):
++    path = tmp_path / "groups.json"
++    path.write_text(json.dumps({"flat": ["Vera", "Ben", "Ana"]}))
++    monkeypatch.setattr(groups, "SETTINGS", path)
++    groups.members.cache_clear()
++
++
++def test_who_joined_first_pays_first():
++    assert groups.first_to_pay("flat") == "Vera"

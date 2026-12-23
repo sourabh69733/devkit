@@ -1,0 +1,35 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/ledger.py b/src/ledger.py
+new file mode 100644
+index 0000000..7fbf27c
+--- /dev/null
++++ b/src/ledger.py
+@@ -0,0 +1,26 @@
++"""The ledger of all bills, kept in SQLite."""
++
++import sqlite3
++
++SCHEMA = """
++CREATE TABLE IF NOT EXISTS bills (
++    id INTEGER PRIMARY KEY,
++    title TEXT NOT NULL,
++    payer TEXT NOT NULL,
++    cents TEXT NOT NULL,
++    day TEXT NOT NULL
++)
++"""
++
++
++def open_ledger(path: str = ":memory:") -> sqlite3.Connection:
++    """Open the ledger and make its table when it is not there."""
++    db = sqlite3.connect(path)
++    db.execute(SCHEMA)
++    return db
++
++
++def add_bill(db: sqlite3.Connection, title: str, payer: str, cents: int, day: str) -> None:
++    """Add a bill; day is like "2026-12-01"."""
++    db.execute("INSERT INTO bills (title, payer, cents, day) VALUES (?, ?, ?, ?)", (title, payer, cents, day))
++    db.commit()

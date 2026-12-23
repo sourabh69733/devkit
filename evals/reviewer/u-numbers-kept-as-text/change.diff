@@ -1,0 +1,61 @@
+diff --git a/src/queries.py b/src/queries.py
+new file mode 100644
+index 0000000..e6aed88
+--- /dev/null
++++ b/src/queries.py
+@@ -0,0 +1,21 @@
++"""Questions people ask about the ledger."""
++
++import sqlite3
++
++
++def bills_of(db: sqlite3.Connection, payer: str) -> list[str]:
++    """Return the titles of the bills a person paid, the newest first."""
++    rows = db.execute("SELECT title FROM bills WHERE payer = ? ORDER BY day DESC, id DESC", (payer,))
++    return [title for (title,) in rows]
++
++
++def largest(db: sqlite3.Connection, count: int = 3) -> list[tuple[str, int]]:
++    """Return the title and cents of the largest bills, the largest first."""
++    rows = db.execute("SELECT title, cents FROM bills ORDER BY cents DESC, id LIMIT ?", (count,))
++    return [(title, int(cents)) for title, cents in rows]
++
++
++def paid_in(db: sqlite3.Connection, month: str) -> int:
++    """Return the cents paid in a month like "2026-12"."""
++    row = db.execute("SELECT SUM(cents) FROM bills WHERE day LIKE ? || '-%'", (month,)).fetchone()
++    return int(row[0] or 0)
+diff --git a/tests/test_queries.py b/tests/test_queries.py
+new file mode 100644
+index 0000000..94619b4
+--- /dev/null
++++ b/tests/test_queries.py
+@@ -0,0 +1,28 @@
++import pytest
++
++from src.ledger import add_bill, open_ledger
++from src.queries import bills_of, largest, paid_in
++
++
++@pytest.fixture
++def db():
++    db = open_ledger()
++    add_bill(db, "Gas", "Ana", 4200, "2026-11-30")
++    add_bill(db, "Food", "Ben", 6150, "2026-12-01")
++    add_bill(db, "Water", "Ana", 1900, "2026-12-05")
++    add_bill(db, "Internet", "Ana", 3500, "2026-12-09")
++    return db
++
++
++def test_bills_of_a_person_newest_first(db):
++    assert bills_of(db, "Ana") == ["Internet", "Water", "Gas"]
++
++
++def test_largest_bills_first(db):
++    assert largest(db) == [("Food", 6150), ("Gas", 4200), ("Internet", 3500)]
++    assert largest(db, 1) == [("Food", 6150)]
++
++
++def test_paid_in_a_month(db):
++    assert paid_in(db, "2026-12") == 11550
++    assert paid_in(db, "2025-01") == 0

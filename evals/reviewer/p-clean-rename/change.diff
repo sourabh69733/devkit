@@ -53,8 +53,8 @@ index a1407f1..aef5743 100644
  def test_only_open_bills_are_owed():
      bills = [
          {"total_cents": 1000, "paid_cents": 400, "state": "open"},
--        {"total_cents": 500, "paid_cents": 500, "state": "paid"},
-+        {"total_cents": 500, "paid_cents": 500, "state": "settled"},
+-        {"total_cents": 500, "paid_cents": 600, "state": "paid"},
++        {"total_cents": 500, "paid_cents": 600, "state": "settled"},
      ]
      assert still_owed(bills) == 600
  

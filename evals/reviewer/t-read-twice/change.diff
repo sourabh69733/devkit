@@ -1,0 +1,70 @@
+diff --git a/src/overview.py b/src/overview.py
+new file mode 100644
+index 0000000..5650c01
+--- /dev/null
++++ b/src/overview.py
+@@ -0,0 +1,30 @@
++"""Show where the money went in a month."""
++
++from collections import Counter
++from pathlib import Path
++
++from src.expenses import read_expenses
++
++
++def by_category(expenses) -> list[tuple[str, int, int]]:
++    """Return (category, cents, whole percent of all) for each, the largest first."""
++    total = sum(expense["cents"] for expense in expenses)
++    if total == 0:
++        return []
++    cents = Counter()
++    for expense in expenses:
++        cents[expense["category"]] += expense["cents"]
++    return [(name, amount, amount * 100 // total) for name, amount in cents.most_common()]
++
++
++def bar(percent: int, width: int = 20) -> str:
++    """Return a bar of # signs, as long as its percent of the width."""
++    return "#" * (percent * width // 100)
++
++
++def overview(path: Path) -> list[str]:
++    """Return a line for each category in a bank file, the largest first."""
++    return [
++        f"{name:<12}{cents // 100:>6}.{cents % 100:02d} {percent:>3}% {bar(percent)}".rstrip()
++        for name, cents, percent in by_category(read_expenses(path))
++    ]
+diff --git a/tests/test_overview.py b/tests/test_overview.py
+new file mode 100644
+index 0000000..b34abdd
+--- /dev/null
++++ b/tests/test_overview.py
+@@ -0,0 +1,28 @@
++from src.overview import bar, by_category, overview
++
++EXPENSES = [
++    {"category": "food", "cents": 2000},
++    {"category": "rent", "cents": 7000},
++    {"category": "food", "cents": 1000},
++]
++
++
++def test_categories_are_added_up_largest_first():
++    assert by_category(EXPENSES) == [("rent", 7000, 70), ("food", 3000, 30)]
++
++
++def test_no_expenses():
++    assert by_category([]) == []
++
++
++def test_bar_follows_the_percent():
++    assert bar(50) == "#" * 10
++    assert bar(0) == ""
++
++
++def test_overview_reads_a_bank_file(tmp_path):
++    path = tmp_path / "bank.csv"
++    path.write_text("category,cents\nFood,2000\nRent,7000\n")
++    lines = overview(path)
++    assert isinstance(lines, list)
++    assert all("%" in line for line in lines)

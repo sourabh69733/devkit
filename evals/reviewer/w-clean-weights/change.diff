@@ -1,0 +1,75 @@
+diff --git a/src/weights.py b/src/weights.py
+new file mode 100644
+index 0000000..6a6aeb9
+--- /dev/null
++++ b/src/weights.py
+@@ -0,0 +1,27 @@
++"""Split a bill by weight, like the nights each person stayed."""
++
++
++def split_by_weight(total_cents: int, weights: dict[str, int]) -> dict[str, int]:
++    """Return the cents each person pays, in proportion to their weight."""
++    if total_cents < 0:
++        raise ValueError("the total must not be negative")
++    if any(weight < 0 for weight in weights.values()):
++        raise ValueError("a weight must not be negative")
++    whole = sum(weights.values())
++    if whole == 0:
++        raise ValueError("at least one weight must be more than 0")
++    shares = {name: total_cents * weight // whole for name, weight in weights.items()}
++    left = total_cents - sum(shares.values())
++    for name in [name for name in shares if weights[name]][:left]:
++        shares[name] += 1
++    return shares
++
++
++def nights(stays: list[tuple[str, int, int]]) -> dict[str, int]:
++    """Return the nights of each person from (name, first day, last day) stays."""
++    total: dict[str, int] = {}
++    for name, first, last in stays:
++        if last < first:
++            raise ValueError(f"{name}: the last day is before the first")
++        total[name] = total.get(name, 0) + last - first
++    return total
+diff --git a/tests/test_weights.py b/tests/test_weights.py
+new file mode 100644
+index 0000000..248c4c7
+--- /dev/null
++++ b/tests/test_weights.py
+@@ -0,0 +1,36 @@
++import pytest
++
++from src.weights import nights, split_by_weight
++
++
++def test_in_proportion():
++    assert split_by_weight(900, {"Ana": 2, "Ben": 1}) == {"Ana": 600, "Ben": 300}
++
++
++def test_shares_add_up_to_the_total():
++    for total in (100, 101, 999, 1000):
++        assert sum(split_by_weight(total, {"Ana": 3, "Ben": 2, "Cy": 2}).values()) == total
++
++
++def test_weight_zero_pays_nothing():
++    assert split_by_weight(1001, {"Ana": 1, "Ben": 1, "Cy": 0}) == {"Ana": 501, "Ben": 500, "Cy": 0}
++    assert split_by_weight(101, {"Cy": 0, "Ana": 1, "Ben": 1}) == {"Cy": 0, "Ana": 51, "Ben": 50}
++
++
++@pytest.mark.parametrize("total, weights", [(-1, {"Ana": 1}), (10, {"Ana": -1, "Ben": 2}), (10, {"Ana": 0}), (10, {})])
++def test_bad_input_is_an_error(total, weights):
++    with pytest.raises(ValueError):
++        split_by_weight(total, weights)
++
++
++def test_nights_are_added_up():
++    assert nights([("Ana", 1, 4), ("Ben", 2, 3), ("Ana", 6, 7)]) == {"Ana": 4, "Ben": 1}
++
++
++def test_a_day_visit_is_no_night():
++    assert nights([("Cy", 5, 5)]) == {"Cy": 0}
++
++
++def test_a_stay_that_ends_before_it_starts_is_an_error():
++    with pytest.raises(ValueError):
++        nights([("Ana", 4, 1)])

@@ -1,0 +1,302 @@
+diff --git a/src/export.py b/src/export.py
+new file mode 100644
+index 0000000..c47f465
+--- /dev/null
++++ b/src/export.py
+@@ -0,0 +1,26 @@
++"""Hand bills to other programs."""
++
++import csv
++import io
++import sqlite3
++
++
++def export_since(db: sqlite3.Connection, cursor: int = 0) -> tuple[list[dict], int]:
++    """Return the bills saved since a cursor, oldest first, and the cursor for the next call.
++
++    A bill may come twice, so the caller skips ids it has; no bill is left out.
++    """
++    rows = db.execute(
++        "SELECT id, title, payer, cents, saved_at FROM bills WHERE saved_at >= ? ORDER BY saved_at, id", (cursor,)
++    ).fetchall()
++    bills = [{"id": i, "title": title, "payer": payer, "cents": cents} for i, title, payer, cents, _ in rows]
++    return bills, rows[-1][4] if rows else cursor
++
++
++def as_csv(bills: list[dict]) -> str:
++    """Return bills as CSV text with a header line."""
++    out = io.StringIO()
++    writer = csv.DictWriter(out, ["id", "title", "payer", "cents"], lineterminator="\n")
++    writer.writeheader()
++    writer.writerows(bills)
++    return out.getvalue()
+diff --git a/src/recurring.py b/src/recurring.py
+new file mode 100644
+index 0000000..8e0fa5e
+--- /dev/null
++++ b/src/recurring.py
+@@ -0,0 +1,25 @@
++"""Dates of bills that come back every month."""
++
++import calendar
++from datetime import date
++
++
++def months_after(first: date, count: int) -> date:
++    """Return the same day some months later, or the last day of a shorter month."""
++    year, month = divmod(first.year * 12 + first.month - 1 + count, 12)
++    return date(year, month + 1, min(first.day, calendar.monthrange(year, month + 1)[1]))
++
++
++def due_dates(first: date, count: int) -> list[date]:
++    """Return the due dates of a monthly bill, starting with the first."""
++    if count < 0:
++        raise ValueError("count must not be negative")
++    return [months_after(first, n) for n in range(count)]
++
++
++def next_due(first: date, today: date) -> date:
++    """Return the first due date that is today or later."""
++    count = 0
++    while months_after(first, count) < today:
++        count += 1
++    return months_after(first, count)
+diff --git a/src/settle.py b/src/settle.py
+new file mode 100644
+index 0000000..10d991d
+--- /dev/null
++++ b/src/settle.py
+@@ -0,0 +1,39 @@
++"""Work out who pays whom so that nobody owes anything."""
++
++
++def balances(bills: list[dict]) -> dict[str, int]:
++    """Return what each person is owed in cents; negative when they owe.
++
++    A bill has a payer, its cents and the people it is for.
++    """
++    result: dict[str, int] = {}
++    for bill in bills:
++        share, extra = divmod(bill["cents"], len(bill["people"]))
++        result[bill["payer"]] = result.get(bill["payer"], 0) + bill["cents"]
++        for index, person in enumerate(bill["people"]):
++            result[person] = result.get(person, 0) - share - (index < extra)
++    return result
++
++
++def settle(owed: dict[str, int]) -> list[tuple[str, str, int]]:
++    """Return payments (from, to, cents) that bring every balance to 0."""
++    if sum(owed.values()) != 0:
++        raise ValueError("the balances must add up to 0")
++    debtors = sorted(((-cents, name) for name, cents in owed.items() if cents < 0), reverse=True)
++    lenders = sorted(((cents, name) for name, cents in owed.items() if cents > 0), reverse=True)
++    payments = []
++    for debt, debtor in debtors:
++        for index, (credit, lender) in enumerate(lenders):
++            paid = min(debt, credit)
++            if paid:
++                payments.append((debtor, lender, paid))
++                lenders[index] = (credit - paid, lender)
++                debt -= paid
++            if paid < credit:
++                break
++    return payments
++
++
++def as_text(payments: list[tuple[str, str, int]]) -> list[str]:
++    """Return a line for each payment, like "Ana pays Ben $2.50"."""
++    return [f"{a} pays {b} ${cents // 100}.{cents % 100:02d}" for a, b, cents in payments]
+diff --git a/src/store.py b/src/store.py
+index dd7d7df..1c1bd79 100644
+--- a/src/store.py
++++ b/src/store.py
+@@ -42,3 +42,29 @@ def add_note(db: sqlite3.Connection, bill_id: int, text: str) -> None:
+ def notes_of(db: sqlite3.Connection, bill_id: int) -> list[str]:
+     """Return the notes of a bill, oldest first."""
+     return [text for (text,) in db.execute("SELECT text FROM notes WHERE bill_id = ? ORDER BY rowid", (bill_id,))]
++
++
++def rename_bill(db: sqlite3.Connection, bill_id: int, title: str) -> None:
++    """Give a bill another title."""
++    title = title.strip()
++    if not title:
++        raise ValueError("a bill needs a title")
++    with db:
++        changed = db.execute("UPDATE bills SET title = ? WHERE id = ?", (title, bill_id)).rowcount
++    if not changed:
++        raise KeyError(bill_id)
++
++
++def delete_bill(db: sqlite3.Connection, bill_id: int) -> None:
++    """Take a bill out of the store for good."""
++    with db:
++        deleted = db.execute("DELETE FROM bills WHERE id = ?", (bill_id,)).rowcount
++    if not deleted:
++        raise KeyError(bill_id)
++
++
++def bills_of(db: sqlite3.Connection, payer: str) -> list[tuple[int, str, int]]:
++    """Return (id, title, cents) of the bills a person paid, the newest first."""
++    return list(
++        db.execute("SELECT id, title, cents FROM bills WHERE payer = ? ORDER BY saved_at DESC, id DESC", (payer,))
++    )
+diff --git a/tests/test_export.py b/tests/test_export.py
+new file mode 100644
+index 0000000..0cbfc50
+--- /dev/null
++++ b/tests/test_export.py
+@@ -0,0 +1,38 @@
++import pytest
++
++from src.export import as_csv, export_since
++from src.store import add_bill, open_store
++
++
++@pytest.fixture
++def db():
++    db = open_store()
++    add_bill(db, "Gas", "Ana", 4200, now=100)
++    add_bill(db, "Food", "Ben", 900, now=101)
++    add_bill(db, "Water", "Ana", 1900, now=102)
++    return db
++
++
++def test_all_bills_oldest_first(db):
++    bills, cursor = export_since(db)
++    assert [bill["title"] for bill in bills] == ["Gas", "Food", "Water"]
++    assert cursor == 102
++
++
++def test_the_next_call_brings_what_is_new(db):
++    _, cursor = export_since(db)
++    add_bill(db, "Rent", "Ben", 90000, now=103)
++    bills, cursor = export_since(db, cursor)
++    assert "Rent" in [bill["title"] for bill in bills]
++    assert cursor == 103
++
++
++def test_a_bill_saved_in_the_same_second_is_not_left_out(db):
++    _, cursor = export_since(db)
++    add_bill(db, "Rent", "Ben", 90000, now=102)
++    assert "Rent" in [bill["title"] for bill in export_since(db, cursor)[0]]
++
++
++def test_csv_quotes_what_needs_it():
++    text = as_csv([{"id": 1, "title": 'Milk, "fresh"', "payer": "Ana", "cents": 250}])
++    assert text == 'id,title,payer,cents\n1,"Milk, ""fresh""",Ana,250\n'
+diff --git a/tests/test_recurring.py b/tests/test_recurring.py
+new file mode 100644
+index 0000000..c5c4d3e
+--- /dev/null
++++ b/tests/test_recurring.py
+@@ -0,0 +1,22 @@
++from datetime import date
++
++import pytest
++
++from src.recurring import due_dates, next_due
++
++
++def test_the_day_comes_back_after_a_short_month():
++    assert due_dates(date(2027, 1, 31), 3) == [date(2027, 1, 31), date(2027, 2, 28), date(2027, 3, 31)]
++    assert due_dates(date(2026, 11, 15), 3) == [date(2026, 11, 15), date(2026, 12, 15), date(2027, 1, 15)]
++
++
++def test_a_negative_count_is_an_error():
++    assert due_dates(date(2026, 1, 1), 0) == []
++    with pytest.raises(ValueError):
++        due_dates(date(2026, 1, 1), -1)
++
++
++def test_next_due_is_today_or_later():
++    assert next_due(date(2026, 1, 31), date(2026, 3, 31)) == date(2026, 3, 31)
++    assert next_due(date(2026, 1, 31), date(2026, 4, 1)) == date(2026, 4, 30)
++    assert next_due(date(2026, 1, 10), date(2025, 12, 1)) == date(2026, 1, 10)
+diff --git a/tests/test_settle.py b/tests/test_settle.py
+new file mode 100644
+index 0000000..7252db7
+--- /dev/null
++++ b/tests/test_settle.py
+@@ -0,0 +1,33 @@
++import pytest
++
++from src.settle import as_text, balances, settle
++
++
++def test_balances():
++    bills = [{"payer": "Ana", "cents": 1000, "people": ["Ana", "Ben", "Cy"]}]
++    assert balances(bills) == {"Ana": 666, "Ben": -333, "Cy": -333}
++
++
++def test_two_people():
++    assert settle({"Ana": 500, "Ben": -500}) == [("Ben", "Ana", 500)]
++
++
++def test_one_debtor_and_two_lenders():
++    assert settle({"Ana": 300, "Ben": 200, "Cy": -500}) == [("Cy", "Ana", 300), ("Cy", "Ben", 200)]
++
++
++def test_two_debtors_and_one_lender():
++    assert settle({"Ana": 500, "Ben": -200, "Cy": -300}) == [("Cy", "Ana", 300), ("Ben", "Ana", 200)]
++
++
++def test_nothing_to_settle():
++    assert settle({"Ana": 0}) == []
++
++
++def test_balances_that_do_not_add_up():
++    with pytest.raises(ValueError):
++        settle({"Ana": 1})
++
++
++def test_payments_as_text():
++    assert as_text([("Ana", "Ben", 250)]) == ["Ana pays Ben $2.50"]
+diff --git a/tests/test_store.py b/tests/test_store.py
+index c60b93e..6e9dd80 100644
+--- a/tests/test_store.py
++++ b/tests/test_store.py
+@@ -1,4 +1,6 @@
+-from src.store import add_bill, add_note, notes_of, open_store
++import pytest
++
++from src.store import add_bill, add_note, bills_of, delete_bill, notes_of, open_store, rename_bill
+ 
+ 
+ def test_notes_belong_to_their_bill():
+@@ -8,3 +10,36 @@ def test_notes_belong_to_their_bill():
+     add_note(db, gas, "for October")
+     assert notes_of(db, gas) == ["for October"]
+     assert notes_of(db, food) == []
++
++
++def test_a_bill_gets_another_title():
++    db = open_store()
++    gas = add_bill(db, "Gas", "Ana", 4200, now=100)
++    rename_bill(db, gas, " Heating ")
++    assert bills_of(db, "Ana") == [(gas, "Heating", 4200)]
++    with pytest.raises(ValueError):
++        rename_bill(db, gas, "  ")
++
++
++def test_a_deleted_bill_is_gone():
++    db = open_store()
++    gas = add_bill(db, "Gas", "Ana", 4200, now=100)
++    food = add_bill(db, "Food", "Ana", 900, now=101)
++    delete_bill(db, food)
++    assert bills_of(db, "Ana") == [(gas, "Gas", 4200)]
++
++
++def test_a_bill_that_is_not_there():
++    db = open_store()
++    with pytest.raises(KeyError):
++        rename_bill(db, 7, "Gas")
++    with pytest.raises(KeyError):
++        delete_bill(db, 7)
++
++
++def test_bills_of_a_person_newest_first():
++    db = open_store()
++    add_bill(db, "Gas", "Ana", 4200, now=100)
++    add_bill(db, "Food", "Ben", 900, now=101)
++    add_bill(db, "Water", "Ana", 1900, now=102)
++    assert [title for _, title, _ in bills_of(db, "Ana")] == ["Water", "Gas"]

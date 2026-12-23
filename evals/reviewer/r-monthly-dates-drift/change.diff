@@ -1,0 +1,81 @@
+diff --git a/src/recurring.py b/src/recurring.py
+new file mode 100644
+index 0000000..373e550
+--- /dev/null
++++ b/src/recurring.py
+@@ -0,0 +1,35 @@
++"""Dates of bills that come back every month."""
++
++import calendar
++from datetime import date
++
++
++def month_after(day: date) -> date:
++    """Return the same day in the next month, or its last day when it is shorter."""
++    year, month = (day.year + 1, 1) if day.month == 12 else (day.year, day.month + 1)
++    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
++
++
++def due_dates(first: date, count: int) -> list[date]:
++    """Return the due dates of a monthly bill, starting with the first."""
++    if count < 0:
++        raise ValueError("count must not be negative")
++    dates = []
++    day = first
++    for _ in range(count):
++        dates.append(day)
++        day = month_after(day)
++    return dates
++
++
++def next_due(first: date, today: date) -> date:
++    """Return the first due date that is today or later."""
++    day = first
++    while day < today:
++        day = month_after(day)
++    return day
++
++
++def days_left(first: date, today: date) -> int:
++    """Return how many days are left until the next due date; 0 on the day itself."""
++    return (next_due(first, today) - today).days
+diff --git a/tests/test_recurring.py b/tests/test_recurring.py
+new file mode 100644
+index 0000000..e9240dc
+--- /dev/null
++++ b/tests/test_recurring.py
+@@ -0,0 +1,34 @@
++from datetime import date
++
++import pytest
++
++from src.recurring import days_left, due_dates, next_due
++
++
++def test_same_day_each_month():
++    assert due_dates(date(2026, 11, 15), 3) == [date(2026, 11, 15), date(2026, 12, 15), date(2027, 1, 15)]
++
++
++def test_a_short_month_uses_its_last_day():
++    assert due_dates(date(2027, 1, 31), 2) == [date(2027, 1, 31), date(2027, 2, 28)]
++    assert due_dates(date(2028, 1, 30), 2) == [date(2028, 1, 30), date(2028, 2, 29)]
++
++
++def test_no_dates():
++    assert due_dates(date(2026, 1, 1), 0) == []
++
++
++def test_a_negative_count_is_an_error():
++    with pytest.raises(ValueError):
++        due_dates(date(2026, 1, 1), -1)
++
++
++def test_next_due_is_today_or_later():
++    assert next_due(date(2026, 1, 10), date(2026, 3, 10)) == date(2026, 3, 10)
++    assert next_due(date(2026, 1, 10), date(2026, 3, 11)) == date(2026, 4, 10)
++    assert next_due(date(2026, 1, 10), date(2025, 12, 1)) == date(2026, 1, 10)
++
++
++def test_days_left():
++    assert days_left(date(2026, 1, 10), date(2026, 3, 8)) == 2
++    assert days_left(date(2026, 1, 10), date(2026, 3, 10)) == 0

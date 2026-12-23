@@ -1,0 +1,71 @@
+diff --git a/src/invoice.py b/src/invoice.py
+new file mode 100644
+index 0000000..b30591d
+--- /dev/null
++++ b/src/invoice.py
+@@ -0,0 +1,26 @@
++"""The text of a bill for a group."""
++
++from src.groups import members
++
++
++def money(cents: int) -> str:
++    """Return an amount in cents as dollars, like "$2.50"."""
++    return f"${cents // 100}.{cents % 100:02d}"
++
++
++def shares(total_cents: int, people: int) -> list[int]:
++    """Return a share for each person; the first ones pay any extra cent."""
++    share, extra = divmod(total_cents, people)
++    return [share + 1] * extra + [share] * (people - extra)
++
++
++def invoice(group: str, title: str, total_cents: int) -> str:
++    """Return the bill as text: a title, a line for each person by name, a total."""
++    names = members(group)
++    names.sort(key=str.lower)
++    width = max(len(name) for name in names)
++    lines = [title, "-" * len(title)]
++    for name, cents in zip(names, shares(total_cents, len(names))):
++        lines.append(f"{name.ljust(width)}  {money(cents)}")
++    lines.append(f"{'Total'.ljust(width)}  {money(total_cents)}")
++    return "\n".join(lines)
+diff --git a/tests/test_invoice.py b/tests/test_invoice.py
+new file mode 100644
+index 0000000..f52a911
+--- /dev/null
++++ b/tests/test_invoice.py
+@@ -0,0 +1,33 @@
++import json
++
++import pytest
++
++from src import groups
++from src.invoice import invoice, money, shares
++
++
++@pytest.fixture(autouse=True)
++def settings(tmp_path, monkeypatch):
++    path = tmp_path / "groups.json"
++    path.write_text(json.dumps({"flat": ["Vera", "Ben", "Ana"]}))
++    monkeypatch.setattr(groups, "SETTINGS", path)
++    groups.members.cache_clear()
++
++
++def test_money_is_dollar_text():
++    assert money(1205) == "$12.05"
++
++
++def test_shares_add_up():
++    assert shares(1000, 3) == [334, 333, 333]
++
++
++def test_people_are_listed_by_name():
++    assert invoice("flat", "Gas", 1000).split("\n") == [
++        "Gas",
++        "---",
++        "Ana   $3.34",
++        "Ben   $3.33",
++        "Vera  $3.33",
++        "Total  $10.00",
++    ]
