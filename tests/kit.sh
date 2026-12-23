@@ -838,6 +838,30 @@ EOF
   [ "$got" = "no result line no - - 0 0" ] || oops "an answer with no result line: scored '$got'"
 }
 
+# The two scripts that the debugger trial reads a report and a log with.
+test_debugger_trial_reads_reports_and_logs() {
+  e="$kit_root/evals/debugger"
+  printf '%s\n' 'Test:' '```diff' '+++ b/tests/t.py' '+a' '```' '' 'Fix:' '```diff' '+++ b/src/a.py' '+b' '```' '' \
+    'debug: RESULT FOUND' >"$1/r.md"
+  [ "$(python3 "$e/diffs.py" "$1/r.md" test | tail -n 1)$(python3 "$e/diffs.py" "$1/r.md" fix | tail -n 1)" = "+a+b" ] ||
+    oops "diffs.py does not find the test and the fix"
+  printf 'Fix: none\n' >"$1/none.md"
+  python3 "$e/diffs.py" "$1/none.md" fix 2>/dev/null && oops "diffs.py finds a fix where there is none"
+  while IFS='|' read -r want command; do
+    printf '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"%s"}}]}}\n' \
+      "$command" >"$1/log"
+    got=$(python3 "$e/outside.py" "$1/log" /tmp/s/copy /tmp/p)
+    [ "$got" = "$want" ] || oops "outside.py: '$command' gave '$got', wanted '$want'"
+  done <<'EOF'
+|cd /tmp/s/copy && cp a.py b.py 2>/dev/null
+|cd /private/tmp//s/copy && cat /tmp/p/a.py
+/tmp/x.py|cd /tmp/s/copy && cp a.py /tmp/x.py
+/var/x|cd /tmp/s/copy && echo 1 >/var/x
+mktemp|cd /tmp/s/copy && d=$(mktemp -d)
+~/x|cd /tmp/s/copy && cp a.py ~/x
+EOF
+}
+
 # The reviewer set: 10 or more bugs, 3 or more clean changes, each one a
 # change that applies, with a true place for its bug.
 test_review_cases_are_whole() {

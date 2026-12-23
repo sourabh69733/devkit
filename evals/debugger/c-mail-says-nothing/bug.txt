@@ -1,0 +1,1 @@
+The weekly mail says "Nothing to pay this week." to everybody, but the bank file has unpaid bills in it. The file opens fine in a spreadsheet, and it worked before last week's changes.

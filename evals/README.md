@@ -114,6 +114,12 @@ The same reviewer, one run over the set for each model.
   fixed and all three models pass it now. Sonnet named the reuse of ids in `x`
   in words that the pattern missed.
 
+## The debugger trial
+
+`evals/debugger/run.sh` runs the `debugger` agent on 3 made-up bugs, and once
+with no copy, then applies its test and its fix to a fresh project. Cases and
+results: [debugger/README.md](debugger/README.md).
+
 ## The production trial
 
 `evals/production/run.sh` runs the `production` agent on made-up projects with
