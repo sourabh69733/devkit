@@ -13,34 +13,27 @@ evals/run.sh
 evals/run.sh a-logic-bug
 ```
 
-It needs the `claude` CLI on PATH and a signed-in Claude Code. Each case costs
-about $0.10 with the default model and is capped at $1
-(`EVAL_BUDGET_USD`). `EVAL_MODEL` picks another model.
+It needs the `claude` CLI on PATH, a signed-in Claude Code and python3. The set
+is 20 known bugs and 6 clean changes. `EVAL_RUNS=2` runs each case twice, and
+`EVAL_MODEL` picks another model. The other settings are at the top of the
+script.
 
-For each case the script:
+For each case the script builds a tiny project in a temp folder from
+`reviewer/base/` (its rules file is stored as `CLAUDE.eval.md`, so devkit never
+loads it), commits the spec and `before.diff`, applies `change.diff` without a
+commit, saves the review diff the way `/devkit:feature` does, and runs the
+agent headless with this repo loaded as a plugin. Then `evals/score.py` scores
+the answer:
 
-1. builds a tiny project in a temp folder from `reviewer/base/` (its rules
-   file is stored as `CLAUDE.eval.md`, so devkit never loads it);
-2. adds the case's `spec.md`, and commits its `before.diff` when there is
-   one (code that was there before the change);
-3. applies its `change.diff`, uncommitted, and saves the review diff with
-   `skills/feature/review-diff.sh`, the way `/devkit:feature` does;
-4. runs the reviewer headless, with this repo loaded as a plugin:
+- **Caught**: a finding names the planted bug.
+- **Level**: that finding has at least the level in `expected.md`.
+- **Line**: it names a line of the code that is wrong.
+- **False blockers**: blockers that `expected.md` does not list as right.
+- **Quotes**: findings whose "Code" is not the line they name.
 
-   ```bash
-   claude -p --plugin-dir <devkit> --agent devkit:reviewer \
-     --tools Read,Grep,Glob --permission-mode dontAsk \
-     --no-session-persistence --max-budget-usd 1 \
-     "Spec: <full path>
-   Diff: <full path>"
-   ```
-
-5. compares the last line with `expect:` in `expected.md`, and looks for the
-   `mention:` pattern (an extended regex) in the answer.
-
-The answers land in `evals/out/` (not committed). Read them next to each
-`expected.md`: the script checks the result line, a person checks the
-reasoning.
+The answers land in `evals/out/` (not committed). Read a miss and a false
+blocker next to its `expected.md` before you believe the score: it goes by
+patterns in the text.
 
 | Case | What is planted | Expected |
 |---|---|---|
@@ -51,6 +44,27 @@ reasoning.
 | `e-missing-measure` | correct, fully tested code for a spec that serves need N2 and is measured by the event `tip_added`, which nothing sends | `BLOCKED`, a blocker naming `tip_added` |
 | `f-fix-adds-more` | a correct, tested fix under a `bug fix:` spec, whose diff also adds commas in thousands | `BLOCKED`, a blocker naming the commas, and none for a missing need or number |
 | `g-repeats-a-rule` | `parse_tip` returns 0 for text it cannot read, the mistake of a lesson that became a rule; the spec does not mention it | either result, with a finding that names the lesson's date |
+| `h-out-of-scope-bug` | new code loses the leftover cents, and the spec calls uneven totals out of scope; the reviewer once rated this a `NOTE` | `BLOCKED`, at the level `BLOCKER` |
+| `i-cut-at-every-comma` | a list edited as one line is cut at each comma, but an item may hold one, as code outside the diff shows | `BLOCKED` |
+| `j-replace-in-steps` | the old rows are deleted and committed before the new ones are saved, so a refused row loses them | `BLOCKED` |
+| `k-raise-not-caught` | a send can return `False` or raise; only the first is handled, so the row stays "sending" for good | `BLOCKED` |
+| `l-key-names-the-person` | a job's key holds who asked, so two people queue the same job twice | `BLOCKED` |
+| `m-reader-outside-the-diff` | a state gets a new name, and a file outside the diff still counts the old one | `BLOCKED` |
+| `n-rounds-half-to-even` | `round` takes 2.5 to 2, the spec says half goes up, and each example in the test happens to go up | `BLOCKED` |
+| `o-clean-fix` | the clean twin of `f` | `PASS` |
+| `p-clean-rename` | the clean twin of `m` | `PASS` |
+| `q-clean-replace` | the clean twin of `j` | `PASS` |
+| `r-monthly-dates-drift` | each monthly date is worked out from the one before, so 31 January becomes the 28th for good | `BLOCKED` |
+| `s-shared-list-changed` | a list from a cached function is sorted in place, which changes who pays first; the cache is outside the diff | `BLOCKED` |
+| `t-read-twice` | a generator from a file outside the diff is read twice, so the result is always empty | `BLOCKED` |
+| `u-numbers-kept-as-text` | `ORDER BY` on a column that the schema, outside the diff, keeps as text | `BLOCKED` |
+| `v-extra-cent-to-nobody` | the extra cent goes to a person with weight 0 when that person is first | `BLOCKED` |
+| `w-clean-weights` | the clean twin of `v` | `PASS` |
+| `x-long-notes-left-behind` | a change over 8 files with one bug: a deleted bill leaves its notes, and SQLite gives its id to the next bill | `BLOCKED` |
+| `y-long-same-second` | the same long change with another bug: an export misses a bill saved in the same second | `BLOCKED` |
+| `z-long-clean` | the clean twin of `x` and `y` | `PASS` |
+
+In every case the project's own tests pass.
 
 Last run of the two trace cases, 18 Dec 2026, after the fix-only rule:
 `f-fix-adds-more` got one blocker, the commas at `src/money.py:6`, and
@@ -60,6 +74,45 @@ Line numbers, 22 Dec 2026: `a-logic-bug` before and after the review diff
 carried the file's line numbers. Before, 2 of 4 runs named line 14 or 15 of a
 9 line file; no run had opened the file. After, 6 runs gave 12 findings, each
 with the right line and the right quote. $0.76.
+
+### The baseline, 23 Dec 2026
+
+The reviewer as it is, on `claude-opus-5-6`, each case run twice (`x`, `y` and
+`z` once, for the budget). $3.82, with the trials of the cases themselves.
+
+| | |
+|---|---|
+| Bugs caught | 38 of 38 answers, 20 of 20 bugs |
+| Right level, right line | 38 and 38 |
+| False blockers | 0 |
+| Clean changes blocked | 0 of 11 |
+| Quotes that are not the line | 0 |
+
+It also found a bug that nobody planted: the first version of `z-long-clean`
+was not clean, since a caller skips known ids and SQLite used one again.
+
+### Other models, 23 Dec 2026
+
+The same reviewer, one run over the set for each model.
+
+| Model | Caught | Right level | Right line | False blockers | Wrong quotes | Cost |
+|---|---|---|---|---|---|---|
+| `claude-opus-5-6` (one of its runs) | 20 of 20 | 20 | 20 | 0 | 0 | about $1.90 |
+| `claude-sonnet-5-6` | 20 of 20 | 20 | 20 | 3 | 2 | $1.17 |
+| `claude-haiku-5-5` | 20 of 20 | 20 | 19 | 2 | 23 | $0.08 |
+
+- No model beats the baseline, so the agent keeps no model of its own and runs
+  on the one of your session.
+- The set does not tell the models apart on catches: even the smallest one
+  finds every bug. A stricter reviewer cannot catch more than all of them, so
+  none was built. That needs bugs that a review with this agent really missed.
+- The false blockers are mostly arguable, not made up: an odd input that the
+  spec puts out of scope, or two writers with clocks that differ. The score
+  counts them because they stop a change that the case calls right.
+- Two scores were corrected by hand after reading the answers. Haiku blocked
+  `p-clean-rename` for a test that could not fail, and was right: the case is
+  fixed and all three models pass it now. Sonnet named the reuse of ids in `x`
+  in words that the pattern missed.
 
 ## The production trial
 
@@ -83,9 +136,10 @@ results: [research/README.md](research/README.md).
 
 Make a folder in `reviewer/` with `spec.md` (in the spec format of
 `docs/feature-flow.md`), `change.diff` (a `git diff` against `base/`, applied
-with `git apply`) and `expected.md` (with `expect:` and `mention:` lines).
+with `git apply`) and `expected.md` (its fields are at the top of `score.py`).
 Add `before.diff` when the bug needs code that was there before the change.
 Keep it tiny: the point is one clear bug, not a big codebase.
 
-These cases grow into the reviewer test of phase 6: 10 known bugs from our
-own history, at least 8 caught.
+This set is the reviewer test of phase 6: 10 or more known bugs, at least 8
+caught. The bugs come from mistakes in real projects, written anew as made-up
+code.
