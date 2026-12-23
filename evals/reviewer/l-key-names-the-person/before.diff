@@ -1,0 +1,18 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/jobs.py b/src/jobs.py
+new file mode 100644
+index 0000000..8c3625b
+--- /dev/null
++++ b/src/jobs.py
+@@ -0,0 +1,9 @@
++"""A queue of jobs that run later."""
++
++
++def enqueue(queue: list[dict], key: str, job: dict) -> bool:
++    """Add a job and return True, or return False when its key is waiting already."""
++    if any(waiting["key"] == key for waiting in queue):
++        return False
++    queue.append({"key": key, **job})
++    return True

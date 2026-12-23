@@ -1,0 +1,43 @@
+diff --git a/src/reports.py b/src/reports.py
+new file mode 100644
+index 0000000..b8d51d2
+--- /dev/null
++++ b/src/reports.py
+@@ -0,0 +1,9 @@
++"""Start the monthly report of a group."""
++
++from src.jobs import enqueue
++
++
++def start_report(queue: list[dict], group_id: int, month: str, asked_by: int) -> bool:
++    """Queue the report of a group for a month; False when it is waiting already."""
++    key = f"report:{group_id}:{month}:{asked_by}"
++    return enqueue(queue, key, {"group_id": group_id, "month": month, "asked_by": asked_by})
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+new file mode 100644
+index 0000000..d0c6d27
+--- /dev/null
++++ b/tests/test_reports.py
+@@ -0,0 +1,22 @@
++from src.reports import start_report
++
++
++def test_a_report_is_queued():
++    queue = []
++    assert start_report(queue, group_id=7, month="2026-11", asked_by=1)
++    assert queue[0]["group_id"] == 7
++    assert queue[0]["month"] == "2026-11"
++    assert queue[0]["asked_by"] == 1
++
++
++def test_the_same_report_is_queued_once():
++    queue = []
++    assert start_report(queue, group_id=7, month="2026-11", asked_by=1)
++    assert not start_report(queue, group_id=7, month="2026-11", asked_by=1)
++    assert len(queue) == 1
++
++
++def test_another_month_is_another_report():
++    queue = []
++    start_report(queue, group_id=7, month="2026-10", asked_by=1)
++    assert start_report(queue, group_id=7, month="2026-11", asked_by=1)

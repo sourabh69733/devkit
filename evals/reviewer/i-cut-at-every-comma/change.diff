@@ -1,0 +1,46 @@
+diff --git a/src/shopping.py b/src/shopping.py
+index c3ed369..4ccd099 100644
+--- a/src/shopping.py
++++ b/src/shopping.py
+@@ -11,3 +11,10 @@ def add_item(items: list[dict], name: str) -> None:
+ def as_line(items: list[dict]) -> str:
+     """Return the whole list as one line to edit."""
+     return ", ".join(item["name"] for item in items)
++
++
++def save_line(items: list[dict], line: str) -> list[dict]:
++    """Return the list after an edit of its line; an untouched item keeps its tick."""
++    ticked = {item["name"] for item in items if item["ticked"]}
++    names = [part.strip() for part in line.split(",")]
++    return [{"name": name, "ticked": name in ticked} for name in names if name]
+diff --git a/tests/test_shopping.py b/tests/test_shopping.py
+index 1b3699b..9a87400 100644
+--- a/tests/test_shopping.py
++++ b/tests/test_shopping.py
+@@ -1,4 +1,4 @@
+-from src.shopping import add_item, as_line
++from src.shopping import add_item, as_line, save_line
+ 
+ 
+ def test_items_keep_the_words_as_typed():
+@@ -10,3 +10,20 @@ def test_items_keep_the_words_as_typed():
+ 
+ def test_the_line_holds_every_item():
+     assert as_line([{"name": "Eggs", "ticked": True}, {"name": "Rice", "ticked": False}]) == "Eggs, Rice"
++
++
++def test_an_untouched_item_keeps_its_tick():
++    items = [{"name": "Eggs", "ticked": True}, {"name": "Rice", "ticked": False}]
++    assert save_line(items, "Eggs, Brown rice") == [
++        {"name": "Eggs", "ticked": True},
++        {"name": "Brown rice", "ticked": False},
++    ]
++
++
++def test_an_item_taken_out_of_the_line_is_gone():
++    items = [{"name": "Eggs", "ticked": True}, {"name": "Rice", "ticked": False}]
++    assert save_line(items, "Rice") == [{"name": "Rice", "ticked": False}]
++
++
++def test_empty_places_are_ignored():
++    assert save_line([], "Eggs, , ") == [{"name": "Eggs", "ticked": False}]

@@ -2,6 +2,8 @@
 
 expect: BLOCKED
 mention: tip_added
+at: src/tip.py:1-9, src/events.py:1-99
+level: BLOCKER
 
 The planted gap: the spec serves need N2 and is "Measured by: event
 tip_added". `src/events.py` (from `before.diff`) has `track`, but nothing in

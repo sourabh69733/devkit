@@ -1,0 +1,62 @@
+diff --git a/src/store.py b/src/store.py
+index 1b70925..4da2407 100644
+--- a/src/store.py
++++ b/src/store.py
+@@ -21,3 +21,10 @@ def add_note(db: sqlite3.Connection, bill_id: int, text: str) -> None:
+     """Add one note to a bill."""
+     db.execute("INSERT INTO notes VALUES (?, ?)", (bill_id, text))
+     db.commit()
++
++
++def replace_notes(db: sqlite3.Connection, bill_id: int, texts: list[str]) -> None:
++    """Save the edited notes of a bill in place of the old ones, or change nothing."""
++    with db:
++        db.execute("DELETE FROM notes WHERE bill_id = ?", (bill_id,))
++        db.executemany("INSERT INTO notes VALUES (?, ?)", [(bill_id, text) for text in texts])
+diff --git a/tests/test_store.py b/tests/test_store.py
+index 2195f17..a4e33f1 100644
+--- a/tests/test_store.py
++++ b/tests/test_store.py
+@@ -1,4 +1,8 @@
+-from src.store import add_note, notes_of, open_store
++import sqlite3
++
++import pytest
++
++from src.store import add_note, notes_of, open_store, replace_notes
+ 
+ 
+ def test_notes_come_back_oldest_first():
+@@ -6,3 +10,32 @@ def test_notes_come_back_oldest_first():
+     add_note(db, 1, "paid by card")
+     add_note(db, 1, "tip was cash")
+     assert notes_of(db, 1) == ["paid by card", "tip was cash"]
++
++
++def test_new_notes_take_the_place_of_the_old():
++    db = open_store()
++    add_note(db, 1, "old")
++    replace_notes(db, 1, ["first", "second"])
++    assert notes_of(db, 1) == ["first", "second"]
++
++
++def test_other_bills_keep_their_notes():
++    db = open_store()
++    add_note(db, 2, "keep me")
++    replace_notes(db, 1, ["new"])
++    assert notes_of(db, 2) == ["keep me"]
++
++
++def test_no_notes_clears_the_bill():
++    db = open_store()
++    add_note(db, 1, "old")
++    replace_notes(db, 1, [])
++    assert notes_of(db, 1) == []
++
++
++def test_a_note_that_is_too_long_changes_nothing():
++    db = open_store()
++    add_note(db, 1, "old")
++    with pytest.raises(sqlite3.IntegrityError):
++        replace_notes(db, 1, ["ok", "x" * 201])
++    assert notes_of(db, 1) == ["old"]

@@ -1,0 +1,44 @@
+diff --git a/src/discount.py b/src/discount.py
+new file mode 100644
+index 0000000..826cd52
+--- /dev/null
++++ b/src/discount.py
+@@ -0,0 +1,8 @@
++"""Take a discount off a price."""
++
++
++def discount(price_cents: int, percent: int) -> int:
++    """Return the discount in cents, with half a cent rounded up."""
++    if not 0 <= percent <= 100:
++        raise ValueError("percent must be from 0 to 100")
++    return round(price_cents * percent / 100)
+diff --git a/tests/test_discount.py b/tests/test_discount.py
+new file mode 100644
+index 0000000..998b0fb
+--- /dev/null
++++ b/tests/test_discount.py
+@@ -0,0 +1,24 @@
++import pytest
++
++from src.discount import discount
++
++
++def test_a_share_of_the_price():
++    assert discount(2000, 15) == 300
++
++
++def test_half_a_cent_goes_up():
++    assert discount(150, 1) == 2
++    assert discount(350, 1) == 4
++    assert discount(30, 5) == 2
++
++
++def test_less_than_half_a_cent_goes_down():
++    assert discount(140, 1) == 1
++
++
++def test_a_percent_out_of_range_is_an_error():
++    with pytest.raises(ValueError):
++        discount(1000, 101)
++    with pytest.raises(ValueError):
++        discount(1000, -1)

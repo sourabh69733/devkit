@@ -1,0 +1,65 @@
+diff --git a/src/reminders.py b/src/reminders.py
+new file mode 100644
+index 0000000..081c668
+--- /dev/null
++++ b/src/reminders.py
+@@ -0,0 +1,22 @@
++"""Remind people of a bill they have not paid."""
++
++from src import mail
++
++
++def due(reminders: list[dict]) -> list[dict]:
++    """Return the reminders to send now: new ones, and failed ones with a try left."""
++    return [r for r in reminders if r["state"] == "new" or (r["state"] == "failed" and r["tries"] < 3)]
++
++
++def send_due(reminders: list[dict]) -> int:
++    """Send every reminder that is due and return how many were sent."""
++    sent = 0
++    for reminder in due(reminders):
++        reminder["state"] = "sending"
++        reminder["tries"] += 1
++        if mail.send(reminder["address"], "You have a bill to pay."):
++            reminder["state"] = "sent"
++            sent += 1
++        else:
++            reminder["state"] = "failed"
++    return sent
+diff --git a/tests/test_reminders.py b/tests/test_reminders.py
+new file mode 100644
+index 0000000..a3ad070
+--- /dev/null
++++ b/tests/test_reminders.py
+@@ -0,0 +1,31 @@
++from src import mail
++from src.reminders import send_due
++
++
++def reminder(state="new", tries=0):
++    return {"address": "kim@example.com", "state": state, "tries": tries}
++
++
++def test_a_new_reminder_is_sent_once(monkeypatch):
++    monkeypatch.setattr(mail, "send", lambda address, text: True)
++    reminders = [reminder()]
++    assert send_due(reminders) == 1
++    assert send_due(reminders) == 0
++    assert reminders[0]["state"] == "sent"
++
++
++def test_a_failed_reminder_is_tried_again(monkeypatch):
++    monkeypatch.setattr(mail, "send", lambda address, text: False)
++    reminders = [reminder()]
++    send_due(reminders)
++    monkeypatch.setattr(mail, "send", lambda address, text: True)
++    assert send_due(reminders) == 1
++
++
++def test_a_reminder_is_given_up_after_three_tries(monkeypatch):
++    monkeypatch.setattr(mail, "send", lambda address, text: False)
++    reminders = [reminder()]
++    for _ in range(3):
++        send_due(reminders)
++    monkeypatch.setattr(mail, "send", lambda address, text: True)
++    assert send_due(reminders) == 0

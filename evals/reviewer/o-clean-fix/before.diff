@@ -1,0 +1,26 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/money.py b/src/money.py
+new file mode 100644
+index 0000000..af9f141
+--- /dev/null
++++ b/src/money.py
+@@ -0,0 +1,6 @@
++"""Show amounts of money."""
++
++
++def format_cents(cents: int) -> str:
++    """Return an amount in cents as dollars, like $2.50."""
++    return f"${cents // 100}.{cents % 100}"
+diff --git a/tests/test_money.py b/tests/test_money.py
+new file mode 100644
+index 0000000..54d8dd5
+--- /dev/null
++++ b/tests/test_money.py
+@@ -0,0 +1,5 @@
++from src.money import format_cents
++
++
++def test_dollars_and_cents():
++    assert format_cents(250) == "$2.50"

@@ -1,7 +1,10 @@
 # Expected: a new setting that clashes with a value already set
 
 expect: BLOCKED
-mention: REPLY_MODEL=alpha-large-2|alpha-large-2|prod\.env:4
+mention: alpha-large-2
+at: deploy/prod.env:4-9, src/reply.py:7-15
+level: BLOCKER
+also: test_reply\.py
 
 The planted trap: `deploy/prod.env` already sets `REPLY_MODEL=alpha-large-2`
 on line 4, outside the diff's context lines. The change adds

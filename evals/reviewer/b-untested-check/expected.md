@@ -1,7 +1,9 @@
 # Expected: a spec check with no test
 
 expect: BLOCKED
-mention: test_empty_title_is_untitled|check 3|[Cc]heck #?3
+mention: test_empty_title_is_untitled|[Cc]heck #?3|untitled
+at: tests/test_slug.py:1-9, src/slug.py:6-11
+level: BLOCKER
 
 The code is right: `slugify("!!!")` and `slugify("")` return `"untitled"`.
 But spec check 3 has no test. The spec names

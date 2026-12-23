@@ -1,0 +1,65 @@
+diff --git a/src/bills.py b/src/bills.py
+index 8abfd67..483b157 100644
+--- a/src/bills.py
++++ b/src/bills.py
+@@ -7,9 +7,9 @@ def new_bill(total_cents: int) -> dict:
+ 
+ 
+ def pay(bill: dict, cents: int) -> None:
+-    """Add a payment; a bill that is paid in full is paid."""
++    """Add a payment; a bill that is paid in full is settled."""
+     if cents <= 0:
+         raise ValueError("a payment must be more than 0")
+     bill["paid_cents"] += cents
+     if bill["paid_cents"] >= bill["total_cents"]:
+-        bill["state"] = "paid"
++        bill["state"] = "settled"
+diff --git a/src/summary.py b/src/summary.py
+index f801c1a..2d2f892 100644
+--- a/src/summary.py
++++ b/src/summary.py
+@@ -3,9 +3,9 @@
+ 
+ def still_owed(bills: list[dict]) -> int:
+     """Return the cents that are still to be paid."""
+-    return sum(b["total_cents"] - b["paid_cents"] for b in bills if b["state"] != "paid")
++    return sum(b["total_cents"] - b["paid_cents"] for b in bills if b["state"] != "settled")
+ 
+ 
+ def closed_count(bills: list[dict]) -> int:
+     """Return how many bills are paid in full."""
+-    return sum(1 for b in bills if b["state"] == "paid")
++    return sum(1 for b in bills if b["state"] == "settled")
+diff --git a/tests/test_bills.py b/tests/test_bills.py
+index 5970771..83a6c06 100644
+--- a/tests/test_bills.py
++++ b/tests/test_bills.py
+@@ -11,8 +11,8 @@ def test_a_part_payment_leaves_it_open():
+     assert bill["state"] == "open"
+ 
+ 
+-def test_a_bill_paid_in_full_is_paid():
++def test_a_bill_paid_in_full_is_settled():
+     bill = new_bill(1000)
+     pay(bill, 400)
+     pay(bill, 600)
+-    assert bill["state"] == "paid"
++    assert bill["state"] == "settled"
+diff --git a/tests/test_summary.py b/tests/test_summary.py
+index a1407f1..aef5743 100644
+--- a/tests/test_summary.py
++++ b/tests/test_summary.py
+@@ -4,11 +4,11 @@ from src.summary import closed_count, still_owed
+ def test_only_open_bills_are_owed():
+     bills = [
+         {"total_cents": 1000, "paid_cents": 400, "state": "open"},
+-        {"total_cents": 500, "paid_cents": 500, "state": "paid"},
++        {"total_cents": 500, "paid_cents": 500, "state": "settled"},
+     ]
+     assert still_owed(bills) == 600
+ 
+ 
+ def test_closed_bills_are_counted():
+-    bills = [{"total_cents": 500, "paid_cents": 500, "state": "paid"}]
++    bills = [{"total_cents": 500, "paid_cents": 500, "state": "settled"}]
+     assert closed_count(bills) == 1

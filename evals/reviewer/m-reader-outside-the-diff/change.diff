@@ -1,0 +1,31 @@
+diff --git a/src/bills.py b/src/bills.py
+index 8abfd67..483b157 100644
+--- a/src/bills.py
++++ b/src/bills.py
+@@ -7,9 +7,9 @@ def new_bill(total_cents: int) -> dict:
+ 
+ 
+ def pay(bill: dict, cents: int) -> None:
+-    """Add a payment; a bill that is paid in full is paid."""
++    """Add a payment; a bill that is paid in full is settled."""
+     if cents <= 0:
+         raise ValueError("a payment must be more than 0")
+     bill["paid_cents"] += cents
+     if bill["paid_cents"] >= bill["total_cents"]:
+-        bill["state"] = "paid"
++        bill["state"] = "settled"
+diff --git a/tests/test_bills.py b/tests/test_bills.py
+index 5970771..83a6c06 100644
+--- a/tests/test_bills.py
++++ b/tests/test_bills.py
+@@ -11,8 +11,8 @@ def test_a_part_payment_leaves_it_open():
+     assert bill["state"] == "open"
+ 
+ 
+-def test_a_bill_paid_in_full_is_paid():
++def test_a_bill_paid_in_full_is_settled():
+     bill = new_bill(1000)
+     pay(bill, 400)
+     pay(bill, 600)
+-    assert bill["state"] == "paid"
++    assert bill["state"] == "settled"

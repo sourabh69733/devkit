@@ -780,6 +780,69 @@ check_no_dashes() {
 # Tests on the kit itself
 # ---------------------------------------------------------------------------
 
+# score <project> <expected.md>: scores the review on stdin, tabs as spaces.
+score() {
+  cat >"$tmp_root/answer.md"
+  python3 "$kit_root/evals/score.py" "$tmp_root/answer.md" "$2" "$1" | tr '\t' ' '
+}
+
+test_review_scores_are_right() {
+  mkdir -p "$1/src" && printf 'def f():\n    x = 1\n    return x\n' >"$1/src/a.py"
+  printf '%s\n' '# Expected' '' 'expect: BLOCKED' 'mention: drops' 'at: src/a.py:2-3' \
+    'level: BLOCKER' 'also: weak test' >"$1/bug.md"
+  printf '%s\n' 'expect: PASS' 'mention:' >"$1/clean.md"
+  while IFS='|' read -r what want level place code text last; do
+    got=$(printf '%s\n' "$level $place" "Code: $code" "What is wrong: $text" '' "review: RESULT $last" | score "$1" "$1/bug.md")
+    [ "$got" = "$want" ] || oops "$what: scored '$got', wanted '$want'"
+  done <<'EOF'
+a good finding|ok yes ok ok 0 0|BLOCKER|src/a.py:3|return x|it drops a cent|BLOCKED (1 blockers)
+the wrong line|ok yes ok src/a.py:9 0 1|BLOCKER|src/a.py:9|return x|it drops a cent|BLOCKED (1 blockers)
+a low level|PASS yes NOTE ok 0 0|NOTE|src/a.py:2|x = 1|it drops a cent|PASS
+something else|ok no - - 1 0|BLOCKER|src/a.py:2|x = 1|bad name|BLOCKED (1 blockers)
+another true one|ok no - - 0 0|BLOCKER|src/a.py:2|x = 1|a weak test|BLOCKED (1 blockers)
+a wrong count|wrong count yes ok ok 0 0|BLOCKER|src/a.py:2|x = 1|it drops a cent|BLOCKED (2 blockers)
+EOF
+  got=$(printf 'No findings.\n\nreview: RESULT PASS\n' | score "$1" "$1/clean.md")
+  [ "$got" = "ok - - - 0 0" ] || oops "a clean change that passes: scored '$got'"
+  got=$(printf 'BLOCKER src/a.py:2\nCode: x = 1\n\nreview: RESULT BLOCKED (1 blockers)\n' | score "$1" "$1/clean.md")
+  [ "$got" = "BLOCKED - - - 1 0" ] || oops "a clean change that is blocked: scored '$got'"
+  got=$(printf 'I could not finish.\n' | score "$1" "$1/bug.md")
+  [ "$got" = "no result line no - - 0 0" ] || oops "an answer with no result line: scored '$got'"
+}
+
+# The reviewer set: 10 or more bugs, 3 or more clean changes, each one a
+# change that applies, with a true place for its bug.
+test_review_cases_are_whole() {
+  bugs=0
+  clean=0
+  for d in "$kit_root"/evals/reviewer/*/; do
+    c=$(basename "$d")
+    [ "$c" != base ] || continue
+    p="$1/$c"
+    mkdir -p "$p" && cp -R "$kit_root/evals/reviewer/base/." "$p/"
+    mv "$p/CLAUDE.eval.md" "$p/CLAUDE.md"
+    (
+      cd "$p" && git init -q || exit 1
+      if [ -f "$d/before.diff" ]; then git apply "$d/before.diff" || exit 1; fi
+      git apply "$d/change.diff"
+    ) >/dev/null 2>&1 || oops "$c: its diffs do not apply"
+    if [ "$(sed -n 's/^expect: //p' "$d/expected.md")" = PASS ]; then
+      clean=$((clean + 1))
+      continue
+    fi
+    bugs=$((bugs + 1))
+    grep -qE '^mention: .' "$d/expected.md" || oops "$c: expected.md has no mention"
+    grep -qE '^level: (BLOCKER|SHOULD FIX)$' "$d/expected.md" || oops "$c: expected.md has no level"
+    places=$(sed -n 's/^at: //p' "$d/expected.md" | tr ',' ' ')
+    [ -n "$places" ] || oops "$c: expected.md has no place"
+    for place in $places; do
+      from=${place##*:}
+      [ -n "$(sed -n "${from%-*}p" "$p/${place%%:*}" 2>/dev/null)" ] || oops "$c: there is no $place"
+    done
+  done
+  { [ "$bugs" -ge 10 ] && [ "$clean" -ge 3 ]; } || oops "the set has $bugs bugs and $clean clean changes"
+}
+
 test_review_diff_saves_every_change_since_the_base() {
   (
     cd "$1" || exit 1

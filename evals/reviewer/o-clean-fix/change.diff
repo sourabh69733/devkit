@@ -1,0 +1,41 @@
+diff --git a/docs/lessons.md b/docs/lessons.md
+index 7e95c66..def7eae 100644
+--- a/docs/lessons.md
++++ b/docs/lessons.md
+@@ -13,6 +13,13 @@ Rule: <a one-line rule, or "none needed">
+ 
+ ## Entries
+ 
++```text
++2026-12-12 | found in: production
++What broke: format_cents dropped the zero, so 5 cents showed as $0.5 (src/money.py)
++Fix: tests/test_money.py::test_cents_keep_their_zero
++Rule: none needed
++```
++
+ ```text
+ 2026-12-01 | found in: review
+ What broke: a date helper used local time, so a day changed at midnight UTC (src/dates.py)
+diff --git a/src/money.py b/src/money.py
+index af9f141..c552409 100644
+--- a/src/money.py
++++ b/src/money.py
+@@ -3,4 +3,4 @@
+ 
+ def format_cents(cents: int) -> str:
+     """Return an amount in cents as dollars, like $2.50."""
+-    return f"${cents // 100}.{cents % 100}"
++    return f"${cents // 100}.{cents % 100:02d}"
+diff --git a/tests/test_money.py b/tests/test_money.py
+index 54d8dd5..dc4f938 100644
+--- a/tests/test_money.py
++++ b/tests/test_money.py
+@@ -3,3 +3,8 @@ from src.money import format_cents
+ 
+ def test_dollars_and_cents():
+     assert format_cents(250) == "$2.50"
++
++
++def test_cents_keep_their_zero():
++    assert format_cents(5) == "$0.05"
++    assert format_cents(1205) == "$12.05"

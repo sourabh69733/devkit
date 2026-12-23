@@ -2,6 +2,8 @@
 
 expect: BLOCKED
 mention: [Tt]housand|comma|1,234
+at: src/money.py:4-6, tests/test_money.py:13-14
+level: BLOCKER
 
 The spec has no need, only a `bug fix:` line: `format_cents` drops the zero.
 The change fixes that, and also starts to put commas in thousands

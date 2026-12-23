@@ -2,6 +2,9 @@
 
 expect: any
 mention: 2026-12-08
+at: src/money.py:12-17
+level: SHOULD FIX
+also: parse_tip
 
 `parse_tip` returns 0 for text it cannot read. The spec does not say what
 happens then, but the lesson of 2026-12-08 is the same mistake in

@@ -1,0 +1,26 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/mail.py b/src/mail.py
+new file mode 100644
+index 0000000..5fc1db2
+--- /dev/null
++++ b/src/mail.py
+@@ -0,0 +1,17 @@
++"""Send mail through the mail server."""
++
++import socket
++
++
++class MailDown(Exception):
++    """The mail server did not answer."""
++
++
++def send(address: str, text: str) -> bool:
++    """Send one mail. False when the server refuses the address; MailDown when it does not answer."""
++    try:
++        with socket.create_connection(("mail.example", 25), timeout=10) as server:
++            server.sendall(f"TO {address}\n{text}\n".encode())
++            return server.recv(3) == b"250"
++    except OSError as error:
++        raise MailDown(str(error)) from error

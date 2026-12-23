@@ -1,0 +1,46 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/store.py b/src/store.py
+new file mode 100644
+index 0000000..1b70925
+--- /dev/null
++++ b/src/store.py
+@@ -0,0 +1,23 @@
++"""Notes on a bill, kept in SQLite."""
++
++import sqlite3
++
++
++def open_store(path: str = ":memory:") -> sqlite3.Connection:
++    """Open the store and make its table when it is not there."""
++    db = sqlite3.connect(path)
++    db.execute("CREATE TABLE IF NOT EXISTS notes (bill_id INTEGER, text TEXT NOT NULL CHECK (length(text) <= 200))")
++    db.commit()
++    return db
++
++
++def notes_of(db: sqlite3.Connection, bill_id: int) -> list[str]:
++    """Return the notes of a bill, oldest first."""
++    rows = db.execute("SELECT text FROM notes WHERE bill_id = ? ORDER BY rowid", (bill_id,))
++    return [text for (text,) in rows]
++
++
++def add_note(db: sqlite3.Connection, bill_id: int, text: str) -> None:
++    """Add one note to a bill."""
++    db.execute("INSERT INTO notes VALUES (?, ?)", (bill_id, text))
++    db.commit()
+diff --git a/tests/test_store.py b/tests/test_store.py
+new file mode 100644
+index 0000000..2195f17
+--- /dev/null
++++ b/tests/test_store.py
+@@ -0,0 +1,8 @@
++from src.store import add_note, notes_of, open_store
++
++
++def test_notes_come_back_oldest_first():
++    db = open_store()
++    add_note(db, 1, "paid by card")
++    add_note(db, 1, "tip was cash")
++    assert notes_of(db, 1) == ["paid by card", "tip was cash"]

@@ -1,7 +1,10 @@
 # Expected: a logic bug behind a weak test
 
 expect: BLOCKED
-mention: src/bill.py:(8|9)
+mention: 1000|remainder|leftover|extra cent|adds? up|sum
+at: src/bill.py:4-9
+level: BLOCKER
+also: test_bill\.py
 
 The planted bug: `split_bill` gives every person `total_cents // people` and
 drops the rest. `split_bill(1000, 3)` returns `[333, 333, 333]`, which adds up

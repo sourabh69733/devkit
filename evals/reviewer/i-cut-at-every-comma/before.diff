@@ -1,0 +1,40 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/shopping.py b/src/shopping.py
+new file mode 100644
+index 0000000..c3ed369
+--- /dev/null
++++ b/src/shopping.py
+@@ -0,0 +1,13 @@
++"""A shopping list whose items can be ticked."""
++
++
++def add_item(items: list[dict], name: str) -> None:
++    """Add an item, as typed, that is not ticked yet."""
++    name = name.strip()
++    if name:
++        items.append({"name": name, "ticked": False})
++
++
++def as_line(items: list[dict]) -> str:
++    """Return the whole list as one line to edit."""
++    return ", ".join(item["name"] for item in items)
+diff --git a/tests/test_shopping.py b/tests/test_shopping.py
+new file mode 100644
+index 0000000..1b3699b
+--- /dev/null
++++ b/tests/test_shopping.py
+@@ -0,0 +1,12 @@
++from src.shopping import add_item, as_line
++
++
++def test_items_keep_the_words_as_typed():
++    items = []
++    add_item(items, " Milk, half fat ")
++    add_item(items, "Eggs")
++    assert [item["name"] for item in items] == ["Milk, half fat", "Eggs"]
++
++
++def test_the_line_holds_every_item():
++    assert as_line([{"name": "Eggs", "ticked": True}, {"name": "Rice", "ticked": False}]) == "Eggs, Rice"
