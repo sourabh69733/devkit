@@ -22,6 +22,22 @@ The plan these entries name is
 2026-12-22 are in [CHANGELOG.md](../CHANGELOG.md).
 
 ```text
+2026-12-25 | type: review
+What happened: in the first real run of /devkit:roadmap with the challenge, a session on haiku told it in its own words and left out the line "Further" (skills/roadmap/SKILL.md)
+Why: the step said "word for word" but did not name the lines
+Fix: the step names them; tests/kit.sh sees that it still says so, tested by test_the_user_picks_between_options_and_challenges
+Status: open
+```
+
+```text
+2026-12-25 | type: review
+What happened: in one run the planner showed options that missed the main cause of the pain, which the project had written down (agents/planner.md)
+Why: it read the need and never opened the file that the need's "Evidence" names
+Fix: the options start with that file; tests/kit.sh sees that the agent still says so
+Status: open
+```
+
+```text
 2026-12-24 | type: bug | found in: CI
 What happened: every run of the critic's browser left a folder of Chrome's lock in the temp folder (scripts/browser.py)
 Why: Chrome was killed at once, and only a Chrome that quits by itself deletes that folder, which lies next to the profile, not in it
@@ -169,7 +185,7 @@ Status: open
 2026-12-22 | type: direction
 What happened: the user said: "also what is about creativity or innovation part review"
 Why: not said
-Fix: not fixed: plan part 4, options and a challenger at plan time, not started
+Fix: plan part 4, built: options before the spec and a challenge of each roadmap item (docs/options.md); that they move a number is not proven
 Status: open
 ```
 
