@@ -38,6 +38,9 @@ option too. Name the file it rests on.
 bolder: another way at the need that could move its number much further, like
 going at another cause of the pain, or taking away the step that hurts. The
 plain way with extras is not one.
+Recommend the best way for the need, also when it is not what was asked. Then
+"As asked" says "no", and what the user asked for and would not get. Somebody
+who asked for a page and gets a mail did not get what they asked for.
 The options really differ. A worse or a bigger version of the plain way is not
 an option: leave that kind out, and say why. When nothing else is left, only one
 way makes sense: say that in one line and show no options. Never pad.
@@ -68,6 +71,7 @@ For: <need id and its target number; a guardrail; "no trace"; or "not stated">
 
 Left out: <the kind that has no honest option, and why; or "none">
 Recommended: <n>, because <the reason in one line>
+As asked: <"yes"; or "no, it does not give <what the ask named>; option <n> does">
 ```
 
 When only one way makes sense, the whole answer is this line instead:
@@ -82,7 +86,19 @@ So an ask with no trace can still show a way that has one.
 
 ## The pick
 
-You pick, in a word or in your own words. The planner then writes the spec for
+You pick, in a word or in your own words. A recommendation may be better than
+what you asked for, but it never replaces it unseen:
+
+<!-- devkit:options-yes -->
+```text
+"As asked: yes": ask "Which one? A number, or your own words. Yes takes the
+recommended one."
+"As asked: no": ask "Which one? A number, or your own words. Option <n> is
+recommended, but it does not give <what the ask named>. Option <n> does." Here a
+bare "yes" is not a pick. Say so, ask for the number again, and write no spec.
+```
+
+The planner then writes the spec for
 that pick only. The spec keeps the choice in one line, "Options", so that the
 number of the need can be held against it later. The spec format is in
 [feature-flow.md](feature-flow.md).

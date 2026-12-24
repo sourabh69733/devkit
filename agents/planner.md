@@ -61,6 +61,9 @@ option too. Name the file it rests on.
 bolder: another way at the need that could move its number much further, like
 going at another cause of the pain, or taking away the step that hurts. The
 plain way with extras is not one.
+Recommend the best way for the need, also when it is not what was asked. Then
+"As asked" says "no", and what the user asked for and would not get. Somebody
+who asked for a page and gets a mail did not get what they asked for.
 The options really differ. A worse or a bigger version of the plain way is not
 an option: leave that kind out, and say why. When nothing else is left, only one
 way makes sense: say that in one line and show no options. Never pad.
@@ -93,6 +96,7 @@ For: <need id and its target number; a guardrail; "no trace"; or "not stated">
 
 Left out: <the kind that has no honest option, and why; or "none">
 Recommended: <n>, because <the reason in one line>
+As asked: <"yes"; or "no, it does not give <what the ask named>; option <n> does">
 ```
 
 When only one way makes sense, return this line and nothing else:

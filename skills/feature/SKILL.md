@@ -208,12 +208,22 @@ For: <need id and its target number; a guardrail; "no trace"; or "not stated">
 
 Left out: <the kind that has no honest option, and why; or "none">
 Recommended: <n>, because <the reason in one line>
+As asked: <"yes"; or "no, it does not give <what the ask named>; option <n> does">
 ```
 
-3. Show the options word for word, and add none of your own. Ask: "Which one?
-   A number, or your own words. Yes takes the recommended one." Stop and wait.
-   Write no spec before the answer.
-4. The answer is the pick, also when it is a mix or something new. If the pick is
+3. Show the options word for word, and add none of your own. Then ask by the
+   line "As asked", and stop and wait. Write no spec before the answer.
+
+<!-- devkit:options-yes -->
+```text
+"As asked: yes": ask "Which one? A number, or your own words. Yes takes the
+recommended one."
+"As asked: no": ask "Which one? A number, or your own words. Option <n> is
+recommended, but it does not give <what the ask named>. Option <n> does." Here a
+bare "yes" is not a pick. Say so, ask for the number again, and write no spec.
+```
+
+4. The answer is the pick, by that rule, also a mix or something new. If the pick is
    not to build, say what the user has instead, and stop here. The pick is not
    the yes to the spec: that one comes later. Do not ask again which way they
    want.

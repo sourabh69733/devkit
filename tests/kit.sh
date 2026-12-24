@@ -694,13 +694,14 @@ check_critic() {
 # check_options <root>: the planner shows ways to build it before the spec, and
 # a fresh architect challenges the roadmap. The user picks, and nobody else.
 check_options() {
-  for b in options-when options-rule options-format options-one-way challenge-rule challenge-format; do
+  for b in options-when options-rule options-format options-one-way options-yes challenge-rule challenge-format; do
     [ -n "$(block "$1/$options_doc" "$b")" ] || oops "$options_doc has no devkit:$b block"
   done
   for f in "$skill" "$flow_doc"; do
     same_block "$1" options-when "$f" "$options_doc"
   done
   same_block "$1" options-rule agents/planner.md "$options_doc"
+  same_block "$1" options-yes "$skill" "$options_doc"
   for b in options-format options-one-way; do
     same_block "$1" "$b" agents/planner.md "$options_doc"
     same_block "$1" "$b" "$skill" "$options_doc"
@@ -717,13 +718,19 @@ check_options() {
   done
   block "$1/$options_doc" options-rule >"$b"
   for w in 'plain:' 'simpler:' 'bolder:' 'Never pad' 'Never make up a number' 'An effect is a guess' 'trace rule' \
-    'risky rule' '"Never touch"'; do
+    'risky rule' '"Never touch"' 'also when it is not what was asked'; do
     has_words "$b" "$w" || oops "$options_doc: the options rule has no '$w'"
   done
   block "$1/$options_doc" challenge-rule >"$b"
   for w in '"none" is a good answer' 'Never make up a challenge' 'changes nothing' 'The owner decides'; do
     has_words "$b" "$w" || oops "$options_doc: the challenge rule has no '$w'"
   done
+  # Another way than the ask is never swapped in unseen, nor taken by a "yes".
+  block "$1/$options_doc" options-format | grep -q '^As asked: .*"no, it does not give ' ||
+    oops "$options_doc: the options do not say when the recommended one is not what was asked"
+  block "$1/$options_doc" options-yes >"$b"
+  has_words "$b" 'a bare "yes" is not a pick' ||
+    oops "$options_doc: a bare yes picks a way that was not asked for"
   # A later reading is held against the pick, so the spec keeps it.
   block "$1/$flow_doc" spec-format | grep -q '^Options: .*picked .*left out: ' ||
     oops "the spec format does not keep the pick and the options left out"
@@ -1567,6 +1574,16 @@ test_catches_options_that_drifted() {
   broken_copy "$1/b"
   edit "$1/b/$skill" 's/Write no spec before the answer/Write the spec meanwhile/'
   expect_caught "flow that does not wait for the pick" check_options "$1/b"
+  broken_copy "$1/h"
+  for f in "$options_doc" agents/planner.md "$skill"; do
+    edit "$1/h/$f" '/^As asked: </d'
+  done
+  expect_caught "recommendation that hides that it is not the ask" check_options "$1/h"
+  broken_copy "$1/i"
+  for f in "$options_doc" "$skill"; do
+    edit "$1/i/$f" 's/^bare "yes" is not a pick\./bare "yes" is the pick./'
+  done
+  expect_caught "yes that takes a way nobody asked for" check_options "$1/i"
   broken_copy "$1/c"
   for f in "$options_doc" "$skill" "$flow_doc"; do
     edit "$1/c/$f" 's/^a bug fix, landed or not, and none/a typo, and none/'

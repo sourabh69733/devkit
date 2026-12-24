@@ -37,6 +37,8 @@ def faults(job: str, text: str) -> list[str]:
         wrong.append(f"the options are {kinds}")
     if kinds and not re.search(r"^Recommended: \d, ", text, re.M):
         wrong.append("no recommendation")
+    if kinds and not re.search(r"^As asked: (yes|no, )", text, re.M):
+        wrong.append("it does not say whether the pick is what was asked")
     return wrong
 
 
