@@ -189,6 +189,13 @@ results: [research/README.md](research/README.md).
 labels written before the first run. The labels are our own taste. Cases and
 results: [critic/README.md](critic/README.md).
 
+## The trial of the options and the challenge
+
+`evals/options/run.sh` runs the planner's options and the architect's challenge
+on one small made-up project, with what we expect written before the first run,
+and compares with the planner of before. Cases and results:
+[options/README.md](options/README.md).
+
 ## Collecting misses
 
 The reviewer catches every bug in this set, so the set cannot show whether a
