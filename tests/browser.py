@@ -44,6 +44,8 @@ PAGES = {
 <div style="position:absolute;inset:0;background:#fff">cover</div></div>
 <div style="display:none">HIDDEN</div><details><summary>More</summary>FOLDED</details>
 <div style="height:1500px"></div><button onclick="out.textContent = 'low'">Far down</button>""",
+    "/left": """<title>Left</title><label>Minutes <input onchange="out.textContent = `Kept ${this.value}`"></label>
+<p id=out></p>""",
     "/two": "<title>Two</title><h2>Page two</h2>",
     "/out": """<title>Out</title><p id=net></p><script>
 const tell = (n, p) => p.then(() => { net.textContent += ` ${n}=OUT`; }, () => { net.textContent += ` ${n}=no`; });
@@ -203,6 +205,11 @@ class WithChrome(unittest.TestCase):
         self.assertIn("no choice", self.client.text("type", control=control(view, "Paid by"), text="Cy"))
         self.client.text("click", control=control(view, "Agree"))
         self.assertIn("Saved Zoë 2026-05-04 Ben true", self.client.text("click", control=control(view, "Save")))
+
+    def test_a_page_hears_that_a_field_was_left(self) -> None:
+        """Some pages keep what was typed only on the change event."""
+        view = self.client.text("open", address=self.home + "/left")
+        self.assertIn("Kept 12", self.client.text("type", control=control(view, "Minutes"), text="12"))
 
     def test_it_meets_the_page_as_a_person_does(self) -> None:
         """A covered button cannot be clicked, a far one is scrolled to."""
