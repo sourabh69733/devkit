@@ -445,6 +445,22 @@ One entry per thing, of the first type here that fits:
   review: any other review finding, at any level
 ```
 
+When a review let the bug through, mark the entry, by this rule:
+
+<!-- devkit:review-miss -->
+```text
+A miss is a bug in code that a review had passed. Its entry is marked: the
+"Why" line ends with "; got past review: <commit>", where the commit is the one
+that made the bug.
+For a landed bug, find that commit with git blame or git log -S on the line of
+the cause. It is a miss when a spec in docs/specs came in with that commit or
+the same work: work with a spec gets a review.
+A bug that the user finds after the review of this run passed is a miss too. Its
+commit is the one of this run, or "not committed".
+With no spec, or when the commit cannot be found, there is no mark. It is never
+guessed.
+```
+
 One entry per thing: a finding that came back in the second round is one entry,
 and so is a finding the user pointed out too. Keep each line short. Write
 `Status: open`, always: only `/devkit:learn` makes a rule. For an entry that
@@ -480,7 +496,8 @@ End with a short report, then ask the user to accept:
 - The full check's `check:` summary lines, as printed.
 - Each review's result line.
 - Lessons: one short line for each entry added to `docs/lessons.md`, or
-  "none". A landed bug with no entry is named here, with why.
+  "none". A landed bug with no entry is named here, with why, and so is a bug
+  that got past a review, with its commit.
 - Findings fixed, and findings still open with their level and `file:line`.
 - The files the review diff left out, or "none".
 - Each check the user let be proven by hand, marked "not verified" until

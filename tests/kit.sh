@@ -300,6 +300,8 @@ lesson_shape() {
     NR == 1 && !/ \| type: bug/ && / \| found in: / { bad = "found in on another type" }
     NR == 2 && !/^What happened: ./ { bad = "What happened" }
     NR == 3 && !/^Why: ./ { bad = "Why" }
+    NR == 3 && /got past review/ && !/; got past review: ([0-9a-f]+|not committed)$/ { bad = "the mark of a miss" }
+    NR != 3 && /got past review: / { bad = "the mark of a miss is not in Why" }
     NR == 4 && !/^Fix: ./ { bad = "Fix" }
     NR == 5 && !/^Status: (open$|rule: .|<open \| rule: )/ { bad = "Status" }
     END { if (NR != 5) bad = NR " lines, not 5"; print (bad == "" ? "ok" : bad) }'
@@ -309,7 +311,7 @@ lesson_shape() {
 # and every copy, what /devkit:feature records, how the planner and the
 # reviewer use the lessons, and the /devkit:learn skill.
 check_learning() {
-  for b in lesson-format lesson-types lesson-reading lesson-private; do
+  for b in lesson-format lesson-types lesson-reading lesson-private review-miss; do
     [ -n "$(block "$1/$learn_doc" "$b")" ] || oops "$learn_doc has no devkit:$b block"
   done
   for f in templates/docs/lessons.md docs/lessons.md "$skill" "$learn_skill"; do
@@ -324,6 +326,7 @@ check_learning() {
   for f in "$skill" "$learn_skill"; do
     same_block "$1" lesson-private "$f" "$learn_doc"
   done
+  same_block "$1" review-miss "$skill" "$learn_doc"
   block "$1/$learn_doc" lesson-format | grep -v '^```' >"$tmp_root/format"
   got=$(lesson_shape <"$tmp_root/format")
   [ "$got" = ok ] || oops "$learn_doc: the lesson format is wrong: $got"
@@ -1355,6 +1358,19 @@ test_catches_a_lesson_flow_that_drifted() {
   broken_copy "$1/g"
   edit "$1/g/hooks/hooks.json" 's/"Stop"/"UserPromptSubmit"/'
   expect_caught "a hook on every message" check_learning "$1/g"
+}
+
+test_the_mark_of_a_miss_has_one_form() {
+  while IFS='|' read -r want why; do
+    got=$(printf '%s\n' '2026-12-24 | type: bug | found in: CI' 'What happened: x' "Why: $why" 'Fix: y' 'Status: open' | lesson_shape)
+    [ "$got" = "$want" ] || oops "'$why' gave '$got', wanted '$want'"
+  done <<'EOF'
+ok|a list is read twice
+ok|a list is read twice; got past review: 1a2b3c4
+ok|a list is read twice; got past review: not committed
+the mark of a miss|a list is read twice; got past review
+the mark of a miss|a list is read twice; got past review: probably
+EOF
 }
 
 test_catches_a_debugger_that_drifted() {

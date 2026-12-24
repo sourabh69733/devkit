@@ -62,6 +62,29 @@ holds for the user's own words too. Do not repeat such a value in an answer.
 `/devkit:feature` writes `[left out]` in the place of such a value.
 `/devkit:learn add` refuses the whole text.
 
+## A miss of the reviewer
+
+A bug that a review let through is the one thing that shows where the reviewer
+is weak, so it gets a mark that can be searched for:
+
+<!-- devkit:review-miss -->
+```text
+A miss is a bug in code that a review had passed. Its entry is marked: the
+"Why" line ends with "; got past review: <commit>", where the commit is the one
+that made the bug.
+For a landed bug, find that commit with git blame or git log -S on the line of
+the cause. It is a miss when a spec in docs/specs came in with that commit or
+the same work: work with a spec gets a review.
+A bug that the user finds after the review of this run passed is a miss too. Its
+commit is the one of this run, or "not committed".
+With no spec, or when the commit cannot be found, there is no mark. It is never
+guessed.
+```
+
+The mark says "look here", not more: a run can stop before its review and leave
+a spec behind. How misses become cases for the reviewer test set is in
+[evals/README.md](../evals/README.md), under "Collecting misses".
+
 ## Reading it
 
 <!-- devkit:lesson-reading -->
