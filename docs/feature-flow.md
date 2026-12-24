@@ -35,6 +35,7 @@ Which steps each lane runs:
 | Full check, `scripts/check.sh` | | yes | yes |
 | Reviewer | | yes | yes |
 | Security | | | yes |
+| Critic, for a change users see, when the web app is running | | yes | yes |
 | A landed bug the ask fixes goes into `docs/lessons.md` | yes | yes | yes |
 | Your corrections and directions go into `docs/lessons.md` | yes | yes | yes |
 | Every review finding, and each check the build missed, goes there too | | yes | yes |
@@ -295,6 +296,16 @@ security: RESULT BLOCKED (<n> blockers)
 - `<n>` is the number of `BLOCKER` findings. The word is always `blockers`,
   even for 1, so one pattern matches every case:
   `^(review|security): RESULT (PASS|BLOCKED \([0-9]+ blockers\))$`.
+
+## The critic
+
+After the reviews pass, the `critic` agent uses the running app as the user of
+the need that "Serves" names, and says whether it is worth using. It never sees
+the spec, the diff or the code. Its verdict only advises, unless the project's
+`CLAUDE.md` has the line `Critic: blocks`. It is skipped with one line for a
+change that users do not see, a `bug fix:`, a spec with no need, a project with
+no web app, and an app that is not running. The rules, the verdicts and the
+format are in [critic.md](critic.md).
 
 ## Handing work to the reviewers
 

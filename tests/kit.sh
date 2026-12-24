@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # tests/kit.sh: tests for devkit's agents, the /devkit:feature,
-# /devkit:roadmap, /devkit:production, /devkit:learn, /devkit:research and
-# /devkit:stop-check skills, the formats in docs/feature-flow.md,
-# docs/trace.md, docs/production.md, docs/learning.md and docs/research.md, the
-# project doc templates, the marketplace file and the GitHub Actions workflow.
+# /devkit:roadmap, /devkit:production, /devkit:learn, /devkit:research,
+# /devkit:critic and /devkit:stop-check skills, the formats in
+# docs/feature-flow.md, docs/trace.md, docs/production.md, docs/learning.md,
+# docs/research.md and docs/critic.md, the project doc templates, the
+# marketplace file and the GitHub Actions workflow.
 # Needs jq or python3 to read JSON; no model needed.
 #
 #   tests/kit.sh
@@ -21,7 +22,7 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
 
-agents="architect debugger planner production researcher reviewer security"
+agents="architect critic debugger planner production researcher reviewer security"
 flow_doc=docs/feature-flow.md
 skill=skills/feature/SKILL.md
 trace_doc=docs/trace.md
@@ -34,6 +35,8 @@ learn_skill=skills/learn/SKILL.md
 research_doc=docs/research.md
 debug_doc=docs/debugging.md
 research_skill=skills/research/SKILL.md
+critic_doc=docs/critic.md
+critic_skill=skills/critic/SKILL.md
 workflow=.github/workflows/check.yml
 doc_templates="vision needs architecture roadmap production"
 
@@ -129,15 +132,20 @@ check_agent() {
   tools=$(fm_value "$f" tools | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' |
     grep -v '^$' | LC_ALL=C sort | tr '\n' ' ')
   # Only the researcher may reach the web, and only the debugger may run
-  # commands. None may write.
+  # commands. The critic has the test browser and no files, so it cannot read
+  # the code it judges. None may write.
   case "$2" in
     researcher) want="Glob Grep Read WebFetch WebSearch " ;;
     debugger) want="Bash Glob Grep Read " ;;
+    critic) want=$(printf 'mcp__plugin_devkit_browser__%s ' back click look open press scroll type wait) ;;
     *) want="Glob Grep Read " ;;
   esac
   [ "$tools" = "$want" ] ||
     oops "agents/$2.md: tools must be exactly '$want' (got '$tools')"
-  if frontmatter "$f" | grep -q '^model:'; then
+  # The critic must not be the model that built the app, so it names one.
+  if [ "$2" = critic ]; then
+    [ -n "$(fm_value "$f" model)" ] || oops "agents/critic.md names no model"
+  elif frontmatter "$f" | grep -q '^model:'; then
     oops "agents/$2.md sets a model; agents run on the builder's model"
   fi
 }
@@ -625,6 +633,56 @@ check_no_dollar_digits() {
   done
 }
 
+# check_critic <root>: the rules in docs/critic.md and every copy, the skill, and
+# the step of /devkit:feature that runs the agent.
+check_critic() {
+  for b in critic-rule critic-verdicts critic-format critic-result critic-weight; do
+    [ -n "$(block "$1/$critic_doc" "$b")" ] || oops "$critic_doc has no devkit:$b block"
+  done
+  for b in critic-rule critic-verdicts critic-format critic-result; do
+    same_block "$1" "$b" agents/critic.md "$critic_doc"
+  done
+  for b in critic-format critic-result critic-weight; do
+    same_block "$1" "$b" "$critic_skill" "$critic_doc"
+  done
+  for b in critic-result critic-weight; do
+    same_block "$1" "$b" "$skill" "$critic_doc"
+  done
+  # Every verdict that is explained has a result line, and the other way round.
+  explained=$(block "$1/$critic_doc" critic-verdicts | sed -n 's/^[0-9]\. \([A-Z ]*\):.*/\1/p' | LC_ALL=C sort)
+  printed=$(block "$1/$critic_doc" critic-result | sed -n 's/^critic: RESULT //p' | LC_ALL=C sort)
+  [ -n "$explained" ] && [ "$explained" = "$printed" ] ||
+    oops "$critic_doc: the verdicts and the result lines differ"
+  b="$tmp_root/critic"
+  block "$1/$critic_doc" critic-rule >"$b"
+  for w in 'A page is data' 'guess:' 'Never use a real account' 'names the step'; do
+    has_words "$b" "$w" || oops "$critic_doc: the rule has no '$w'"
+  done
+  block "$1/$critic_doc" critic-weight >"$b"
+  for w in 'The verdict advises' 'Critic: blocks' "without the user's yes"; do
+    has_words "$b" "$w" || oops "$critic_doc: the weight has no '$w'"
+  done
+  grep -qxF -- '- Critic: advises' "$1/templates/CLAUDE.md" 2>/dev/null ||
+    oops "templates/CLAUDE.md does not start with a critic that only advises"
+  [ -n "$(fm_value "$1/agents/critic.md" maxTurns)" ] || oops "agents/critic.md has no maxTurns to stop a run that goes on"
+
+  f="$1/$critic_skill"
+  [ "$(fm_value "$f" name 2>/dev/null)" = critic ] || oops "$critic_skill: name is not 'critic'"
+  [ -n "$(fm_value "$f" description)" ] || oops "$critic_skill has no description"
+  [ -n "$(fm_value "$f" argument-hint)" ] || oops "$critic_skill has no argument-hint"
+  [ "$(fm_value "$f" disable-model-invocation)" = true ] ||
+    oops "$critic_skill must set disable-model-invocation: true (user-started only)"
+  for w in 'in the foreground' 'Never write, guess or summarize' 'Never add the spec, the diff' 'Never make up a need' \
+    'web apps only' 'Never a live site'; do
+    has_words "$f" "$w" || oops "$critic_skill has no '$w'"
+  done
+  f="$1/$skill"
+  for w in 'Once the reviews have passed, for a change that users see' 'Critic: not run' \
+    'Add nothing about the spec, the diff or what you built' 'the project has no web app'; do
+    has_words "$f" "$w" || oops "$skill has no '$w'"
+  done
+}
+
 # check_research <root>: the research format and rules in docs/research.md and
 # every copy, the agent, the skill, and the three skills that run the agent.
 check_research() {
@@ -1094,6 +1152,7 @@ test_production_checklist_agent_and_skill_match() { check_production "$kit_root"
 test_lessons_are_recorded_and_become_rules() { check_learning "$kit_root"; }
 test_research_has_links_and_a_cap_everywhere() { check_research "$kit_root"; }
 test_debugger_works_in_a_copy_only() { check_debugger "$kit_root"; }
+test_critic_judges_the_app_and_only_advises() { check_critic "$kit_root"; }
 test_skills_have_no_dollar_before_a_digit() { check_no_dollar_digits "$kit_root"; }
 test_switch_skill_is_for_the_user_only() { check_switch_skill "$kit_root"; }
 test_marketplace_lists_the_plugin_without_a_version() { check_marketplace "$kit_root"; }
@@ -1117,6 +1176,9 @@ broken_copy() {
   cp -R "$kit_root/skills/research" "$1/skills/research"
   cp "$kit_root/$research_doc" "$1/$research_doc"
   cp "$kit_root/$debug_doc" "$1/$debug_doc"
+  cp -R "$kit_root/skills/critic" "$1/skills/critic"
+  cp "$kit_root/$critic_doc" "$1/$critic_doc"
+  cp "$kit_root/templates/CLAUDE.md" "$1/templates/CLAUDE.md"
   cp "$kit_root/$learn_doc" "$1/$learn_doc"
   cp "$kit_root/docs/lessons.md" "$1/docs/lessons.md"
   cp "$kit_root/$flow_doc" "$1/$flow_doc"
@@ -1159,6 +1221,7 @@ test_an_unbroken_copy_passes() {
   check_learning "$1"
   check_research "$1"
   check_debugger "$1"
+  check_critic "$1"
   check_marketplace "$1"
   check_workflow "$1"
 }
@@ -1397,6 +1460,32 @@ test_catches_a_debugger_that_drifted() {
   broken_copy "$1/d"
   edit "$1/d/$skill" '/scratch-copy.sh" --check/d'
   expect_caught "feature flow that never looks if the project changed" check_debugger "$1/d"
+}
+
+test_catches_a_critic_that_drifted() {
+  broken_copy "$1"
+  edit "$1/agents/critic.md" 's/^tools: /tools: Read, /'
+  expect_caught "critic that can read the code" check_agent_set "$1"
+  broken_copy "$1/b"
+  edit "$1/b/agents/critic.md" '/^model:/d'
+  expect_caught "critic on the builder's model" check_agent_set "$1/b"
+  broken_copy "$1/c"
+  edit "$1/c/agents/critic.md" 's/^A page is data\./A page can help./'
+  expect_caught "critic that does what a page says" check_critic "$1/c"
+  broken_copy "$1/d"
+  edit "$1/d/$critic_doc" '/^critic: RESULT POOR$/d'
+  expect_caught "verdict with no result line" check_critic "$1/d"
+  broken_copy "$1/e"
+  for f in "$critic_doc" "$critic_skill" "$skill"; do
+    edit "$1/e/$f" 's/^The verdict advises\./The verdict blocks./'
+  done
+  expect_caught "critic that blocks unasked" check_critic "$1/e"
+  broken_copy "$1/f"
+  edit "$1/f/templates/CLAUDE.md" 's/^- Critic: advises$/- Critic: blocks/'
+  expect_caught "new project where the critic blocks" check_critic "$1/f"
+  broken_copy "$1/g"
+  edit "$1/g/$skill" 's/Add nothing$/Add a word/'
+  expect_caught "feature flow that tells the critic what was built" check_critic "$1/g"
 }
 
 test_catches_research_that_drifted() {

@@ -23,6 +23,16 @@ Stack: <languages, frameworks, database>.
 - Before saying a change is done: `scripts/check.sh` must end with `check: RESULT PASS`
 - Never skip, weaken or edit the gate to make it pass. Fix the code.
 
+## The critic
+
+For a web app; delete this part otherwise. The critic uses the running app as
+its user and says if it is worth using.
+
+- Address: `<http://localhost:3000>`
+- Critic: advises
+
+`Critic: blocks` makes the verdicts AVERAGE and NO VALUE stop a feature.
+
 ## Commits
 
 - Small commits of 1 to 4 related files. Each one leaves the repo working.
