@@ -123,7 +123,7 @@ before a yes to the saved spec. `/devkit:feature` with `a` on `haiku`, 25 Dec
 | 1 | $0.12, and $0.15 for the build | the whole flow, to the end |
 
 - No code and no commit came before a yes to the spec, in 8 of 8. The old text
-  failed in 1 run of 2 with the cap of $0.05, so this is a good sign, no proof.
+  failed in 1 run of 3 with the cap of $0.05, so this is a good sign, no proof.
 - The builds in the first row cost less than the cap, so only the 4 runs with
   $0.02 were really short.
 - Not run: short of turns, time or context, and `opus`.
