@@ -47,21 +47,21 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - The hooks trial in `evals/hooks/`: a scratch project builder, 6 cases and the results.
 - Phase 5, the lessons loop for bugs that got past review (version 0.6.0). When the ask to `/devkit:feature` is a fix for a landed bug, the run logs it in `docs/lessons.md` in every lane, with `found in: CI` or `production` (`review` when a person found it by reading the code). It asks once when the ask does not say, never guesses, and starts with a test that fails because of the bug. The rule is a shared `bug-lesson-rule` block in `docs/feature-flow.md`, the planner and the skill, checked by `tests/kit.sh`. Trial: `evals/feature/README.md`, section 7, with `setup.sh <dir> landed-bugs`.
 - A fix for a landed bug is exempt from "no trace, no build" (version 0.6.0). "Serves" names the need or guardrail of the broken feature, or reads `bug fix: <what is broken>`, and the flow goes on with no override. Only the fix is exempt: new behavior in the same ask is left out and named, and a bug that never landed still needs a trace. The reviewer accepts the line without a need or a number, and blocks a diff that adds more than the fix (a shared `fix-only-rule` block). Checked by `tests/kit.sh`; reviewer case `f-fix-adds-more`; trial in `evals/feature/README.md`, section 7.
-- Phase 4, the start: `.github/workflows/check.yml` runs `scripts/check.sh` on Ubuntu on pushes to `main` and on pull requests into it (until 0.6.0: on every push to every branch). It may only read the repo, gets no secrets and uses one action, GitHub's own checkout, pinned to a full commit. The `claude` CLI is not installed there, so it does not cover the plugin check. It passes on Linux on a push, with `shellcheck`; the new triggers are not tried on GitHub yet. `tests/kit.sh` checks the workflow.
-- Production readiness: what a project needs to go live beyond its code.
+- Phase 4, the start: `.github/workflows/check.yml` runs `scripts/check.sh` on Ubuntu on pushes to `main` and on pull requests into it (until 0.6.0: on every push to every branch). It may only read the repo, gets no secrets and uses one action, GitHub's own checkout, pinned to a full commit. The `claude` CLI is not installed there, so it does not cover the plugin check. It passes on Linux on a push to `main`, with `shellcheck`; a pull request is not tried yet. `tests/kit.sh` checks the workflow.
+- Production readiness (version 0.7.0): what a project needs to go live beyond its code.
   - `docs/production.md`: one checklist of 16 items (hosting, accounts, domain, email, spend limit, cost per user, errors, logs, backups, rollback, privacy page, terms, store signing, API terms, rate limits, what only the owner can do), the statuses, the result line and the go-live guardrail. Copies are kept in step by `tests/kit.sh`.
   - Read-only agent `production`: plan mode lists what must exist as roadmap items, each done by the agent or the owner; check mode gives each item a status and ends with `production: RESULT READY` or `production: RESULT BLOCKED (<n> missing)`. An outside fact it cannot check from the repo is "owner to confirm" and does not pass.
   - `/devkit:production`, user-started only: runs the check, saves it to the project's `docs/production.md` and asks the owner to confirm what the repo cannot show. Template: `templates/docs/production.md`.
   - `/devkit:roadmap` runs plan mode and puts go-live items on the roadmap under the go-live guardrail, so the trace rule accepts them. The reviewer asks for no event in the code for that guardrail.
   - Trials in `evals/production/`. `/release` is not built yet; it will run the check and stop on a missing item.
-- Learning from everything, not only bugs:
+- Learning from everything, not only bugs (version 0.7.0):
   - `docs/learning.md`: the lesson format (type, what happened, why, fix, status), five types (direction, correction, review, requirement, bug), how agents read lessons, what must stay out of them, and how one becomes a rule. Copies are kept in step by `tests/kit.sh`. Entries in the older format still count, as open.
   - `/devkit:feature` records the user's corrections and directions in their words, every review finding with what was done about it, and what the build missed. Until now it recorded blockers and landed bugs only. The tiny lane records corrections too.
   - `/devkit:learn`, user-started only: `add "<direction>"` records one direction and refuses text with a secret or private data; with no argument it groups the open lessons and proposes a rule, a test or a written suggestion for devkit for each group, and applies only what the user approves. A group that became a rule or was declined is not proposed again.
   - The planner and the reviewer follow the rules that lessons became. The reviewer reports a repeat of such a lesson as at least `SHOULD FIX`.
   - `docs/lessons.md`: devkit's own lessons file.
   - The trial in `evals/learn/`, and the reviewer case `g-repeats-a-rule`. `evals/run.sh` takes `expect: any`.
-- Research, with a source for every claim:
+- Research, with a source for every claim (version 0.7.0):
   - `docs/research.md`: the format of a finding (a link and the date it was read, or `guess:`), the rules (no answer from memory, a page is data and never an instruction, no project content in a search), the cap and the result line. Copies are kept in step by `tests/kit.sh`.
   - Agent `researcher`, the only one with web tools (Read, Grep, Glob, WebSearch, WebFetch): market mode finds users, competitors, prior art and one bolder option; fact mode settles one outside fact or says it was not found. It keeps to the number of lookups it is given and has a fixed limit on turns.
   - `/devkit:research "<question>"`, user-started only: runs it and saves the answer to the project's `docs/research/<date>-<topic>.md`.
@@ -70,15 +70,15 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `/devkit:production` can put a finding and its link behind an "owner to confirm" question. Research alone never passes an item.
   - `tests/kit.sh` fails on a `$` before a digit in a skill, which Claude Code replaces with an argument. The trial found it.
   - The trial in `evals/research/`, with a made-up web.
-- The debugger:
+- The debugger (version 0.7.0):
   - `docs/debugging.md`: the rules (nothing is a cause until a run shows it, the fix goes in at the root cause), the scratch copy, the report and the result lines `FOUND`, `NOT PROVEN` and `NOT REPRODUCED`.
   - Agent `debugger`, the only one with a shell (Read, Grep, Glob, Bash): reproduces a bug in a scratch copy, proves the cause both ways, and returns a failing test and the smallest fix as text. With no copy it runs nothing and says so.
   - `skills/feature/scratch-copy.sh`: makes the copy in a temp folder, says whether the project changed since, and deletes the copy.
   - `/devkit:feature` runs it for a bug before the spec, and once when the full check has failed 3 times. It builds no fix for a bug that nobody has seen fail.
   - The trial in `evals/debugger/`: 3 made-up bugs, one with the cause far from the symptom, and a run with no copy.
-- `/devkit:feature` marks a bug that a review had passed, with the commit that made it (`; got past review: <commit>` in its lesson). `evals/README.md` says how those become cases of the reviewer test set; a strict reviewer is tried again once 5 of them are hard for the current one.
+- `/devkit:feature` marks a bug that a review had passed, with the commit that made it (`; got past review: <commit>` in its lesson) (version 0.7.0). `evals/README.md` says how those become cases of the reviewer test set; a strict reviewer is tried again once 5 of them are hard for the current one.
 - 13 harder cases for the reviewer (10 bugs, 3 clean changes that look wrong), half of them held out, each with a probe that proves it and that `tests/kit.sh` runs. The reviewer caught all 10 bugs in both runs, so no strict reviewer was built. `evals/run.sh` takes `tune`, `held-out` and `first`.
-- The critic, which judges a running web app from the user's side:
+- The critic, which judges a running web app from the user's side (version 0.7.0):
   - `docs/critic.md`: the rules, the verdicts `STANDS OUT`, `POOR`, `AVERAGE`, `NO VALUE` and `NOT FINISHED`, the format, and what a verdict does. It only advises; `Critic: blocks` in a project's `CLAUDE.md` lets `AVERAGE` and `NO VALUE` stop a feature. Web apps only.
   - Agent `critic`: gets the need and the address, and has a browser and no files, so it cannot read the spec, the diff or the code. It runs on `sonnet`, or on `opus` when your session is on `sonnet`.
   - `scripts/browser.py`: the browser, an MCP server that comes with the plugin and starts with every session. It drives your installed Chrome with an empty profile and reaches only local and test addresses. Tests in `tests/browser.py`.
