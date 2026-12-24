@@ -412,6 +412,11 @@ class Browser:
             self.call("Input.insertText", text=text)
         else:
             self.press("Backspace")
+        # A person leaves the field after it, and some pages wait for that.
+        self.run(
+            "((el) => el && el.dispatchEvent(new Event('change', { bubbles: true })))"
+            f"(window.__refs[{int(control) - 1}])"
+        )
 
     def press(self, key: str) -> None:
         """Press one key."""
