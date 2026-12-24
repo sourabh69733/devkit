@@ -76,6 +76,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `skills/feature/scratch-copy.sh`: makes the copy in a temp folder, says whether the project changed since, and deletes the copy.
   - `/devkit:feature` runs it for a bug before the spec, and once when the full check has failed 3 times. It builds no fix for a bug that nobody has seen fail.
   - The trial in `evals/debugger/`: 3 made-up bugs, one with the cause far from the symptom, and a run with no copy.
+- `/devkit:feature` marks a bug that a review had passed, with the commit that made it (`; got past review: <commit>` in its lesson). `evals/README.md` says how those become cases of the reviewer test set; a strict reviewer is tried again once 5 of them are hard for the current one.
 
 ### Changed
 

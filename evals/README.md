@@ -138,6 +138,34 @@ from the proposals to the approved rules. Results:
 mostly on a made-up web with an instruction planted in one page. Cases and
 results: [research/README.md](research/README.md).
 
+## Collecting misses
+
+The reviewer catches every bug in this set, so the set cannot show whether a
+stricter one is better. Only bugs that a review really let through can.
+`/devkit:feature` marks them in a project's `docs/lessons.md` (the
+`review-miss` rule in [../docs/learning.md](../docs/learning.md)). From time to
+time, look for them in each project that uses devkit:
+
+```bash
+grep -B 2 -A 2 'got past review: ' docs/lessons.md
+```
+
+For each one:
+
+1. Write the bug anew as a made-up case, as in "Adding a case". Keep what made
+   it hard to see, like the file outside the diff. Take over no name, no code
+   and nothing else that points to the project: this repo is public.
+2. Run it twice: `EVAL_RUNS=2 evals/run.sh <case>`.
+3. Keep it in either case, and write it in the table. Only a bug that is missed
+   in at least one of the two runs counts as a hard one.
+
+With 5 hard ones, try a strict reviewer against them. Until then there is
+nothing it could win.
+
+| Case | Found in | Caught now | Hard |
+|---|---|---|---|
+| none yet, 24 Dec 2026 | | | |
+
 ## Adding a case
 
 Make a folder in `reviewer/` with `spec.md` (in the spec format of
