@@ -1014,8 +1014,8 @@ test_review_diff_saves_every_change_since_the_base() {
 test_scratch_copy_is_whole_and_apart() {
   sc="$kit_root/skills/feature/scratch-copy.sh"
   p="$1/my project"
-  mkdir -p "$p" "$1/tmp" && (
-    cd "$p" && git init -q &&
+  (
+    mkdir -p "$p" "$1/tmp" && cd "$p" && git init -q &&
       printf 'a\n' >a.txt && printf 'b\n' >gone.txt && printf 'node_modules/\n*.log\n.env\n' >.gitignore &&
       git add -A && git commit -q -m base && git remote add origin https://example.com/x.git &&
       printf 'changed\n' >>a.txt && mv gone.txt old.log && mkdir -p "new dir" node_modules/x &&
@@ -1049,8 +1049,9 @@ test_scratch_copy_is_whole_and_apart() {
 # Git packs a repo by itself after a commit, and deletes the loose objects. A
 # copy made at that moment must not miss one.
 test_scratch_copy_holds_while_git_packs() {
-  mkdir -p "$1/p" "$1/tmp" && (
-    cd "$1/p" && git init -q && git config gc.auto 0 && git config maintenance.auto false &&
+  (
+    mkdir -p "$1/p" "$1/tmp" && cd "$1/p" && git init -q &&
+      git config gc.auto 0 && git config maintenance.auto false &&
       awk 'BEGIN { for (i = 0; i < 1500; i++) { print i > ("f" i); close("f" i) } }' &&
       git add -A && git commit -q -m base
   ) || {
@@ -1520,6 +1521,7 @@ test_catches_research_that_drifted() {
   done
   expect_caught "production items passed by research" check_research "$1/f"
   broken_copy "$1/h"
+  # shellcheck disable=SC2016 # a literal dollar sign is meant
   edit "$1/h/$research_skill" 's/0\.05 USD/$0.05/'
   expect_caught "a price that reads as an argument" check_no_dollar_digits "$1/h"
   broken_copy "$1/g"
