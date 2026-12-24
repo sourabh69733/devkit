@@ -13,10 +13,13 @@ import importlib.util
 import json
 import os
 import re
+import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -118,6 +121,18 @@ def control(view: str, word: str) -> int:
     return int(re.search(rf"\[(\d+)\] [^\n]*{re.escape(word)}", view)[1])
 
 
+def is_gone(group: int) -> bool:
+    """Return whether a group of processes ends within 5 seconds."""
+    until = time.monotonic() + 5
+    while time.monotonic() < until:
+        try:
+            os.killpg(group, 0)
+        except (ProcessLookupError, PermissionError):
+            return True
+        time.sleep(0.05)
+    return False
+
+
 class WithoutChrome(unittest.TestCase):
     """What holds before any browser starts."""
 
@@ -168,6 +183,14 @@ class WithoutChrome(unittest.TestCase):
         self.assertIn("error", client.ask("nothing/here"))
         self.assertEqual(client.close(), 0)
 
+    def test_a_browser_that_does_not_start_leaves_nothing(self) -> None:
+        """The agent is told, and no profile stays."""
+        with tempfile.TemporaryDirectory(prefix="devkit-stop.") as temp:
+            client = Client(TMPDIR=temp, DEVKIT_CHROME="true")
+            self.assertIn("the browser stopped", client.text("open", address="http://localhost:1/"))
+            self.assertEqual(os.listdir(temp), [])
+            self.assertEqual(client.close(), 0)
+
 
 @unittest.skipUnless(HAS_CHROME, "no Chrome or Chromium on this machine")
 class WithChrome(unittest.TestCase):
@@ -179,18 +202,22 @@ class WithChrome(unittest.TestCase):
         cls.site = ThreadingHTTPServer(("127.0.0.1", 0), Site)
         threading.Thread(target=cls.site.serve_forever, daemon=True).start()
         cls.home = f"http://localhost:{cls.site.server_port}"
-        cls.temp = tempfile.mkdtemp(prefix="devkit-browser-tests.")
-        cls.client = Client(TMPDIR=cls.temp)
+        # Chrome also keeps a folder for its lock next to the profile. On macOS
+        # it takes the place for that from its own setting, not from TMPDIR. In
+        # /tmp, since the path of a socket must stay short.
+        cls.temp = tempfile.mkdtemp(prefix="devkit-browser-tests.", dir="/tmp")
+        cls.client = Client(TMPDIR=cls.temp, MAC_CHROMIUM_TMPDIR=cls.temp)
 
     @classmethod
     def tearDownClass(cls) -> None:
-        """Hang up; the profile must be gone, or this fails."""
+        """Hang up; all that Chrome kept on the disk must be gone, or this fails."""
         code = cls.client.close()
         cls.site.shutdown()
         cls.site.server_close()
-        os.rmdir(cls.temp)
-        if code:
-            raise AssertionError(f"the server left with {code}")
+        left = sorted(str(p.relative_to(cls.temp)) for p in Path(cls.temp).rglob("*"))
+        shutil.rmtree(cls.temp)
+        if code or left:
+            raise AssertionError(f"the server left with {code}, and left behind: {left[:20]}")
 
     def test_a_form_can_be_used(self) -> None:
         """Text, a date, a choice and a tick all reach the page."""
@@ -229,6 +256,34 @@ class WithChrome(unittest.TestCase):
             self.assertIn(word, view)
         away = self.client.text("open", address=self.home + "/away")
         self.assertIn("did not open", away)
+
+    def test_a_stop_leaves_nothing_behind(self) -> None:
+        """Not after two signals in a row, nor when Chrome is stuck or dead."""
+
+        def two_signals(client: Client, _: int) -> None:
+            client.process.send_signal(signal.SIGINT)
+            time.sleep(0.02)
+            client.process.send_signal(signal.SIGTERM)
+
+        def stuck(_: Client, chrome: int) -> None:
+            os.killpg(chrome, signal.SIGSTOP)
+
+        def dead(_: Client, chrome: int) -> None:
+            os.killpg(chrome, signal.SIGKILL)
+
+        for harm in (two_signals, stuck, dead):
+            with self.subTest(harm.__name__), tempfile.TemporaryDirectory(prefix="devkit-stop.", dir="/tmp") as temp:
+                client = Client(TMPDIR=temp, MAC_CHROMIUM_TMPDIR=temp)
+                client.text("open", address=self.home + "/two")
+                self.assertGreaterEqual(len(os.listdir(temp)), 2, "a profile and the folder of the lock")
+                found = subprocess.run(
+                    ["pgrep", "-P", str(client.process.pid)], capture_output=True, text=True, check=True
+                )
+                chrome = int(found.stdout.split()[0])
+                harm(client, chrome)
+                self.assertEqual(client.close(), 0)
+                self.assertEqual(os.listdir(temp), [])
+                self.assertTrue(is_gone(chrome), "Chrome still runs")
 
 
 if __name__ == "__main__":

@@ -179,13 +179,14 @@ class Browser:
     """One tab of a Chrome that nobody sees."""
 
     def __init__(self) -> None:
+        chrome = find_chrome()
         self.profile = tempfile.mkdtemp(prefix="devkit-browser.")
         to_chrome, self.out = os.pipe()
         self.inn, from_chrome = os.pipe()
         rules = ["MAP * ~NOTFOUND"]
         rules += [f"EXCLUDE {h}" for h in (*LOCAL[:2], "[::1]", "*.localhost", "*.test", *allowed_hosts())]
         command = [
-            find_chrome(),
+            chrome,
             "--headless=new",
             "--remote-debugging-pipe",
             f"--user-data-dir={self.profile}",
@@ -227,6 +228,14 @@ class Browser:
         self.said: list[str] = []
         self.refused: set[str] = set()
         self.size = "desktop"
+        try:
+            self.start()
+        except BaseException:
+            self.close()
+            raise
+
+    def start(self) -> None:
+        """Take hold of the one tab, and set its rules."""
         tabs = self.call("Target.getTargets")["targetInfos"]
         tab = next(t["targetId"] for t in tabs if t["type"] == "page")
         self.session = self.call("Target.attachToTarget", targetId=tab, flatten=True)["sessionId"]
@@ -235,16 +244,59 @@ class Browser:
         self.call("Page.addScriptToEvaluateOnNewDocument", source=AT_START)
         self.call("Browser.setDownloadBehavior", behavior="deny")
 
-    def close(self) -> None:
-        """Stop Chrome and delete its profile."""
+    def close(self, wait: float = 3) -> None:
+        """Stop Chrome and delete all it kept on the disk.
+
+        Chrome is asked first and killed when it does not leave in time. Only
+        when it leaves by itself does it delete the folder of its lock, which
+        lies next to the profile, not in it.
+        """
         try:
-            os.killpg(self.process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        self.process.wait()
+            self.send("Browser.close", {})
+        except Problem:
+            pass  # it has stopped already
         for end in (self.out, self.inn):
             os.close(end)
-        shutil.rmtree(self.profile, ignore_errors=True)
+        try:
+            self.process.wait(wait)
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            os.killpg(self.process.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass  # nothing is left of it; macOS says so in two ways
+        self.process.wait()
+        try:
+            self.delete_lock()
+        finally:
+            self.delete_profile()
+
+    def delete_lock(self) -> None:
+        """Delete the folder of Chrome's lock, if a killed Chrome left it."""
+        try:
+            folder = os.path.dirname(os.readlink(os.path.join(self.profile, "SingletonSocket")))
+        except FileNotFoundError:
+            return
+        for name in ("SingletonSocket", "SingletonCookie"):
+            try:
+                os.unlink(os.path.join(folder, name))
+            except FileNotFoundError:
+                pass
+        try:
+            os.rmdir(folder)
+        except FileNotFoundError:
+            pass
+
+    def delete_profile(self, longest: float = 3) -> None:
+        """Delete the profile. A helper of Chrome may still add a late file."""
+        until = time.monotonic() + longest
+        while os.path.exists(self.profile):
+            try:
+                shutil.rmtree(self.profile)
+            except OSError:
+                if time.monotonic() > until:
+                    raise
+                time.sleep(0.1)
 
     def read(self, until: float) -> dict | None:
         """Return the next message of Chrome, or None when there is none in time."""
@@ -483,9 +535,9 @@ class Server:
 
     def close(self) -> None:
         """Stop the browser, if there is one."""
-        if self.browser:
-            self.browser.close()
-            self.browser = None
+        browser, self.browser = self.browser, None
+        if browser:
+            browser.close()
 
     def use(self, name: str, given: dict) -> list[dict]:
         """Do one thing in the browser and return what the page shows then."""
@@ -561,7 +613,8 @@ def main() -> int:
     if sys.argv[1:]:
         print(__doc__, file=sys.stderr)
         return 2
-    for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+    stops = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+    for number in stops:
         signal.signal(number, lambda *_: sys.exit(0))
     server = Server()
     try:
@@ -574,6 +627,8 @@ def main() -> int:
             if reply is not None:
                 print(json.dumps(reply), flush=True)
     finally:
+        for number in stops:  # a second signal must not cut the clean-up short
+            signal.signal(number, signal.SIG_IGN)
         server.close()
     return 0
 
