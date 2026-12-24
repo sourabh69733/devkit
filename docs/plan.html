@@ -324,11 +324,11 @@ Look again when:
   <div class="head"><span class="num">03</span><h2>One feature, from ask to accepted</h2></div>
   <figure>
     <div class="scroll">
-    <svg viewBox="0 0 980 320" role="img" aria-label="Feature flow: ask, planner writes a spec, you approve it, build with tests first, full check, review by two fresh agents, you accept, done. A failed check or a review blocker loops back to build. Each blocker is logged in the lessons file.">
+    <svg viewBox="0 0 980 320" role="img" aria-label="Feature flow: ask, planner shows ways to build it and writes a spec for your pick, you approve it, build with tests first, full check, review by two fresh agents, you accept, done. A failed check or a review blocker loops back to build. Each blocker is logged in the lessons file.">
       <defs><marker id="a2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs>
       <rect class="d-box" x="10" y="120" width="104" height="64" rx="8"/><text class="d-t" x="62" y="148" text-anchor="middle">Ask</text><text class="d-s" x="62" y="168" text-anchor="middle">one line</text>
-      <rect class="d-agent" x="132" y="120" width="104" height="64" rx="8"/><text class="d-t" x="184" y="148" text-anchor="middle">Planner</text><text class="d-s" x="184" y="168" text-anchor="middle">writes the spec</text>
-      <rect class="d-gate" x="254" y="120" width="104" height="64" rx="32"/><text class="d-t" x="306" y="148" text-anchor="middle">You</text><text class="d-s" x="306" y="168" text-anchor="middle">approve spec</text>
+      <rect class="d-agent" x="132" y="120" width="104" height="64" rx="8"/><text class="d-t" x="184" y="148" text-anchor="middle">Planner</text><text class="d-s" x="184" y="168" text-anchor="middle">options, spec</text>
+      <rect class="d-gate" x="254" y="120" width="104" height="64" rx="32"/><text class="d-t" x="306" y="148" text-anchor="middle">You</text><text class="d-s" x="306" y="168" text-anchor="middle">pick, approve</text>
       <rect class="d-box" x="376" y="120" width="104" height="64" rx="8"/><text class="d-t" x="428" y="148" text-anchor="middle">Build</text><text class="d-s" x="428" y="168" text-anchor="middle">tests, then code</text>
       <rect class="d-key" x="498" y="120" width="104" height="64" rx="8"/><text class="d-t d-on" x="550" y="148" text-anchor="middle">Check</text><text class="d-s d-on" x="550" y="168" text-anchor="middle">full gate</text>
       <rect class="d-agent" x="620" y="120" width="104" height="64" rx="8"/><text class="d-t" x="672" y="148" text-anchor="middle">Review</text><text class="d-s" x="672" y="168" text-anchor="middle">2 fresh agents</text>
@@ -359,7 +359,7 @@ Look again when:
       <span><i class="sw key"></i>the gate</span>
       <span><i class="sw"></i>main session</span>
     </div>
-    <figcaption>You decide twice: what gets built, and whether it is good enough. Everything between those two points runs without you. The reviewers see only the spec and the diff, so they judge the code and not the story of how it was written.</figcaption>
+    <figcaption>You decide which way to build it, what gets built, and whether it is good enough. Everything between your yes to the spec and the last step runs without you. The reviewers see only the spec and the diff, so they judge the code and not the story of how it was written.</figcaption>
   </figure>
 
   <h3>Three lanes, so small changes stay cheap</h3>
@@ -409,10 +409,10 @@ Missing test: yes</pre>
   <table>
     <thead><tr><th>Agent</th><th>Job</th><th>Sees</th><th>Can</th><th>Cannot</th><th>Hands back</th></tr></thead>
     <tbody>
-      <tr><th>architect</th><td>Turn needs into an architecture and a roadmap. Challenge weak bets</td><td>The vision, the needs, the code</td><td>Read and search</td><td>Edit files, run commands</td><td>Drafts of the architecture and roadmap, each item tied to a need</td></tr>
+      <tr><th>architect</th><td>Turn needs into an architecture and a roadmap. In a second, fresh run, challenge each item: would less do, or could another way do much more</td><td>The vision, the needs, the code</td><td>Read and search</td><td>Edit files, run commands</td><td>Drafts of the architecture and roadmap, each item tied to a need, or a challenge for each item that you take or leave</td></tr>
       <tr><th>critic</th><td>Use the running web app as its user and say if it is worth using</td><td>The need and the address of the app, never the spec, the diff or the code</td><td>Drive a test browser on a local or test address</td><td>Read files, run commands, reach a live site</td><td>A verdict that advises: stands out, poor, average or no value, with what it saw</td></tr>
       <tr><th>debugger</th><td>Find the root cause of a bug and prove it</td><td>The bug report and a scratch copy of the project</td><td>Read, search, run commands in the copy</td><td>Edit the project</td><td>The cause with its line, a failing test and the smallest fix, as text</td></tr>
-      <tr><th>planner</th><td>Turn a roadmap item into a spec</td><td>The ask, the code, the rules, the lessons</td><td>Read and search</td><td>Edit files, run commands</td><td>A spec with pass or fail checks</td></tr>
+      <tr><th>planner</th><td>Show a plain, a simpler and a bolder way to build a roadmap item, then turn your pick into a spec</td><td>The ask, the code, the rules, the lessons</td><td>Read and search</td><td>Edit files, run commands</td><td>Two or three options, or a spec with pass or fail checks</td></tr>
       <tr><th>production</th><td>Find what must exist to go live beyond the code: hosting, spend limits, privacy page, signing, API terms</td><td>The code, the docs, what the owner confirmed</td><td>Read and search</td><td>Edit files, run commands, guess an outside fact</td><td>Roadmap items, or a checklist with a ready or blocked line</td></tr>
       <tr><th>researcher</th><td>Look up what is true outside the project: users, competitors, or one fact like an API limit or a price</td><td>One question, a cap on lookups, the web</td><td>Read, search, open web pages</td><td>Edit files, run commands, answer from memory</td><td>Findings with a link and a date each, guesses marked</td></tr>
       <tr><th>reviewer</th><td>Find real bugs and missing tests</td><td>The spec and the diff, then the code around it</td><td>Read and search</td><td>Edit files</td><td>Findings with file, line and how it fails</td></tr>

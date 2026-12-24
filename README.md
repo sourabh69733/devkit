@@ -22,8 +22,8 @@ The rule: no trace, no build. A fix for a bug that already landed is exempt.
 
 | Step | Who | Output |
 |---|---|---|
-| 1. Roadmap | you, with the architect agent (`/roadmap`) | needs with target numbers, roadmap items tied to them |
-| 2. Spec | planner agent (read only) | half-page spec with pass/fail checks, naming its need |
+| 1. Roadmap | you, with the architect agent (`/roadmap`) | needs with target numbers, roadmap items tied to them, each one challenged |
+| 2. Options and spec | planner agent (read only) | two or three ways to build it, you pick; then a half-page spec with pass/fail checks, naming its need |
 | 3. Build | main session | tests first, then code, small commits |
 | 4. Check | `scripts/check.sh` in the project | one command: lint, types, tests, build |
 | 5. Review | reviewer and security agents, fresh context | they see only the diff and the spec |
@@ -171,11 +171,12 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `docs/research.md` | How facts from outside are looked up: the format, the rules, the cost cap |
 | `docs/debugging.md` | How the cause of a bug is found: the rules, the scratch copy, the report |
 | `docs/critic.md` | How a running web app is judged from the user's side: the rules, the verdicts, the browser |
+| `docs/options.md` | The ways to build it that you pick from before a spec, and the challenge of each roadmap item |
 | `docs/lessons.md` | devkit's own lessons |
 | `agents/` | `architect`, `critic`, `debugger`, `planner`, `production`, `researcher`, `reviewer`, `security`: none has an edit tool; only the debugger has a shell, for a scratch copy, only the researcher has web tools, and the critic has only the test browser, no files |
-| `skills/feature/SKILL.md` | `/devkit:feature`: lane, cause of a bug, spec, trace check, tests first, check, review |
+| `skills/feature/SKILL.md` | `/devkit:feature`: lane, cause of a bug, options, spec, trace check, tests first, check, review |
 | `skills/feature/scratch-copy.sh` | Makes, compares and deletes the debugger's copy of the project |
-| `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, go-live items, roadmap |
+| `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, a challenge of each item, go-live items, roadmap |
 | `skills/production/SKILL.md` | `/devkit:production`: checks what is still missing to go live, user-started only |
 | `skills/learn/SKILL.md` | `/devkit:learn`: records a direction, and turns repeated lessons into rules you approve, user-started only |
 | `skills/research/SKILL.md` | `/devkit:research`: answers one question from outside sources, with a link for every claim, user-started only |
@@ -187,7 +188,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `tests/hooks.sh` | Tests for the hooks, no model needed |
 | `tests/browser.py` | Tests for the critic's browser, no model needed; 4 of 6 need Chrome |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
-| `evals/` | By-hand trials that call a model: the reviewer cases, the debugger, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, `/devkit:research`, the critic, the growth skills, the hooks |
+| `evals/` | By-hand trials that call a model: the reviewer cases, the debugger, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, `/devkit:research`, the critic, the options and the challenge, the growth skills, the hooks |
 | `tests/run.sh` | Tests for the template gate and the growth files |
 
 ```text
@@ -204,6 +205,7 @@ devkit/
     research.md
     debugging.md
     critic.md
+    options.md
     gate-contract.md
     growth.md
     plan.md, plan.html
@@ -211,7 +213,7 @@ devkit/
     run.sh, score.py, README.md
     reviewer/base/ and a folder for each case
     debugger/, feature/, roadmap/, production/, learn/, research/, critic/,
-      growth/, hooks/
+      options/, growth/, hooks/
   hooks/hooks.json
   scripts/check.sh, guard-files.sh, stop-check.sh, hook-json.sh, browser.py
   skills/feature/SKILL.md, roadmap/SKILL.md, production/SKILL.md
@@ -327,7 +329,9 @@ so. The architect drafts the vision and the needs from the code, the existing
 docs and your notes, marks every guess `TODO: confirm`, and the run stops for
 your sign-off. After your yes it drafts the architecture, checks what the code
 can measure, and proposes a roadmap where every item names a need and its
-number; ideas with no need go under "No trace". It also lists what must exist
+number; ideas with no need go under "No trace". A second, fresh run of the
+architect then asks of each item whether less would do, or whether another way
+could do much more. You see that next to the item and decide. It also lists what must exist
 to go live, like a privacy page or a spend limit, as items done by an agent or
 by you. It saves the roadmap after
 your yes. It builds and releases nothing. Trials: [evals/roadmap/README.md](evals/roadmap/README.md).
@@ -435,13 +439,15 @@ From the project's root, with devkit [installed](#install), type, for example:
 /devkit:feature add an expiry date to share links
 ```
 
-It says the lane and why, has the planner write a spec to `docs/specs/`, and
-waits for your yes. When the spec hangs on an outside fact, like an API's limit,
+It says the lane and why. Then it shows a plain, a simpler and a bolder way to
+build it, with what each costs and gives up, and you pick one. It skips that for
+a bug fix, or when you already said which way. The planner writes a spec for
+your pick to `docs/specs/`, and the run waits for your yes. When the spec hangs on an outside fact, like an API's limit,
 it looks that up first. Then it writes the tests first, the code, runs the full
 check and the review, and ends with a short report for you to accept. Add
 `--lane tiny`, `--lane normal` or `--lane risky` to pick the lane yourself.
 It never pushes. The formats and limits are in
-[docs/feature-flow.md](docs/feature-flow.md).
+[docs/feature-flow.md](docs/feature-flow.md) and [docs/options.md](docs/options.md).
 
 For a bug that already landed, say where it was found, or it asks you once:
 
@@ -480,8 +486,8 @@ tried yet.
 templates with no model: their frontmatter, read-only tools, the template
 fields and sign-off line, the marketplace file, the workflow, and that every copy of a
 format matches `docs/feature-flow.md`, `docs/trace.md`, `docs/production.md`,
-`docs/learning.md`, `docs/research.md`, `docs/debugging.md` or
-`docs/critic.md`. `tests/hooks.sh`, also run by the gate, feeds the two hooks
+`docs/learning.md`, `docs/research.md`, `docs/debugging.md`, `docs/critic.md` or
+`docs/options.md`. `tests/hooks.sh`, also run by the gate, feeds the two hooks
 the JSON Claude Code would send. `tests/browser.py` drives the critic's browser
 on a page it serves itself. The
 trials call a model, so they run only by hand: see [evals/README.md](evals/README.md),
@@ -492,6 +498,7 @@ trials call a model, so they run only by hand: see [evals/README.md](evals/READM
 [evals/learn/README.md](evals/learn/README.md),
 [evals/research/README.md](evals/research/README.md),
 [evals/critic/README.md](evals/critic/README.md),
+[evals/options/README.md](evals/options/README.md),
 [evals/growth/README.md](evals/growth/README.md) and
 [evals/hooks/README.md](evals/hooks/README.md).
 

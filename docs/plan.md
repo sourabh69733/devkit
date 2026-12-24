@@ -6,7 +6,7 @@ https://claude.ai/artifact/2qAjNDySQgDmi69Tot7nzr. If the two differ,
 
 ## Status
 
-Updated 2026-12-17.
+Updated 2026-12-25.
 
 - Phase 1, kit side: done. Plugin skeleton, the three project templates and
   the gate contract ([gate-contract.md](gate-contract.md)).
@@ -74,6 +74,11 @@ Updated 2026-12-17.
   running web app as its user and says if it is worth using, for
   `/devkit:critic` and `/devkit:feature`. Its verdict only advises. Defined in
   [critic.md](critic.md), with a trial in `evals/critic/`.
+- Options and the challenge, added on 2026-12-25: built, not used on a real
+  project yet. Before the spec, the planner shows a plain, a simpler and a
+  bolder way, and you pick. In `/devkit:roadmap` a fresh architect challenges
+  each item before your yes. Defined in [options.md](options.md), with a trial
+  in `evals/options/`. That a bolder pick moves a number more is not proven.
 - Phase 6: the reviewer test is done, with 20 known bugs and 20 caught. The rest
   is not started.
 
@@ -139,9 +144,10 @@ Exit 0 is pass. The last lines show one row per stage. Full rules:
 
 ## The feature flow
 
-Ask, planner writes the spec, you approve it, build (tests first), full check,
-review by 2 fresh agents (reviewer and security), you accept. You decide twice:
-what gets built and whether it is good enough. Review blockers get at most 2
+Ask, planner shows ways to build it, you pick one, planner writes the spec, you
+approve it, build (tests first), full check, review by 2 fresh agents (reviewer
+and security), you accept. You decide which way, what gets built and whether it
+is good enough. A bug fix, or an ask that says which way, has no options. Review blockers get at most 2
 fix rounds. Your corrections and every finding are logged in
 `docs/lessons.md`.
 
@@ -150,7 +156,7 @@ Three lanes keep small changes cheap:
 | Lane | For | What it gets |
 |---|---|---|
 | Tiny | a typo, copy text, one small file | fast check only; for a landed bug, also a test first and a lesson |
-| Normal | a feature or a bug fix | spec you approve, tests first, fast and full check, reviewer; the critic, for a change users see in a web app that is running |
+| Normal | a feature or a bug fix | options you pick from, spec you approve, tests first, fast and full check, reviewer; the critic, for a change users see in a web app that is running |
 | Risky | login, private data, sharing, payments, database changes | all of normal, plus the security agent |
 
 No agent has an edit tool. Only the debugger has a shell, for a scratch copy of
