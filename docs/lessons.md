@@ -32,8 +32,8 @@ Status: open
 ```text
 2026-12-24 | type: review
 What happened: test_stop_lets_go_when_the_check_is_too_slow failed once on a busy machine: the made-up gate ran 0 times (tests/hooks.sh)
-Why: the test gives the gate 1 second in all, and it had not started by then
-Fix: not fixed: it is not part of the work it was seen in, and the next run passed
+Why: bash counts SECONDS in whole clock seconds, so a limit of 1 can be over after a few milliseconds, before the gate has started
+Fix: the test moves the hook's clock past the limit once the gate has started, so no real time counts; 40 runs at once pass
 Status: open
 ```
 

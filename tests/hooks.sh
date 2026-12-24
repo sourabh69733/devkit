@@ -725,9 +725,18 @@ test_stop_lets_go_when_the_check_is_too_slow() {
   hook start
   : >"$box/slow"
   printf 'two\n' >"$proj/a.txt"
-  export DEVKIT_STOP_LIMIT=1
+  # The hook's clock jumps past the limit once the gate has started, and not
+  # before, so a busy machine changes nothing. Bash reads BASH_ENV first, and
+  # the gate reads it too, but its sleep is the plain one.
+  cat >"$box/clock" <<'END'
+sleep() {
+  case "$0" in *stop-check.sh) if [ -s "$SLOW_GATE" ]; then SECONDS=61; fi ;; esac
+  command sleep "$@"
+}
+END
+  export DEVKIT_STOP_LIMIT=60 BASH_ENV="$box/clock" SLOW_GATE="$box/slow"
   hook stop
-  expect_let_go "a slow check" "took longer than 1 seconds"
+  expect_let_go "a slow check" "took longer than 60 seconds"
   kill -0 "$(cat "$box/slow")" 2>/dev/null && oops "a command the gate started still runs"
   hook stop
   expect_quiet "the same files again"
