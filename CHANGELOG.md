@@ -77,6 +77,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `/devkit:feature` runs it for a bug before the spec, and once when the full check has failed 3 times. It builds no fix for a bug that nobody has seen fail.
   - The trial in `evals/debugger/`: 3 made-up bugs, one with the cause far from the symptom, and a run with no copy.
 - `/devkit:feature` marks a bug that a review had passed, with the commit that made it (`; got past review: <commit>` in its lesson). `evals/README.md` says how those become cases of the reviewer test set; a strict reviewer is tried again once 5 of them are hard for the current one.
+- 13 harder cases for the reviewer (10 bugs, 3 clean changes that look wrong), half of them held out, each with a probe that proves it and that `tests/kit.sh` runs. The reviewer caught all 10 bugs in both runs, so no strict reviewer was built. `evals/run.sh` takes `tune`, `held-out` and `first`.
 
 ### Changed
 

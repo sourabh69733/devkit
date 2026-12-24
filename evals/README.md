@@ -135,6 +135,30 @@ The same reviewer, one run over the set for each model.
   fixed and all three models pass it now. Sonnet named the reuse of ids in `x`
   in words that the pattern missed.
 
+### The harder cases, 24 Dec 2026
+
+The same reviewer on `claude-opus-5-6`, each `h` case run twice, $2.57. The
+cases were committed first (`c6cba1b`).
+
+| | Tune | Held out | Together |
+|---|---|---|---|
+| Bugs caught | 10 of 10 answers | 10 of 10 | 20 of 20 answers, 10 of 10 bugs |
+| Right level, right line | 10 and 10 | 10 and 10 | 20 and 20 |
+| False blockers, as scored | 0 | 3 | 3 |
+| False blockers, after the fix below | 0 | 0 | 0 |
+| Clean changes blocked | 0 of 2 | 0 of 4 | 0 of 6 |
+
+- The 3 blockers scored as false were all on `h02`, and all true: with the
+  planted bug fixed by hand, a number like `(030) 5550123` still got into the
+  ticket, and the spec said that every phone number is hidden. The case was
+  wrong. Its spec now names the ways of typing a number that it means, and 2
+  more runs ($0.19) gave the planted bug and nothing false.
+- So a strict reviewer was not built: on 30 bugs there is none left for it to
+  catch. More made-up cases are not the way on, since a bug that somebody can
+  make up and explain is one that the reviewer finds. See "Collecting misses".
+- What these cases do not show: a large real project, where the hard part is to
+  find the file that matters. Each project here has a handful of files.
+
 ## The debugger trial
 
 `evals/debugger/run.sh` runs the `debugger` agent on 3 made-up bugs, and once

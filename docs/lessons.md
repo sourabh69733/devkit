@@ -22,6 +22,22 @@ The plan these entries name is
 2026-12-22 are in [CHANGELOG.md](../CHANGELOG.md).
 
 ```text
+2026-12-24 | type: review
+What happened: a new reviewer case had a second bug that nobody planted: phone numbers typed with brackets, dots or two spaces were not hidden (evals/reviewer/h02-hide-what-is-private)
+Why: its spec said "every phone number" and its probe tried only the planted bug
+Fix: the spec names the ways of typing a number that it means; no test, since a probe finds only what its author thought of
+Status: open
+```
+
+```text
+2026-12-24 | type: review
+What happened: test_stop_lets_go_when_the_check_is_too_slow failed once on a busy machine: the made-up gate ran 0 times (tests/hooks.sh)
+Why: the test gives the gate 1 second in all, and it had not started by then
+Fix: not fixed: it is not part of the work it was seen in, and the next run passed
+Status: open
+```
+
+```text
 2026-12-23 | type: review
 What happened: a local git clone failed while git packed the repo by itself after a commit; scratch-copy.sh cloned the same way
 Why: a local clone copies git's files one by one, and packing deletes some of them meanwhile
@@ -113,7 +129,7 @@ Status: rule: docs/learning.md
 2026-12-22 | type: direction
 What happened: the user said: "debugging and fixing agent should be there and critic or very indepandent or strict review must be there"
 Why: not said
-Fix: the debugger is built (agents/debugger.md, docs/debugging.md); the strict reviewer is not, since the current one catches all 20 bugs of its test set with no false blocker, so nothing can beat it there (evals/README.md)
+Fix: the debugger is built (agents/debugger.md, docs/debugging.md); the strict reviewer is not, since the current one catches all 30 bugs of its test set with no false blocker, so nothing can beat it there (evals/README.md)
 Status: open
 ```
 
