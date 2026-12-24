@@ -85,7 +85,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `/devkit:critic [address]`, user-started only. `/devkit:feature` runs the critic after the reviews, for a change that users see, when the web app is running.
   - `templates/CLAUDE.md` has a part for the address and the setting.
   - The trial in `evals/critic/`, with 8 made-up web apps.
-- Options before the spec, and a challenge of the roadmap:
+- Options before the spec, and a challenge of the roadmap (version 0.8.0):
   - `docs/options.md`: what a plain, a simpler and a bolder way are, the formats, when there are no options, and the rule of the challenge. Copies are kept in step by `tests/kit.sh`.
   - `/devkit:feature`, normal and risky lanes: the planner shows two or three ways to build the ask with what each costs, gives up and may do for the need's number, or says that only one way makes sense. You pick, then it writes the spec. Not for a bug fix, nor when the ask says which way. The spec has a new line, "Options", with the pick and what was left out. When the recommended way is not what was asked, the planner says what it does not give, and a bare "yes" does not pick it.
   - `/devkit:roadmap`: a second, fresh run of the architect challenges each item before your yes. The run that wrote the items no longer judges them. A plain yes takes no challenge.
@@ -120,8 +120,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- `/devkit:feature` could skip the options, the spec and the review when a session was short of money, and commit anyway. Now it stops, commits nothing more, and says which step it stopped at. In the normal and risky lanes no code is written before the user's yes to the spec.
-- The critic's browser could leave its lock folder (`com.google.Chrome.*`) in the temp folder when Chrome was killed while it was quitting. It now notes the folder at the start, and deletes that one only.
+- `/devkit:feature` could skip the options, the spec and the review when a session was short of money, and commit anyway (fixed in version 0.8.0). Now it stops, commits nothing more, and says which step it stopped at. In the normal and risky lanes no code is written before the user's yes to the spec.
+- The critic's browser could leave its lock folder (`com.google.Chrome.*`) in the temp folder when Chrome was killed while it was quitting (fixed in version 0.8.0). It now notes the folder at the start, and deletes that one only.
 - The stop hook could print bash's "child setpgid: Operation not permitted" next to its answer on a busy Mac. The gate's process group was there all along; bash sets it twice, and the slower try can be refused. The line no longer reaches the hook's output.
 - From the first real test in Omiryn, 13 Dec 2026 (version 0.2.1):
   - The planner and both review agents run in the foreground; the builder never writes or guesses an agent's answer.
