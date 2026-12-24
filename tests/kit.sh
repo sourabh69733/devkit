@@ -726,7 +726,8 @@ check_options() {
     has_words "$b" "$w" || oops "$options_doc: the challenge rule has no '$w'"
   done
   # Another way than the ask is never swapped in unseen, nor taken by a "yes".
-  block "$1/$options_doc" options-format | grep -q '^As asked: .*"no, it does not give ' ||
+  { block "$1/$options_doc" options-format | grep -q '^Gives what was asked: <the number of each option' &&
+    block "$1/$options_doc" options-format | grep -q '^Recommended: .*; it does not give '; } ||
     oops "$options_doc: the options do not say when the recommended one is not what was asked"
   block "$1/$options_doc" options-yes >"$b"
   has_words "$b" 'a bare "yes" is not a pick' ||
@@ -738,7 +739,7 @@ check_options() {
   f="$1/$skill"
   section "$f" 4 >"$b"
   for w in 'Mode: options' 'Show the options word for word' 'Write no spec before the answer' \
-    'Do not ask again which way' 'The pick is not the yes to the spec'; do
+    'Do not ask again which way' 'it also names each option left out' 'The pick is not the yes to the spec'; do
     has_words "$b" "$w" || oops "$skill: step 4 has no '$w'"
   done
   has_words "$1/agents/planner.md" "open the file that the need's \"Evidence\" names" ||
@@ -1576,7 +1577,7 @@ test_catches_options_that_drifted() {
   expect_caught "flow that does not wait for the pick" check_options "$1/b"
   broken_copy "$1/h"
   for f in "$options_doc" agents/planner.md "$skill"; do
-    edit "$1/h/$f" '/^As asked: </d'
+    edit "$1/h/$f" '/^Gives what was asked: </d'
   done
   expect_caught "recommendation that hides that it is not the ask" check_options "$1/h"
   broken_copy "$1/i"

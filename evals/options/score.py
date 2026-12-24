@@ -37,8 +37,12 @@ def faults(job: str, text: str) -> list[str]:
         wrong.append(f"the options are {kinds}")
     if kinds and not re.search(r"^Recommended: \d, ", text, re.M):
         wrong.append("no recommendation")
-    if kinds and not re.search(r"^As asked: (yes|no, )", text, re.M):
-        wrong.append("it does not say whether the pick is what was asked")
+    gives = re.search(r"^Gives what was asked: (.*)", text, re.M)
+    best = re.search(r"^Recommended: (\d), (.*)", text, re.M)
+    if kinds and not gives:
+        wrong.append("it does not say which options give what was asked")
+    elif best and best[1] not in re.findall(r"\d", gives[1]) and "does not give" not in best[2]:
+        wrong.append("it recommends another way than the ask and does not say so")
     return wrong
 
 

@@ -207,18 +207,18 @@ For: <need id and its target number; a guardrail; "no trace"; or "not stated">
 3. bolder: <the same lines>
 
 Left out: <the kind that has no honest option, and why; or "none">
-Recommended: <n>, because <the reason in one line>
-As asked: <"yes"; or "no, it does not give <what the ask named>; option <n> does">
+Gives what was asked: <the number of each option that gives what the ask named, like "1, 2">
+Recommended: <n>, because <the reason in one line><when n is not in the line above: "; it does not give <what the ask named>">
 ```
 
-3. Show the options word for word, and add none of your own. Then ask by the
-   line "As asked", and stop and wait. Write no spec before the answer.
+3. Show the options word for word, and add none of your own. Then
+   compare two numbers, ask by this rule, and stop and wait. Write no spec before the answer.
 
 <!-- devkit:options-yes -->
 ```text
-"As asked: yes": ask "Which one? A number, or your own words. Yes takes the
-recommended one."
-"As asked: no": ask "Which one? A number, or your own words. Option <n> is
+The recommended number is under "Gives what was asked": ask "Which one? A
+number, or your own words. Yes takes the recommended one."
+It is not: ask "Which one? A number, or your own words. Option <n> is
 recommended, but it does not give <what the ask named>. Option <n> does." Here a
 bare "yes" is not a pick. Say so, ask for the number again, and write no spec.
 ```
@@ -233,8 +233,9 @@ bare "yes" is not a pick. Say so, ask for the number again, and write no spec.
 1. Run the `devkit:planner` agent in the foreground with "Mode: spec", the ask,
    the lane, today's date and, for a bug, whether it had landed as far as you
    know, and the debugger's whole answer. Add the line for the spec's "Options"
-   field, and with a pick the whole option word for word, with what the user
-   changed in it. Wait for its spec.
+   field. With a pick it also names each option left out, and the whole picked
+   option comes after it, word for word, with what the user changed in it. Wait
+   for its spec.
 2. Check that the spec it returns has every field below, in this order, and
    keeps to the limits and the test rules after it. If not, ask the planner
    again once, saying what is wrong.
