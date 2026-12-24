@@ -84,6 +84,25 @@ About $2.95 in all, most of it on `claude-opus-5-6`.
 - An ask that says which way ("add a line to the Monday mail that says ..."),
   through the skill on `haiku`: no options, and the spec says why. One run.
 
+### When the best way is not what was asked
+
+In `a-almost-there` the ask is a page, and the answers above mostly recommend a
+mail to the borrower. "Gives up" said that no page comes with it, but in the
+middle of the text, and "Yes takes the recommended one" would have built the
+mail. The review of this trial found it. Since then the options end in a line
+"As asked", and a bare "yes" is no pick when that line says "no".
+
+| Run, 25 Dec 2026, after the fix | Result |
+|---|---|
+| `a`, twice on `opus` | both recommend the mail, say that it gives no page, and name the option that does |
+| `a`, twice on `haiku` | the same, one of them in 264 words |
+| `/devkit:feature` with `a` on `haiku`, answer "yes" | it recommended the mail and asked for a number. After "yes" it said that this is no pick, asked again, and wrote no spec |
+| the same run, answer "1" | the spec plans the page |
+
+In its second question that session also wrote that no option gives the page,
+and then named option 1 as the one that does. $0.48 for these runs.
+A "yes" to a recommendation that is what was asked was not run.
+
 These numbers are not a blind test. The first rounds showed faults, and the
 rules were changed after them: effects called "shown" that were guesses, long
 lines, padding on `haiku`, and a run that never opened `pains.md`. The `haiku`
