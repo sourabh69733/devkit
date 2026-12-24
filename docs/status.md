@@ -6,6 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
+- Options and challenger at plan time ([plan](ideas/review-and-learning.md), part 4): started 2026-12-25 on the user's word, worker local_19635355, at most 3 USD of model runs. `/devkit:feature` will show a plain, a simpler and a bolder way before the spec, and `/devkit:roadmap` will challenge each item.
 - User value critic: built, committed (2481719 to 510960b) and pushed. `/devkit:critic` runs it, and `/devkit:feature` runs it after the reviews. It only advises. Trial, 8 made-up apps twice: Sonnet gave our label in 9 of 16 and was right on block or pass in 16 of 16; Haiku 10 and 13 of 16 ([results](../evals/critic/README.md)). Not a blind test. About 3.26 of 4 USD spent. Not tried: a real project, a sign-in, `Critic: blocks`, a feature run after the last fix to the model choice. Mobile is not covered.
 - Version 0.7.0 released 2026-12-25 (a323bf0), on the user's word: the critic, the debugger, research, learning, production readiness and the reviewer test set. GitHub Actions passed on it (run 51659436818).
 - CI on Linux: fixed (bc9cc99, 60e9ecf), diff read. The critic's browser killed Chrome too hard, so Chrome left its lock folder behind on every run, in real use too; it now lets Chrome quit first.
@@ -21,9 +22,8 @@ its own doc, linked from the item.
 - Growth stage 1 kit side is built and its trial passed (10 cases, [results](../evals/growth/README.md)); gate passes.
 
 ## Next
-- Log the leftover lock folder in [lessons](lessons.md) as a bug found in CI; the fix did not add it.
 - Phase 6, the rest: `/reading`.
-- Rest of the plan, in its order: options at plan time. Then a read-only production check of the current projects.
+- Rest of the plan: a read-only production check of the current projects.
 - Phase 3: check the saved Omiryn roadmap against the exit rule ([plan](plan.md)), then fix the kit flaws the test found.
 - Phase 4, the rest: `/release`, deploy and smoke steps.
 
@@ -38,7 +38,7 @@ its own doc, linked from the item.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
-- local_19635355 "devkit phase 5: guard hook and stop hook": the worker for the plan; built the critic, finished at 16:31; idle, no open question.
+- local_19635355 "devkit phase 5: guard hook and stop hook": the worker for the plan; building options and the challenger.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk, likely left the idea doc edit; no longer in the session list.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
