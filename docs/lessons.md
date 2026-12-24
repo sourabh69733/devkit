@@ -22,10 +22,18 @@ The plan these entries name is
 2026-12-22 are in [CHANGELOG.md](../CHANGELOG.md).
 
 ```text
+2026-12-25 | type: bug | found in: CI
+What happened: the critic's browser left a folder com.google.Chrome.<six letters> behind when it was killed while quitting; the gate caught it on a busy Mac, not on GitHub (scripts/browser.py)
+Why: a Chrome that quits deletes the link to its lock folder about 30 ms before the folder, and the script read that link only after the kill, so it found nothing to delete
+Fix: the path is noted when Chrome starts; tested by test_a_chrome_killed_while_it_quits_leaves_no_lock in tests/browser.py
+Status: open
+```
+
+```text
 2026-12-25 | type: review
 What happened: a session on haiku with a cap of 0.05 USD skipped the options, the spec and the review of /devkit:feature, then built and committed (skills/feature/SKILL.md)
-Why: it saw that the money would not last, and the skill does not say to stop then
-Fix: not fixed: found in a trial of something else, evals/options/README.md
+Why: it saw that the money would not last, and the skill did not say to stop then
+Fix: the hard rules say to stop at the step that no longer fits, and to write no code before the yes to the spec; tested by test_catches_a_skill_that_drops_steps in tests/kit.sh, and in 8 runs in evals/options/README.md
 Status: open
 ```
 

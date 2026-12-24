@@ -120,6 +120,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `/devkit:feature` could skip the options, the spec and the review when a session was short of money, and commit anyway. Now it stops, commits nothing more, and says which step it stopped at. In the normal and risky lanes no code is written before the user's yes to the spec.
+- The critic's browser could leave its lock folder (`com.google.Chrome.*`) in the temp folder when Chrome was killed while it was quitting. It now notes the folder at the start, and deletes that one only.
 - The stop hook could print bash's "child setpgid: Operation not permitted" next to its answer on a busy Mac. The gate's process group was there all along; bash sets it twice, and the slower try can be refused. The line no longer reaches the hook's output.
 - From the first real test in Omiryn, 13 Dec 2026 (version 0.2.1):
   - The planner and both review agents run in the foreground; the builder never writes or guesses an agent's answer.
