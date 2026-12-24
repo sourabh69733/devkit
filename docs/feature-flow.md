@@ -26,6 +26,7 @@ Which steps each lane runs:
 |---|---|---|---|
 | Note the starting commit (the base) | yes | yes | yes |
 | Debugger finds the cause, only for a bug | yes, but for a typo | yes | yes |
+| Planner shows options, you pick one; not for a bug fix, nor when the ask says which way | | yes | yes |
 | Planner writes the spec | | yes | yes |
 | Trace check, when `docs/needs.md` is signed off | | yes | yes |
 | Researcher, only when the spec hangs on an outside fact | | yes | yes |
@@ -101,6 +102,19 @@ The trace rule below never stops a fix for a landed bug. "Serves" names the
 need the broken feature serves, or reads `bug fix: <what is broken>` when there
 is none. The user still approves the spec.
 
+## Options before the spec
+
+The planner first shows a plain, a simpler and a bolder way to build the ask,
+or says in one line that only one way makes sense. You pick, and the spec plans
+that pick. The rules and the format are in [options.md](options.md).
+
+<!-- devkit:options-when -->
+```text
+Options come before the spec, in the normal and risky lanes. There are none for
+a bug fix, landed or not, and none when the ask already says which way to build
+it, so that only details are left to pick. When unsure, show them.
+```
+
 ## The spec
 
 The planner writes it, the main session saves it to
@@ -115,6 +129,7 @@ dashes, like `share-link-expiry`.
 Goal: <one sentence>
 Serves: <need id, its target number and roadmap item, like "N1, first-chat rate 40% to 70%, R2"; a guardrail; "bug fix: <what is broken>" for a landed bug with neither; "no trace"; or "not stated">
 Measured by: <which events or counts show it worked; a fix may name the test that failed first>
+Options: <"picked <kind>: <the way>; left out: <kind>: <the way>, ..."; "one way: <why>"; or "none: <why there were no options>">
 Not in scope: <what this work leaves alone>
 Checks (each is pass or fail):
   1. <one result a test can prove>
@@ -161,6 +176,8 @@ Rules for a spec:
 - "Serves" follows the trace rule below.
 - "Risks" names every risky path from `CLAUDE.md` that the work touches.
 - The planner asks in "Questions for you" instead of guessing.
+- "Options" keeps the way that was picked and the ones left out, so that the
+  need's number can be held against that choice later.
 - "Outside facts" names what the plan hangs on outside the repo. Only then does
   the skill run the `researcher` agent in fact mode, before you approve the
   spec, and puts the answer and its link in that line. The rules and the cost

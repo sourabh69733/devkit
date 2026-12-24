@@ -3,8 +3,8 @@
 # /devkit:roadmap, /devkit:production, /devkit:learn, /devkit:research,
 # /devkit:critic and /devkit:stop-check skills, the formats in
 # docs/feature-flow.md, docs/trace.md, docs/production.md, docs/learning.md,
-# docs/research.md and docs/critic.md, the project doc templates, the
-# marketplace file and the GitHub Actions workflow.
+# docs/research.md, docs/critic.md and docs/options.md, the project doc
+# templates, the marketplace file and the GitHub Actions workflow.
 # Needs jq or python3 to read JSON; no model needed.
 #
 #   tests/kit.sh
@@ -37,6 +37,7 @@ debug_doc=docs/debugging.md
 research_skill=skills/research/SKILL.md
 critic_doc=docs/critic.md
 critic_skill=skills/critic/SKILL.md
+options_doc=docs/options.md
 workflow=.github/workflows/check.yml
 doc_templates="vision needs architecture roadmap production"
 
@@ -690,6 +691,63 @@ check_critic() {
   done
 }
 
+# check_options <root>: the planner shows ways to build it before the spec, and
+# a fresh architect challenges the roadmap. The user picks, and nobody else.
+check_options() {
+  for b in options-when options-rule options-format options-one-way challenge-rule challenge-format; do
+    [ -n "$(block "$1/$options_doc" "$b")" ] || oops "$options_doc has no devkit:$b block"
+  done
+  for f in "$skill" "$flow_doc"; do
+    same_block "$1" options-when "$f" "$options_doc"
+  done
+  same_block "$1" options-rule agents/planner.md "$options_doc"
+  for b in options-format options-one-way; do
+    same_block "$1" "$b" agents/planner.md "$options_doc"
+    same_block "$1" "$b" "$skill" "$options_doc"
+  done
+  for b in challenge-rule challenge-format; do
+    same_block "$1" "$b" agents/architect.md "$options_doc"
+    same_block "$1" "$b" "$roadmap_skill" "$options_doc"
+  done
+
+  b="$tmp_root/options"
+  block "$1/$options_doc" options-when >"$b"
+  for w in 'a bug fix, landed or not' 'the ask already says which way to build it'; do
+    has_words "$b" "$w" || oops "$options_doc: options are shown without '$w'"
+  done
+  block "$1/$options_doc" options-rule >"$b"
+  for w in 'plain:' 'simpler:' 'bolder:' 'Never pad' 'Never make up a number' 'An effect is a guess' 'trace rule' \
+    'risky rule' '"Never touch"'; do
+    has_words "$b" "$w" || oops "$options_doc: the options rule has no '$w'"
+  done
+  block "$1/$options_doc" challenge-rule >"$b"
+  for w in '"none" is a good answer' 'Never make up a challenge' 'changes nothing' 'The owner decides'; do
+    has_words "$b" "$w" || oops "$options_doc: the challenge rule has no '$w'"
+  done
+  # A later reading is held against the pick, so the spec keeps it.
+  block "$1/$flow_doc" spec-format | grep -q '^Options: .*picked .*left out: ' ||
+    oops "the spec format does not keep the pick and the options left out"
+
+  f="$1/$skill"
+  section "$f" 4 >"$b"
+  for w in 'Mode: options' 'Show the options word for word' 'Write no spec before the answer' \
+    'Do not ask again which way' 'The pick is not the yes to the spec'; do
+    has_words "$b" "$w" || oops "$skill: step 4 has no '$w'"
+  done
+  has_words "$1/agents/planner.md" "open the file that the need's \"Evidence\" names" ||
+    oops "agents/planner.md shows options without reading the evidence"
+
+  section "$1/$roadmap_skill" 4 >"$b"
+  for w in 'Job: challenge' 'as a new call' 'Add nothing about why the items were proposed' \
+    'word for word, never in your own words' 'a plain yes keeps every item as it is'; do
+    has_words "$b" "$w" || oops "$roadmap_skill: step 4 has no '$w'"
+  done
+  # Whether something is worth building is no matter for the code review.
+  for f in agents/reviewer.md agents/security.md; do
+    grep -qE 'devkit:(options|challenge)-' "$1/$f" && oops "$f judges the options; it only reviews code"
+  done
+}
+
 # check_research <root>: the research format and rules in docs/research.md and
 # every copy, the agent, the skill, and the three skills that run the agent.
 check_research() {
@@ -1161,6 +1219,7 @@ test_lessons_are_recorded_and_become_rules() { check_learning "$kit_root"; }
 test_research_has_links_and_a_cap_everywhere() { check_research "$kit_root"; }
 test_debugger_works_in_a_copy_only() { check_debugger "$kit_root"; }
 test_critic_judges_the_app_and_only_advises() { check_critic "$kit_root"; }
+test_the_user_picks_between_options_and_challenges() { check_options "$kit_root"; }
 test_skills_have_no_dollar_before_a_digit() { check_no_dollar_digits "$kit_root"; }
 test_switch_skill_is_for_the_user_only() { check_switch_skill "$kit_root"; }
 test_marketplace_lists_the_plugin_without_a_version() { check_marketplace "$kit_root"; }
@@ -1186,6 +1245,7 @@ broken_copy() {
   cp "$kit_root/$debug_doc" "$1/$debug_doc"
   cp -R "$kit_root/skills/critic" "$1/skills/critic"
   cp "$kit_root/$critic_doc" "$1/$critic_doc"
+  cp "$kit_root/$options_doc" "$1/$options_doc"
   cp "$kit_root/templates/CLAUDE.md" "$1/templates/CLAUDE.md"
   cp "$kit_root/$learn_doc" "$1/$learn_doc"
   cp "$kit_root/docs/lessons.md" "$1/docs/lessons.md"
@@ -1230,6 +1290,7 @@ test_an_unbroken_copy_passes() {
   check_research "$1"
   check_debugger "$1"
   check_critic "$1"
+  check_options "$1"
   check_marketplace "$1"
   check_workflow "$1"
 }
@@ -1497,6 +1558,34 @@ test_catches_a_critic_that_drifted() {
   broken_copy "$1/h"
   edit "$1/h/agents/critic.md" 's/^model: sonnet$/model: haiku/'
   expect_caught "skills that name the critic's old model" check_critic "$1/h"
+}
+
+test_catches_options_that_drifted() {
+  broken_copy "$1"
+  edit "$1/agents/planner.md" 's/ Never pad\.$/ Always show three./'
+  expect_caught "planner that pads the options" check_options "$1"
+  broken_copy "$1/b"
+  edit "$1/b/$skill" 's/Write no spec before the answer/Write the spec meanwhile/'
+  expect_caught "flow that does not wait for the pick" check_options "$1/b"
+  broken_copy "$1/c"
+  for f in "$options_doc" "$skill" "$flow_doc"; do
+    edit "$1/c/$f" 's/^a bug fix, landed or not, and none/a typo, and none/'
+  done
+  expect_caught "options for a bug fix" check_options "$1/c"
+  broken_copy "$1/d"
+  for f in "$flow_doc" agents/planner.md "$skill"; do
+    edit "$1/d/$f" '/^Options: </d'
+  done
+  expect_caught "spec that forgets the pick" check_options "$1/d"
+  broken_copy "$1/e"
+  edit "$1/e/agents/architect.md" 's/^"none" is a good answer/"none" is no answer/'
+  expect_caught "challenge that must find something" check_options "$1/e"
+  broken_copy "$1/f"
+  edit "$1/f/$roadmap_skill" 's/, as a new call, in$/, in/'
+  expect_caught "challenge by the run that wrote the items" check_options "$1/f"
+  broken_copy "$1/g"
+  printf '<!-- devkit:options-rule -->\n' >>"$1/g/agents/reviewer.md"
+  expect_caught "reviewer that judges the options" check_options "$1/g"
 }
 
 test_catches_research_that_drifted() {

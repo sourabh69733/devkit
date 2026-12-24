@@ -1,6 +1,6 @@
 ---
 name: roadmap
-description: Drafts or updates the project's vision, needs, architecture and roadmap with the architect agent. Stops for the owner's sign-off on the vision and needs, checks what the code can measure, plans what must exist to go live, and saves a roadmap where every item traces to a need and its target number, or to a guardrail. Builds nothing. Typed as /devkit:roadmap [notes].
+description: Drafts or updates the project's vision, needs, architecture and roadmap with the architect agent. Stops for the owner's sign-off on the vision and needs, checks what the code can measure, has a fresh agent challenge each item, plans what must exist to go live, and saves a roadmap where every item traces to a need and its target number, or to a guardrail. Builds nothing. Typed as /devkit:roadmap [notes].
 argument-hint: "[notes from the owner: who it is for, pains, numbers, ideas]"
 disable-model-invocation: true
 ---
@@ -13,8 +13,9 @@ You take this project from what it already knows to four docs:
 `docs/vision.md`, `docs/needs.md`, `docs/architecture.md` and
 `docs/roadmap.md`. The `devkit:researcher` agent looks at the market first,
 unless the owner skips it. The `devkit:architect` agent drafts them, and the
-`devkit:production` agent adds what must exist to go live; you save them; the
-owner decides. Follow the steps in order.
+`devkit:production` agent adds what must exist to go live. A fresh run of the
+architect challenges the items. You save the docs; the owner decides. Follow the
+steps in order.
 
 Hard rules:
 
@@ -155,7 +156,45 @@ Release: <version tag and date, or "none yet">
 Reading: <date, value, and keep, change or remove; or "none yet">
 ```
 
-3. Run `devkit:production` in the foreground in plan mode, with today's date,
+3. Have the items challenged. Run `devkit:architect` again, as a new call, in
+   the foreground, at the same time as step 4 (both agent calls in one
+   message). Give it only these lines. Add nothing about why the items were
+   proposed, what the owner said, or what the first run asked or guessed:
+
+   ```text
+   Job: challenge
+   Today: <YYYY-MM-DD>
+   Items:
+   <each new item and each one with status planned, word for word>
+   ```
+
+   It answers in this format, by the rule after it:
+
+<!-- devkit:challenge-format -->
+```text
+R<n>: <short name>
+Less: <a smaller way to meet the need, and what it gives up; or "none">
+Further: <a way to move the number much further, and what it costs; or "none">
+Verdict: <keep | less | further>, <the reason in one line>
+```
+
+<!-- devkit:challenge-rule -->
+```text
+Two questions for each item:
+Less: can its need be met with less: with something the project has already,
+with a smaller part of the item, or without building anything?
+Further: is there another way that could move the number much further? The same
+item with extras is not one.
+Name the file that an answer rests on, or start it with "guess:". Never make up
+a number.
+"none" is a good answer, and so is "keep". An item that is small and goes at the
+cause that the evidence shows is kept. Never make up a challenge to have one.
+A challenge keeps to the item's need, the guardrails and the decisions in
+docs/architecture.md, or says which one it goes against.
+A challenge changes nothing. The owner decides, item by item.
+```
+
+4. Run `devkit:production` in the foreground in plan mode, with today's date,
    the owner's notes, the id of the go-live guardrail and the first item id
    the architect has not used. Wait for it. Its items serve this guardrail. When
    `docs/needs.md` has no such line yet, use the next free guardrail id:
@@ -167,20 +206,25 @@ G<n>: go-live items still open must stay 0 at release, measured by the last line
 
    Put its "Before building" items at the top of the roadmap, since they can
    change or end the plan, and its "Before release" items at the end. Hold them
-   to the same format as the architect's.
-4. Show the user the measure check, then the roadmap word for word, then
+   to the same format as the architect's. They are not challenged.
+5. Show the user the measure check, then the roadmap word for word, then
    "No trace", "Guesses" and "Questions" from the architect, and "Already
    there", "Not needed" and "Questions for the owner" from the production
    agent. Show the guardrail line if it is new. For each need that cannot be
    measured today, say in one line what event or count must be added. If
    `docs/roadmap.md` exists, show the "Changes from the current file" first.
-5. Stop and ask: reorder, drop or change items, or say yes to save it. Say
-   that their yes also adds the new guardrail line to `docs/needs.md`.
-6. Make the changes they ask for, then show it again and wait. A dropped
+   Copy each challenge right under its item, outside the item's block, since it
+   is not part of the doc: its lines "Less", "Further" and "Verdict" word for
+   word, never in your own words. Take no side.
+6. Stop and ask: reorder, drop or change items, take a challenge, like "R2:
+   less", or say yes to save it. Say that a plain yes keeps every item as it is
+   and takes no challenge, and that it also adds the new guardrail line to
+   `docs/needs.md`.
+7. Make the changes they ask for, then show it again and wait. A dropped
    item that was already in `docs/roadmap.md` stays, with status `dropped`;
    a new proposal they drop is left out. Save `docs/roadmap.md` only after
-   their yes, and add the new guardrail line under "Guardrails" in
-   `docs/needs.md` with it. The sign-off line stays: no need changed.
+   their yes, without the challenges, and add the new guardrail line under
+   "Guardrails" in `docs/needs.md` with it. The sign-off line stays: no need changed.
 
 The rule the roadmap feeds, applied by `/devkit:feature`:
 
@@ -226,6 +270,7 @@ End with a short report:
   done, with its path.
 - The sign-off lines as they now read.
 - Needs that cannot be measured yet, and what to add.
+- The challenges the owner took, one line each, or "none taken".
 - The "No trace" ideas.
 - The go-live items only the owner can do, and the questions still open.
 - Every `TODO: confirm` still open, one line each.

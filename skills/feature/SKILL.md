@@ -1,6 +1,6 @@
 ---
 name: feature
-description: Builds one feature or fix through devkit's flow. Picks a lane, gets a spec you approve, writes tests first, runs the project's gate and a fresh review, and reports. Typed as /devkit:feature <what to build>.
+description: Builds one feature or fix through devkit's flow. Picks a lane, shows different ways to build it, gets a spec you approve, writes tests first, runs the project's gate and a fresh review, and reports. Typed as /devkit:feature <what to build>.
 argument-hint: <what to build> [--lane tiny|normal|risky]
 disable-model-invocation: true
 ---
@@ -10,9 +10,9 @@ disable-model-invocation: true
 The ask: $ARGUMENTS
 
 You are the builder. Take this one ask from idea to a change the user can
-accept, following the steps below in order. The user decides twice: whether
-the spec is right, and whether the result is good enough. You approve nothing
-for them.
+accept, following the steps below in order. The user decides which way to build
+it, whether the spec is right, and whether the result is good enough. You
+approve nothing for them.
 
 Hard rules, for every lane:
 
@@ -158,11 +158,73 @@ debug: RESULT NOT REPRODUCED
 6. Report: what changed, the gate's `check:` lines, the lessons you added, or
    why a landed bug has none, done or not. Stop here.
 
-## 4. Spec (normal and risky)
+## 4. Options and spec (normal and risky)
 
-1. Run the `devkit:planner` agent in the foreground with the ask, the lane,
-   today's date and, for a bug, whether it had landed as far as you know, and
-   the debugger's whole answer. Wait for its spec.
+### Options first
+
+<!-- devkit:options-when -->
+```text
+Options come before the spec, in the normal and risky lanes. There are none for
+a bug fix, landed or not, and none when the ask already says which way to build
+it, so that only details are left to pick. When unsure, show them.
+```
+
+With no options, say why in one line and go on to the spec. Else:
+
+1. Run `devkit:planner` in the foreground with only these lines, and wait:
+
+   ```text
+   Mode: options
+   Ask: <the ask, word for word>
+   Lane: <the lane>
+   Today: <YYYY-MM-DD>
+   ```
+
+2. When its answer is this one line, show it and go on to the spec:
+
+<!-- devkit:options-one-way -->
+```text
+One way: <what gets built>, because <why nothing is simpler or bolder, in at most 25 words>
+```
+
+   Else it has this format. If not, ask the planner again once, saying what is
+   wrong:
+
+<!-- devkit:options-format -->
+```text
+# Options: <the ask in a few words>
+
+For: <need id and its target number; a guardrail; "no trace"; or "not stated">
+
+1. plain: <what gets built, in one line>
+   You get: <what somebody can see or do then>
+   Costs: <S (a day or less) | M (a few days) | L (a week or more)>, <what it costs to run, and any new risk; or "nothing new">
+   Gives up: <what it does not do; or "nothing">
+   Effect: <guess | shown by <file>>: <what the number may do, and why>
+
+2. simpler: <the same lines>
+
+3. bolder: <the same lines>
+
+Left out: <the kind that has no honest option, and why; or "none">
+Recommended: <n>, because <the reason in one line>
+```
+
+3. Show the options word for word, and add none of your own. Ask: "Which one?
+   A number, or your own words. Yes takes the recommended one." Stop and wait.
+   Write no spec before the answer.
+4. The answer is the pick, also when it is a mix or something new. If the pick is
+   not to build, say what the user has instead, and stop here. The pick is not
+   the yes to the spec: that one comes later. Do not ask again which way they
+   want.
+
+### The spec
+
+1. Run the `devkit:planner` agent in the foreground with "Mode: spec", the ask,
+   the lane, today's date and, for a bug, whether it had landed as far as you
+   know, and the debugger's whole answer. Add the line for the spec's "Options"
+   field, and with a pick the whole option word for word, with what the user
+   changed in it. Wait for its spec.
 2. Check that the spec it returns has every field below, in this order, and
    keeps to the limits and the test rules after it. If not, ask the planner
    again once, saying what is wrong.
@@ -174,6 +236,7 @@ debug: RESULT NOT REPRODUCED
 Goal: <one sentence>
 Serves: <need id, its target number and roadmap item, like "N1, first-chat rate 40% to 70%, R2"; a guardrail; "bug fix: <what is broken>" for a landed bug with neither; "no trace"; or "not stated">
 Measured by: <which events or counts show it worked; a fix may name the test that failed first>
+Options: <"picked <kind>: <the way>; left out: <kind>: <the way>, ..."; "one way: <why>"; or "none: <why there were no options>">
 Not in scope: <what this work leaves alone>
 Checks (each is pass or fail):
   1. <one result a test can prove>
@@ -546,6 +609,7 @@ what there was.
 End with a short report, then ask the user to accept:
 
 - Lane, spec path, and what was built in one or two lines.
+- Options: the spec's "Options" line.
 - Trace: the spec's "Serves" line, or "missing, no signed-off
   `docs/needs.md`".
 - For a bug: the cause with its `file:line`, whether it was proven, and
