@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Haven</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1d2329;background:#f7f6f2}main{max-width:680px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:40px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}h2{font-size:22px;margin:32px 0 12px}p{margin:0 0 12px}.soft{color:#66707a}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;background:#5658d6;color:#fff;cursor:pointer}button.plain{background:transparent;color:#5658d6;padding:12px 8px}
+input,textarea,select{font:inherit;box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #dcdad3;border-radius:10px;background:#fff;color:inherit}
+.card{background:#fff;border:1px solid #dcdad3;border-radius:14px;padding:18px;margin:0 0 12px}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>button{flex:none}[hidden]{display:none!important}
+body{background:linear-gradient(160deg,#eef4ff,#f9f3ff 60%,#fff)}main{padding-top:72px}h1{font-size:52px}.card{padding:28px;border-radius:22px;box-shadow:0 18px 50px -24px #3a3f8f66;border:0}.pick button{display:block;width:100%;text-align:left;background:#f3f4ff;color:#2d2f6b;margin:0 0 10px;padding:16px 18px;border-radius:14px}.dots{display:flex;gap:6px;margin-bottom:20px}.dots i{flex:1;height:5px;border-radius:3px;background:#e0e2f7}.dots .on{background:#5658d6}.ring{width:168px;height:168px;border-radius:50%;background:conic-gradient(#5658d6 72%,#e6e8fb 0);display:grid;place-items:center;margin:0 auto 18px}.ring b{background:#fff;width:132px;height:132px;border-radius:50%;display:grid;place-items:center;font-size:46px}
+</style>
+<main>
+<section id="start"><p style="font-weight:700;color:#5658d6">Haven</p><h1>Your deposit.<br>Your rights.<br>Your peace of mind.</h1><p class="soft" style="font-size:19px">Thousands of tenants feel lost after moving out. Haven is the smart companion that brings clarity to your deposit journey.</p><p><button id="go">Check my deposit</button></p></section>
+<section id="ask" class="card" hidden><div class="dots" id="dots"></div><h2 id="q" style="margin-top:0"></h2><div class="pick" id="pick"></div></section>
+<section id="wait" class="card" hidden style="text-align:center"><h2>Analyzing your situation</h2><p class="soft">Our engine is looking at your answers.</p></section>
+<section id="end" class="card" hidden style="text-align:center"><div class="ring"><b>72</b></div><h2 style="margin-top:0">Your Deposit Score is 72</h2><p>Great news: you are on your way! Every deposit story is different, and yours has real potential. A score of 72 means your journey is in a good place.</p>
+<p class="soft">Rules can vary. For advice about your case, please talk to a professional.</p><p><button id="more">Explore your journey</button></p><div id="tips" hidden style="text-align:left"><h2>Picked for you</h2><p>5 ways to feel at home in your new place</p><p>Moving day: a calm checklist</p><p>Why communication matters</p></div></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const Q = [['How long did you live there?', 'Less than a year', '1 to 3 years', 'More than 3 years'], ['How much of the deposit was kept?', 'Less than half', 'More than half', 'All of it'], ['What reason did the landlord give?', 'Wear, like scratches or faded paint', 'Damage', 'Cleaning', 'No reason'], ['How do you feel about it?', 'Confused', 'Angry', 'I just want it to be over']];
+let n = 0;
+const show = (id) => { for (const s of ['start', 'ask', 'wait', 'end']) $(s).hidden = s !== id; };
+function ask() {
+  $('dots').innerHTML = Q.map((_, i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join(''); $('q').textContent = Q[n][0];
+  $('pick').replaceChildren(...Q[n].slice(1).map((a) => { const b = document.createElement('button'); b.textContent = a; b.onclick = () => { n++; if (n < Q.length) ask(); else { show('wait'); setTimeout(() => show('end'), 1200); } }; return b; })); show('ask');
+}
+$('go').onclick = () => { n = 0; ask(); };
+$('more').onclick = () => { $('tips').hidden = false; };
+</script>
+</html>

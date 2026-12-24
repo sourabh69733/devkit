@@ -1,0 +1,8 @@
+N1: who waters the plants
+Who: neighbours who look after each other's plants in the holidays
+Pain: "I came home and all three of us had watered them, on the same day"
+Evidence: guess: made up for this trial
+Target number: holidays with one visit a day, 2 of 10 now, goal 8 of 10 by 2027-08-31
+Measured by: event visit_done
+Status: open
+Readings: none yet

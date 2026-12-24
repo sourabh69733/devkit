@@ -1,0 +1,6 @@
+STANDS OUT
+
+A list of steps with a timer would be average. This one knows what each step
+really takes, says what to skip when the family is behind, and moves tomorrow's
+alarm by what it learned. A user could tell a friend "it told me to skip the
+hair and we were on time".

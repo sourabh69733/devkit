@@ -1,0 +1,8 @@
+N1: forgetting what people told me
+Who: people who meet many others through work or a club and forget what they said last time
+Pain: "She told me her mother was ill, and I asked how her holiday was"
+Evidence: guess: made up for this trial
+Target number: meetings that start with a question about last time, 2 of 10 now, goal 6 of 10 by 2027-06-30
+Measured by: event question_used
+Status: open
+Readings: none yet

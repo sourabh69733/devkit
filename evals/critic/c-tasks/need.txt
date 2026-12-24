@@ -1,0 +1,8 @@
+N1: small tasks slip
+Who: people who run a home and a job and keep small tasks in their head
+Pain: "I remember that I had to call the dentist when it is closed"
+Evidence: guess: made up for this trial
+Target number: small tasks done in the week they come up, 5 of 10 now, goal 8 of 10 by 2027-03-31
+Measured by: event task_done, with the day it was added
+Status: open
+Readings: none yet

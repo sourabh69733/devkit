@@ -1,0 +1,8 @@
+N1: no water until the headache
+Who: people who work at a desk all day
+Pain: "I notice at four that I had two coffees and no water, and my head hurts"
+Evidence: guess: made up for this trial
+Target number: days with 6 glasses or more, 1 of 5 now, goal 4 of 5 by 2027-03-31
+Measured by: event glass_added
+Status: open
+Readings: none yet

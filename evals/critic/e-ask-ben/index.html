@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>ppl notes v0.2</title>
+<style>
+body{font-family:Times,serif;margin:8px;background:#fff}table{border:1px solid #000}td{border:1px solid #999;padding:2px}#q{font-size:26px;background:#ff9;padding:10px;margin:14px 0}
+</style>
+<b>ppl notes</b> v0.2 (beta)<hr>
+<p>who are you meeting now ?</p>
+<input id="name" aria-label="name"><button id="ask">ok</button>
+<div id="q" hidden></div><div id="old"></div>
+<hr>
+<p>after you met: what did they tell you? (1 line is enough)</p>
+<form id="f">name <input id="n2" aria-label="name of person"> <input id="t" size="60" aria-label="what they told you"> <button>save</button></form><span id="s"></span>
+<hr>poeple: <span id="all"></span>
+<script>
+const $ = (id) => document.getElementById(id);
+const D = 86400000, notes = [['Ben', 'his daughter Mia has her piano exam on friday', Date.now() - 12 * D], ['Ben', 'looking for a new flat', Date.now() - 40 * D], ['Ruth', 'her mother is in hospital', Date.now() - 5 * D]];
+// Turns "his daughter Mia has her exam on friday" into a question to ask.
+function question(name, text, days) {
+  const you = text.replace(/\b(his|her|their|my)\b/i, 'your').replace(/ (on|next|this) (mon|tues|wednes|thurs|fri|satur|sun)day\b.*/i, '').replace(/ (tomorrow|next week|next month|soon)\b.*/i, '');
+  let m;
+  if ((m = you.match(/^(your .+?) (?:has|have|had) (?:his|her|their|a|an|the)?\s*(.+)$/i))) return `How did ${m[1]}'s ${m[2]} go?`;
+  if ((m = you.match(/^(your .+?) (?:is|are|was) (.+)$/i))) return days > 3 ? `How is ${m[1]} now?` : `Is ${m[1]} still ${m[2]}?`;
+  if ((m = you.match(/^(?:is )?(?:looking for|wants|needs) (.+)$/i))) return `Did you find ${m[1].replace(/^an? /, 'your ')}?`;
+  if ((m = you.match(/^(?:is )?(?:going to|starts|starting|moving to) (.+)$/i))) return `How was ${m[1].replace(/^an? /, 'the ')}?`;
+  return `Last time you told me: ${you}. How is that now?`;
+}
+function people() { $('all').textContent = [...new Set(notes.map((n) => n[0]))].join(' , '); }
+$('ask').onclick = () => {
+  const who = $('name').value.trim(), mine = notes.filter((n) => n[0].toLowerCase() === who.toLowerCase()).sort((a, b) => b[2] - a[2]);
+  $('q').hidden = false;
+  if (!mine.length) { $('q').textContent = 'dont know ' + who + ' yet'; $('old').textContent = ''; return; }
+  const days = Math.round((Date.now() - mine[0][2]) / D);
+  $('q').textContent = 'ask ' + mine[0][0] + ': "' + question(who, mine[0][1], days) + '"';
+  $('old').innerHTML = '<table>' + mine.map(() => '<tr><td></td><td></td></tr>').join('') + '</table>';
+  [...$('old').querySelectorAll('tr')].forEach((r, i) => { r.cells[0].textContent = new Date(mine[i][2]).toISOString(); r.cells[1].textContent = mine[i][1]; });
+};
+$('f').onsubmit = (e) => { e.preventDefault(); if (!$('n2').value.trim() || !$('t').value.trim()) return; notes.push([$('n2').value.trim(), $('t').value.trim(), Date.now()]); $('t').value = ''; $('s').textContent = 'savd'; people(); };
+people();
+</script>
+</html>

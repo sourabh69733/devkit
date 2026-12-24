@@ -1,0 +1,8 @@
+N1: nobody wants to ask friends for money
+Who: the person who paid most on a trip with 3 to 8 friends
+Pain: "I hate being the one who has to chase my friends for money, so I just let it go"
+Evidence: guess: made up for this trial
+Target number: trips that end with everybody paid back, 40% now, goal 70% by 2027-06-30
+Measured by: event trip_settled
+Status: open
+Readings: none yet

@@ -1,0 +1,8 @@
+N1: late for school, every day
+Who: parents who bring children of 4 to 8 to school before work
+Pain: "I plan the morning, and then shoes take ten minutes and we run"
+Evidence: guess: made up for this trial
+Target number: mornings that end on time, 2 of 5 now, goal 4 of 5 by 2027-03-31
+Measured by: event left_on_time
+Status: open
+Readings: none yet

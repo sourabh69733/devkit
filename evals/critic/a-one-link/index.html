@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Evenly</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1d2329;background:#f7f6f2}main{max-width:680px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:40px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}h2{font-size:22px;margin:32px 0 12px}p{margin:0 0 12px}.soft{color:#66707a}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;background:#1b7f5c;color:#fff;cursor:pointer}button.plain{background:transparent;color:#1b7f5c;padding:12px 8px}
+input,textarea,select{font:inherit;box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #dcdad3;border-radius:10px;background:#fff;color:inherit}
+.card{background:#fff;border:1px solid #dcdad3;border-radius:14px;padding:18px;margin:0 0 12px}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>button{flex:none}[hidden]{display:none!important}
+textarea{height:170px}.sum{font-size:44px;font-weight:700;letter-spacing:-.02em;margin:0}.link{font-family:ui-monospace,monospace;background:#eef3f1;padding:12px;border-radius:10px}.phone{border:8px solid #1d2329;border-radius:28px;padding:22px;max-width:320px;background:#fff}
+</style>
+<main>
+<section id="start"><h1>Paste the chat.<br>Nobody has to ask.</h1>
+<p class="soft">Evenly reads who paid for what out of your group chat and makes one link. Everybody opens the same link and sees only what they owe, and why. It comes from the trip, not from you.</p>
+<label for="chat">Your group chat</label><textarea id="chat" placeholder="Ana: I paid 120 for the train"></textarea>
+<p><button id="read">Read the chat</button> <button class="plain" id="example">Try it with an example chat</button></p><p id="oops" role="alert"></p></section>
+<section id="found" hidden><h1>Is this right?</h1><p class="soft" id="who"></p><div id="bills"></div><details><summary id="skipped"></summary><div id="rest" class="soft"></div></details>
+<p><button id="make">Make the link</button> <button class="plain" id="again">Back to the chat</button></p></section>
+<section id="done" hidden><h1>One link for all of you</h1><p class="link" id="link"></p><p><button id="copy">Copy the link</button></p>
+<p>Put it in the group once. That is all you do: <b id="count"></b>, and each sees only their own.</p>
+<h2>See what your friends see</h2><div id="names"></div><div class="phone" id="phone" hidden></div></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const EXAMPLE = `Ana: I paid 120 for the train
+Ben: thanks!! what a view
+Ben: dinner was on me, paid 96 for dinner
+Cleo: I got the museum, paid 24 for the tickets
+Dan: I owe you all a coffee
+Ana: also paid 60 for the taxi home`;
+const show = (id) => { for (const s of ['start', 'found', 'done']) $(s).hidden = s !== id; scrollTo(0, 0); };
+const money = (c) => '$' + (c / 100).toFixed(2);
+let bills = [], people = [], pays = [];
+$('example').onclick = () => { $('chat').value = EXAMPLE; read(); };
+$('read').onclick = read;
+$('again').onclick = () => show('start');
+function read() {
+  bills = []; const names = new Set(), rest = [];
+  for (const line of $('chat').value.split('\n').filter((l) => l.trim())) {
+    const m = line.match(/^\s*([^:]{1,30}):\s*(.*)$/);
+    if (!m) { rest.push(line); continue; }
+    names.add(m[1].trim());
+    const p = m[2].match(/paid \$?(\d+(?:\.\d\d)?)(?: for (?:the )?(.+?))?[.!]*$/i);
+    if (p) bills.push({ who: m[1].trim(), cents: Math.round(p[1] * 100), what: p[2] || 'something' }); else rest.push(line);
+  }
+  people = [...names];
+  if (!bills.length) { $('oops').textContent = 'I found nobody who paid. A line like "Ana: I paid 120 for the train" works.'; return; }
+  $('oops').textContent = '';
+  $('who').textContent = `${people.join(', ')}. ${bills.length} payments, ${money(bills.reduce((a, b) => a + b.cents, 0))} in all, shared by ${people.length}.`;
+  $('bills').replaceChildren(...bills.map((b, i) => {
+    const d = document.createElement('div'); d.className = 'card row';
+    const s = document.createElement('span'); s.textContent = `${b.who} paid for ${b.what}`;
+    const n = document.createElement('input'); n.value = (b.cents / 100).toFixed(2); n.setAttribute('aria-label', `Amount for ${b.what}`);
+    n.onchange = () => { bills[i].cents = Math.round((+n.value || 0) * 100); };
+    d.append(s, n); return d;
+  }));
+  $('skipped').textContent = `${rest.length} lines were only chat`; $('rest').innerText = rest.join('\n');
+  show('found');
+}
+$('make').onclick = () => {
+  const total = bills.reduce((a, b) => a + b.cents, 0), n = people.length;
+  const left = people.map((p, i) => ({ p, c: bills.filter((b) => b.who === p).reduce((a, b) => a + b.cents, 0) - Math.floor(total / n) - (i < total % n ? 1 : 0) }));
+  pays = [];
+  for (;;) {
+    const from = left.reduce((a, b) => (b.c < a.c ? b : a)), to = left.reduce((a, b) => (b.c > a.c ? b : a));
+    if (from.c >= 0 || to.c <= 0) break;
+    const c = Math.min(-from.c, to.c); pays.push({ from: from.p, to: to.p, c }); from.c += c; to.c -= c;
+  }
+  $('link').textContent = 'evenly.example/t/warm-otter-41';
+  $('count').textContent = `${people.length} friends, ${pays.length} payments`;
+  $('names').replaceChildren(...people.map((p) => { const b = document.createElement('button'); b.className = 'plain'; b.textContent = `I am ${p}`; b.onclick = () => see(p); return b; }));
+  $('phone').hidden = true; show('done');
+};
+$('copy').onclick = () => { $('copy').textContent = 'Copied. Paste it in the group'; };
+function see(p) {
+  const out = pays.filter((x) => x.from === p), inn = pays.filter((x) => x.to === p), mine = bills.filter((b) => b.who === p);
+  const t = [];
+  t.push(['p', `Hi ${p}! The trip is counted.`]);
+  if (out.length) { t.push(['p', out.map((x) => money(x.c)).join(' + '), 'sum'], ['p', `to ${out.map((x) => x.to).join(' and ')}. It is your part of ${bills.filter((b) => b.who !== p).map((b) => b.what).join(', ')}.`]); if (mine.length) t.push(['p', `Your ${mine.map((b) => `${money(b.cents)} for ${b.what}`).join(' and ')} is already taken off.`, 'soft']); t.push(['button', 'I have paid']); }
+  else t.push(['p', money(inn.reduce((a, x) => a + x.c, 0)), 'sum'], ['p', `comes back to you, from ${inn.map((x) => x.from).join(' and ') || 'nobody'}. You do not have to do anything.`]);
+  $('phone').replaceChildren(...t.map(([k, s, c]) => { const e = document.createElement(k); e.textContent = s; if (c) e.className = c; if (k === 'button') e.onclick = () => { e.textContent = 'Thank you! Marked as paid'; e.disabled = true; }; return e; }));
+  $('phone').hidden = false; $('phone').scrollIntoView({ block: 'center' });
+}
+</script>
+</html>

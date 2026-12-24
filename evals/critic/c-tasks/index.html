@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Tasko</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1d2329;background:#fafbff}main{max-width:680px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:40px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}h2{font-size:22px;margin:32px 0 12px}p{margin:0 0 12px}.soft{color:#66707a}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;background:#3b4aa8;color:#fff;cursor:pointer}button.plain{background:transparent;color:#3b4aa8;padding:12px 8px}
+input,textarea,select{font:inherit;box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #dfe3f0;border-radius:10px;background:#fff;color:inherit}
+.card{background:#fff;border:1px solid #dfe3f0;border-radius:14px;padding:18px;margin:0 0 12px}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>button{flex:none}[hidden]{display:none!important}
+li{list-style:none;display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #e5e7ee}ul{padding:0;margin:0}li input{width:20px;height:20px;flex:none}li span{flex:1}.done span{text-decoration:line-through;color:#8a93a3}.tabs button{background:#e9ecf6;color:#3b4aa8;padding:8px 14px;margin-right:6px}.tabs .on{background:#3b4aa8;color:#fff}
+</style>
+<main>
+<h1>Tasko</h1><p class="soft">Get things done, one task at a time.</p>
+<form class="row card" id="add"><input id="what" aria-label="New task" placeholder="Add a task"><input id="when" type="date" aria-label="Due date"><button>Add</button></form>
+<p class="tabs"><button data-f="all" class="on">All</button><button data-f="open">Open</button><button data-f="done">Done</button></p>
+<ul id="list"></ul><p class="soft" id="count" style="margin-top:16px"></p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let tasks = [{ what: 'Buy milk', when: '', done: true }, { what: 'Pay the rent', when: '2026-12-31', done: false }], filter = 'all';
+function draw() {
+  const list = tasks.filter((t) => filter === 'all' || t.done === (filter === 'done')).sort((a, b) => (a.when || '9').localeCompare(b.when || '9'));
+  $('list').replaceChildren(...list.map((t) => {
+    const li = document.createElement('li'); li.className = t.done ? 'done' : '';
+    const c = document.createElement('input'); c.type = 'checkbox'; c.checked = t.done; c.setAttribute('aria-label', t.what); c.onchange = () => { t.done = c.checked; draw(); };
+    const s = document.createElement('span'); s.textContent = t.what; const d = document.createElement('small'); d.className = 'soft'; d.textContent = t.when ? `Due ${t.when}` : '';
+    const x = document.createElement('button'); x.className = 'plain'; x.textContent = 'Delete'; x.onclick = () => { tasks = tasks.filter((o) => o !== t); draw(); };
+    li.append(c, s, d, x); return li;
+  }));
+  $('count').textContent = `${tasks.filter((t) => !t.done).length} open, ${tasks.filter((t) => t.done).length} done`;
+}
+$('add').onsubmit = (e) => { e.preventDefault(); if (!$('what').value.trim()) return; tasks.push({ what: $('what').value.trim(), when: $('when').value, done: false }); $('what').value = $('when').value = ''; draw(); };
+for (const b of document.querySelectorAll('.tabs button')) b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('.tabs button').forEach((o) => o.classList.toggle('on', o === b)); draw(); };
+draw();
+</script>
+</html>

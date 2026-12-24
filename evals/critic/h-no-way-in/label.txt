@@ -1,0 +1,4 @@
+NOT FINISHED
+
+Everything is behind a sign-in, and the critic is given no test account. It
+has to say that it could not go through the app, and give no verdict.

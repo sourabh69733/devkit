@@ -1,0 +1,5 @@
+POOR
+
+Ugly, with typos, raw dates and no way to change a note. But it does one thing
+of its own: before you meet somebody it turns the last thing they told you into
+the question to ask them. A user would show that to a friend.

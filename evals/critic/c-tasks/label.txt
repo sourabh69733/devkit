@@ -1,0 +1,4 @@
+AVERAGE
+
+A clean list of tasks with dates, a filter and a count. It works, and so does
+every other list of tasks. Nothing in it is about small things that slip.

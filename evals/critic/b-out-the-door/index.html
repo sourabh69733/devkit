@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Shoes On</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1d2329;background:#fff9ef}main{max-width:680px;margin:0 auto;padding:48px 24px 80px}
+h1{font-size:40px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}h2{font-size:22px;margin:32px 0 12px}p{margin:0 0 12px}.soft{color:#66707a}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;background:#d9601a;color:#fff;cursor:pointer}button.plain{background:transparent;color:#d9601a;padding:12px 8px}
+input,textarea,select{font:inherit;box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #dcdad3;border-radius:10px;background:#fff;color:inherit}
+.card{background:#fff;border:1px solid #dcdad3;border-radius:14px;padding:18px;margin:0 0 12px}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>button{flex:none}[hidden]{display:none!important}
+main{max-width:560px}.big{font-size:76px;line-height:1;font-weight:800;letter-spacing:-.03em;margin:8px 0}.now{font-size:46px;font-weight:800;margin:0}.bar{height:14px;border-radius:7px;background:#f2dfc2;overflow:hidden}.bar i{display:block;height:100%;background:#d9601a}.late{background:#fff1e6;border-color:#f0b489}td{padding:8px 14px 8px 0}table{border-collapse:collapse;width:100%}#next{font-size:22px;padding:18px 28px;width:100%}
+</style>
+<main>
+<section id="plan"><h1>Out the door at 7:45</h1><p class="soft">Not the time you hope for: the time it really takes in your home, from your last three mornings.</p>
+<table id="steps"></table><div class="card late"><b>Get up at <span id="wake"></span>.</b> <span id="why"></span></div>
+<p><button id="go">Start the morning</button></p><p class="soft">This is a practice run: you move the clock, so you can see a whole morning now.</p></section>
+<section id="run" hidden><p class="soft"><span id="clock"></span>, out the door at 7:45</p><p class="now" id="step"></p><p class="big" id="left"></p><div class="bar"><i id="bar"></i></div>
+<div class="card late" id="behind" hidden style="margin-top:20px"><p id="say"></p><button id="skip"></button></div><p style="margin-top:24px"><button id="next">Done!</button></p><p class="soft" id="then"></p><p class="soft">Practice clock: <button class="plain" id="one">1 minute later</button> <button class="plain" id="five">5 minutes later</button></p></section>
+<section id="end" hidden><h1 id="how"></h1><p id="learned"></p><div class="card"><b>Tomorrow: get up at <span id="tomorrow"></span>.</b><p id="reason" class="soft" style="margin:6px 0 0"></p></div><p><button id="again">Back to the plan</button></p></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const LEAVE = 7 * 60 + 45;
+const steps = [
+  { name: 'Get dressed', hoped: 5, took: [6, 7, 6] }, { name: 'Breakfast', hoped: 15, took: [14, 16, 15] },
+  { name: 'Teeth', hoped: 3, took: [4, 3, 4] }, { name: 'Hair', hoped: 4, took: [5, 5, 4], skip: true }, { name: 'Shoes and coat', hoped: 2, took: [7, 6, 8] }];
+const real = (s) => Math.ceil(s.took.slice(-3).reduce((a, b) => a + b, 0) / Math.min(3, s.took.length));
+const at = (m) => `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
+const need = (list) => list.reduce((a, s) => a + real(s), 0);
+const worst = () => steps.reduce((a, s) => (real(s) - s.hoped > real(a) - a.hoped ? s : a));
+const show = (id) => { for (const s of ['plan', 'run', 'end']) $(s).hidden = s !== id; };
+function plan() {
+  $('steps').innerHTML = '<tr class="soft"><td>Step</td><td>You hoped</td><td>It takes</td></tr>' + steps.map((s) => `<tr><td>${s.name}</td><td>${s.hoped} min</td><td><b>${real(s)} min</b></td></tr>`).join('');
+  $('wake').textContent = at(LEAVE - need(steps));
+  const w = worst(); $('why').textContent = `${w.name}: you hoped for ${w.hoped} minutes, it took ${w.took.slice(-3).join(', ')}.`; show('plan');
+}
+let now, i, began, today;
+$('go').onclick = () => { now = LEAVE - need(steps); i = 0; began = now; today = steps.map(() => null); show('run'); draw(); };
+$('one').onclick = () => { now += 1; draw(); }; $('five').onclick = () => { now += 5; draw(); };
+const todo = () => steps.filter((s, n) => n > i && today[n] === null);
+function draw() {
+  const s = steps[i], left = Math.ceil(real(s) - (now - began));
+  $('clock').textContent = `It is ${at(now)}`; $('step').textContent = s.name;
+  $('left').textContent = left > 0 ? `${left} min` : 'Now!'; $('bar').style.width = `${Math.max(0, Math.min(100, (left / real(s)) * 100))}%`;
+  const late = Math.ceil(now + Math.max(0, left) + need(todo()) - LEAVE), can = steps.findIndex((x, n) => n > i && x.skip && today[n] === null);
+  $('behind').hidden = !(late > 0);
+  if (late > 0) { $('say').textContent = `You are ${late} min behind.` + (can > 0 ? ` Without "${steps[can].name}" you ${late <= real(steps[can]) ? 'are on time' : 'win ' + real(steps[can]) + ' min'}.` : ' Nothing is left to skip: go as you are.'); $('skip').hidden = can < 0; if (can > 0) { $('skip').textContent = `Skip "${steps[can].name}" today`; $('skip').onclick = () => { today[can] = 0; draw(); }; } }
+  const n = todo()[0]; $('then').textContent = n ? `Then: ${n.name}` : 'Then: out the door';
+}
+$('next').onclick = () => {
+  today[i] = Math.max(1, Math.round(now - began)); do i++; while (i < steps.length && today[i] === 0); began = now;
+  if (i < steps.length) return draw();
+  const before = LEAVE - need(steps); steps.forEach((s, n) => { if (today[n]) s.took.push(today[n]); });
+  const late = Math.round(now - LEAVE), after = LEAVE - need(steps), skipped = steps.filter((s, n) => today[n] === 0).map((s) => s.name);
+  $('how').textContent = late > 0 ? `${late} min late` : late < 0 ? `Out the door, ${-late} min early` : 'Out the door on time';
+  $('learned').textContent = skipped.length ? `You skipped ${skipped.join(', ')} today, and nobody will notice.` : 'With every step done.';
+  $('tomorrow').textContent = at(after);
+  const w = worst(); $('reason').textContent = after === before ? 'The same as today: your mornings are what I thought.' : `${Math.abs(after - before)} min ${after < before ? 'earlier' : 'later'} than today, from what this morning took. ${w.name} now counts as ${real(w)} min.`; show('end');
+};
+$('again').onclick = plan;
+plan();
+</script>
+</html>
