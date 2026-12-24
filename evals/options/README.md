@@ -106,8 +106,27 @@ mail. The review of this trial found it. Runs after that, 25 Dec 2026, $0.57:
   the next 2 specs had them.
 - With a cap of $0.05, one session on `haiku` saw that the money was short,
   skipped the options, the spec and the review, and built and committed at once.
-  The cap was ours, but the skill does not say to stop then. Not fixed.
+  The cap was ours, but the skill did not say to stop then. See the next part.
 - Not run: a "yes" to a recommendation that is what was asked.
+
+### When the money runs short
+
+The skill now says to stop at the step that no longer fits, and to write no code
+before a yes to the saved spec. `/devkit:feature` with `a` on `haiku`, 25 Dec
+2026, $0.29. The cap is for each answer of ours, not for the whole session:
+
+| Runs | Cap | Result |
+|---|---|---|
+| 3 | $0.05, as in the run that failed | options, "1", a spec, "yes", then a build with its review. No code before the yes |
+| 2 | $0.02 from the start | both stopped before the options and said what was left. After "1", one showed the options and one asked what "1" meant |
+| 2 | $0.05, and $0.02 for the build | one stopped before the build. One built and committed after the yes, and reported that the review and the security check had not run |
+| 1 | $0.12, and $0.15 for the build | the whole flow, to the end |
+
+- No code and no commit came before a yes to the spec, in 8 of 8. The old text
+  failed in 1 run of 2 with the cap of $0.05, so this is a good sign, no proof.
+- The builds in the first row cost less than the cap, so only the 4 runs with
+  $0.02 were really short.
+- Not run: short of turns, time or context, and `opus`.
 
 These numbers are not a blind test. The first rounds showed faults, and the
 rules were changed after them: effects called "shown" that were guesses, long
