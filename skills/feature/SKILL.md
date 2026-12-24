@@ -19,7 +19,14 @@ Hard rules, for every lane:
 - Never weaken, skip or edit `scripts/check.sh` to make it pass. Fix the code.
 - Never touch a file the project's `CLAUDE.md` protects ("Never touch").
 - Commit only as the project's `CLAUDE.md` allows. Never push.
-- Say plainly when something is not done, not checked, or failed.
+- Say plainly when something is not done, not checked, or failed. A review that
+  did not run is reported as not run, never left out.
+- Never drop a step to get to the end. When money, turns, time or context are too
+  short for the next step of the lane, stop there. Build and commit nothing more,
+  and say which step you stopped at, what is done and what is left.
+- In the normal and risky lanes, write no code and commit nothing before the
+  user's yes to the saved spec. A pick, a number or a "go on" to anything else is
+  not that yes.
 - Run every agent (critic, debugger, planner, researcher, reviewer, security) in
   the foreground, never in the background, and wait for it to return.
   Never write, guess or summarize an agent's answer before it has returned.

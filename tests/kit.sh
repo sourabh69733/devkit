@@ -198,6 +198,13 @@ check_skill() {
     oops "$skill does not forbid making up an agent's answer"
   [ "$(grep -c 'in the foreground' "$f")" -ge 3 ] ||
     oops "$skill does not run the planner and both review agents in the foreground"
+  # The hard rules, above the first step, hold for every lane.
+  awk '/^## 1\. / { exit } { print }' "$f" >"$tmp_root/hard"
+  for w in 'Never drop a step to get to the end' 'Build and commit nothing more' \
+    "write no code and commit nothing before the user's yes to the saved spec" 'is not that yes' \
+    'did not run is reported as not run'; do
+    has_words "$tmp_root/hard" "$w" || oops "$skill: the hard rules have no '$w'"
+  done
   # shellcheck disable=SC2016 # literal backticks are meant
   grep -qF '`scripts/check.sh --since <base>` instead to see them fail and pass' "$f" ||
     oops "$skill has no fallback when the command for one test is denied"
@@ -1322,6 +1329,15 @@ test_catches_a_skill_without_argument_hint() {
   broken_copy "$1"
   edit "$1/$skill" '/^argument-hint:/d'
   expect_caught "skill without argument-hint" check_skill "$1"
+}
+
+test_catches_a_skill_that_drops_steps() {
+  broken_copy "$1"
+  edit "$1/$skill" 's/^- Never drop a step to get to the end\./- Drop a step when you must./'
+  expect_caught "flow that drops steps when money is short" check_skill "$1"
+  broken_copy "$1/b"
+  edit "$1/b/$skill" 's/^  not that yes\.$/  that yes too./'
+  expect_caught "flow that takes a pick for the yes to the spec" check_skill "$1/b"
 }
 
 test_catches_a_spec_field_that_drifted() {
