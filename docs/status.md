@@ -6,6 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
+- The approved plan of 2026-12-22 is done. Its last part, the read-only production check, ran on six projects on 2026-12-25; the results are private and stay out of this public repo, in the Brain family's shared notes folder (`production-check-2026-12-25.md`).
 - Version 0.8.0 released 2026-12-25 (5289bb9), on the user's word: options before the spec, the roadmap challenger and the two fixes. GitHub Actions passed on it, Linux included (run 51676797245), and a test install from GitHub gives 0.8.0.
 - Two faults fixed, in 0.8.0 (3053da5 to f7fbf29), diff read, full gate passes. The critic's browser deletes its lock folder also when Chrome is killed while quitting; I saw the new test fail on the old code. `/devkit:feature` has a rule to stop when money, turns, time or context run short: on Haiku no run built before the yes to the spec (8 of 8), but of the 4 runs that were really short, 1 still committed with its reviews not run, and said so. A rule in the text does not fully hold on Haiku.
 - Options and challenger at plan time: done, in 0.8.0 (7650793 to 2c091a6), diff read, full gate passes. `/devkit:feature` shows ways to build it before the spec; a plain "yes" no longer picks a way that is not what was asked. `/devkit:roadmap` has a fresh run challenge each item. On Opus the step finds little that the planner missed before and mostly gives the user the choice; on Haiku it finds better ways ([results](../evals/options/README.md)). Not proven: that a bolder pick moves a real number. Not tried: a real project, the last wording on Opus. 3.52 USD spent.
@@ -26,7 +27,7 @@ its own doc, linked from the item.
 ## Next
 - Phase 6, the rest: `/reading`.
 - Seen on Haiku, not fixed: the first planner call sometimes goes to the background, though the skill forbids it.
-- Rest of the plan: a read-only production check of the current projects.
+- Production check, what its first real use showed: it counts small gaps on a tiny static site like big ones, so the number says little; it should say what matters most. It cost 0.42 to 1.62 USD a project, and 0.80 was too little for a large one.
 - Phase 3: check the saved Omiryn roadmap against the exit rule ([plan](plan.md)), then fix the kit flaws the test found.
 - Phase 4, the rest: `/release`, deploy and smoke steps.
 
@@ -34,7 +35,6 @@ its own doc, linked from the item.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
-- Start the read-only production check of the current projects? It is the last part of the approved plan.
 - Critic: rate the 7 apps in `evals/out/critic-rate/rate.md` before opening `evals/critic/`. Your ratings decide whether its verdict may ever block.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
