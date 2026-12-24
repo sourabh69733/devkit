@@ -22,6 +22,14 @@ The plan these entries name is
 2026-12-22 are in [CHANGELOG.md](../CHANGELOG.md).
 
 ```text
+2026-12-24 | type: bug | found in: CI
+What happened: every run of the critic's browser left a folder of Chrome's lock in the temp folder (scripts/browser.py)
+Why: Chrome was killed at once, and only a Chrome that quits by itself deletes that folder, which lies next to the profile, not in it
+Fix: Chrome is asked to quit, killed after 3 seconds, and what is left is deleted, fixed in 60e9ecf, tested by test_a_stop_leaves_nothing_behind in tests/browser.py
+Status: open
+```
+
+```text
 2026-12-24 | type: review
 What happened: the first real run of /devkit:feature with the critic skipped it, though the app was running (skills/feature/SKILL.md)
 Why: the step said to skip when the app does not answer, so the builder tried curl, which had no permission
