@@ -285,6 +285,27 @@ class WithChrome(unittest.TestCase):
                 self.assertEqual(os.listdir(temp), [])
                 self.assertTrue(is_gone(chrome), "Chrome still runs")
 
+    def test_a_chrome_killed_while_it_quits_leaves_no_lock(self) -> None:
+        """It deletes the link to the folder of its lock first, then the folder.
+
+        A folder of another Chrome, with the same kind of name, must stay.
+        """
+        with tempfile.TemporaryDirectory(prefix="devkit-stop.", dir="/tmp") as temp:
+            client = Client(TMPDIR=temp, MAC_CHROMIUM_TMPDIR=temp)
+            client.text("open", address=self.home + "/two")
+            profile = next(Path(temp).glob("devkit-browser.*"))
+            own = Path(os.readlink(profile / "SingletonSocket")).parent
+            other = own.with_name(own.name[:-6] + "others")
+            other.mkdir()
+            (other / "SingletonSocket").touch()
+            chrome = int(subprocess.check_output(["pgrep", "-P", str(client.process.pid)], text=True).split()[0])
+            os.killpg(chrome, signal.SIGSTOP)
+            for link in ("SingletonSocket", "SingletonCookie", "SingletonLock"):
+                (profile / link).unlink()
+            self.assertEqual(client.close(), 0)
+            left = sorted(str(p.relative_to(temp)) for p in Path(temp).rglob("*"))
+            self.assertEqual(left, [other.name, f"{other.name}/SingletonSocket"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

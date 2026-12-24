@@ -186,7 +186,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `scripts/guard-files.sh`, `scripts/stop-check.sh` | The hook scripts; `scripts/hook-json.sh` reads and writes JSON for both |
 | `skills/stop-check/SKILL.md` | `/devkit:stop-check`: switches the stop hook off or on for one session, user-started only |
 | `tests/hooks.sh` | Tests for the hooks, no model needed |
-| `tests/browser.py` | Tests for the critic's browser, no model needed; 5 of 8 need Chrome |
+| `tests/browser.py` | Tests for the critic's browser, no model needed; 6 of 9 need Chrome |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
 | `evals/` | By-hand trials that call a model: the reviewer cases, the debugger, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, `/devkit:research`, the critic, the options and the challenge, the growth skills, the hooks |
 | `tests/run.sh` | Tests for the template gate and the growth files |

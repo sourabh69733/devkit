@@ -228,6 +228,7 @@ class Browser:
         self.said: list[str] = []
         self.refused: set[str] = set()
         self.size = "desktop"
+        self.lock = ""
         try:
             self.start()
         except BaseException:
@@ -237,6 +238,7 @@ class Browser:
     def start(self) -> None:
         """Take hold of the one tab, and set its rules."""
         tabs = self.call("Target.getTargets")["targetInfos"]
+        self.find_lock()
         tab = next(t["targetId"] for t in tabs if t["type"] == "page")
         self.session = self.call("Target.attachToTarget", targetId=tab, flatten=True)["sessionId"]
         for domain in ("Page", "Runtime", "Network"):
@@ -251,6 +253,7 @@ class Browser:
         when it leaves by itself does it delete the folder of its lock, which
         lies next to the profile, not in it.
         """
+        self.find_lock()
         try:
             self.send("Browser.close", {})
         except Problem:
@@ -271,19 +274,31 @@ class Browser:
         finally:
             self.delete_profile()
 
+    def find_lock(self) -> None:
+        """Note the folder of Chrome's lock, from the link to it in the profile.
+
+        A Chrome that quits deletes the link before the folder. Killed between
+        the two, it leaves a folder that nothing points to. So this is read
+        while it runs. Never look for the folder by its name: the user's own
+        Chrome has one with the same kind of name in the same place.
+        """
+        try:
+            self.lock = self.lock or os.path.dirname(os.readlink(os.path.join(self.profile, "SingletonSocket")))
+        except FileNotFoundError:
+            pass  # not made yet, or gone already
+
     def delete_lock(self) -> None:
         """Delete the folder of Chrome's lock, if a killed Chrome left it."""
-        try:
-            folder = os.path.dirname(os.readlink(os.path.join(self.profile, "SingletonSocket")))
-        except FileNotFoundError:
+        self.find_lock()
+        if not self.lock:
             return
         for name in ("SingletonSocket", "SingletonCookie"):
             try:
-                os.unlink(os.path.join(folder, name))
+                os.unlink(os.path.join(self.lock, name))
             except FileNotFoundError:
                 pass
         try:
-            os.rmdir(folder)
+            os.rmdir(self.lock)
         except FileNotFoundError:
             pass
 
