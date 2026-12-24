@@ -666,6 +666,12 @@ check_critic() {
     oops "templates/CLAUDE.md does not start with a critic that only advises"
   [ -n "$(fm_value "$1/agents/critic.md" maxTurns)" ] || oops "agents/critic.md has no maxTurns to stop a run that goes on"
 
+  # Both skills say which model the agent runs on, to know when to change it.
+  for f in "$critic_skill" "$skill"; do
+    has_words "$1/$f" "The agent runs on \`$(fm_value "$1/agents/critic.md" model)\`" ||
+      oops "$f names another model than agents/critic.md"
+  done
+
   f="$1/$critic_skill"
   [ "$(fm_value "$f" name 2>/dev/null)" = critic ] || oops "$critic_skill: name is not 'critic'"
   [ -n "$(fm_value "$f" description)" ] || oops "$critic_skill has no description"
@@ -678,7 +684,8 @@ check_critic() {
   done
   f="$1/$skill"
   for w in 'Once the reviews have passed, for a change that users see' 'Critic: not run' \
-    'Add nothing about the spec, the diff or what you built' 'the project has no web app'; do
+    'Add nothing about the spec, the diff or what you built' 'the project has no web app' \
+    'Do not check first whether it runs'; do
     has_words "$f" "$w" || oops "$skill has no '$w'"
   done
 }
@@ -1486,6 +1493,9 @@ test_catches_a_critic_that_drifted() {
   broken_copy "$1/g"
   edit "$1/g/$skill" 's/Add nothing$/Add a word/'
   expect_caught "feature flow that tells the critic what was built" check_critic "$1/g"
+  broken_copy "$1/h"
+  edit "$1/h/agents/critic.md" 's/^model: sonnet$/model: haiku/'
+  expect_caught "skills that name the critic's old model" check_critic "$1/h"
 }
 
 test_catches_research_that_drifted() {

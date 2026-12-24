@@ -304,8 +304,9 @@ the need that "Serves" names, and says whether it is worth using. It never sees
 the spec, the diff or the code. Its verdict only advises, unless the project's
 `CLAUDE.md` has the line `Critic: blocks`. It is skipped with one line for a
 change that users do not see, a `bug fix:`, a spec with no need, a project with
-no web app, and an app that is not running. The rules, the verdicts and the
-format are in [critic.md](critic.md).
+no web app, and a project whose `CLAUDE.md` has no address for it. When the app
+is not running, the critic finds that out and gives no verdict. The rules, the
+verdicts and the format are in [critic.md](critic.md).
 
 ## Handing work to the reviewers
 

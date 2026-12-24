@@ -416,9 +416,11 @@ when one of these holds:
 - users see nothing of the change, or it is a `bug fix:`,
 - "Serves" names no need, so nobody said whose pain it is,
 - the project has no web app; a mobile or desktop app is not covered,
-- the app does not answer at "Address" under "The critic" in the project's
-  `CLAUDE.md`, or there is no such line. Do not start the app yourself, unless
-  that file says how.
+- the project's `CLAUDE.md` has no "Address" under "The critic".
+
+Do not start the app yourself, unless that file says how. Do not check first
+whether it runs either: the critic opens the address and says so when nothing
+answers. That is "Critic: not run, the app does not answer".
 
 Else run `devkit:critic` in the foreground with only these lines. Add nothing
 about the spec, the diff or what you built:
@@ -432,10 +434,13 @@ Way in: <a test account from the project's seed or example files; or "none">
 Market: <the text of the newest docs/research file with "Mode: market" about this need; or "none">
 ```
 
-If you run on the model that the agent names in its frontmatter, pass the model
-`opus` for it: the critic is never the model that built the change. Its answer
-ends with one of these lines. With none, run it once more, then report "no
-verdict":
+The agent runs on `sonnet`. Only if you run on a Sonnet model yourself, pass the
+model `opus` for it: the critic is never the model that built the change. On any
+other model, pass no model.
+
+If its browser tools are missing or refused, say so in the report, with the
+permission rule `mcp__plugin_devkit_browser__*`. Its answer ends with one of
+these lines. With none, run it once more, then report "no verdict":
 
 <!-- devkit:critic-result -->
 ```text

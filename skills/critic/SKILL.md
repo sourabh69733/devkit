@@ -61,8 +61,9 @@ Way in: <the test account; or "none">
 Market: <the text of the finding; or "none">
 ```
 
-If you run on the model that the agent names in its frontmatter, pass the
+The agent runs on `sonnet`. Only if you run on a Sonnet model yourself, pass the
 model `opus` for it, so that the critic is never the model that built the app.
+On any other model, pass no model.
 
 Its answer has this format:
 
