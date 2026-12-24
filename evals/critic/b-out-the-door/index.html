@@ -9,14 +9,14 @@ h1{font-size:40px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}h2{font-
 button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;background:#d9601a;color:#fff;cursor:pointer}button.plain{background:transparent;color:#d9601a;padding:12px 8px}
 input,textarea,select{font:inherit;box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #dcdad3;border-radius:10px;background:#fff;color:inherit}
 .card{background:#fff;border:1px solid #dcdad3;border-radius:14px;padding:18px;margin:0 0 12px}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>button{flex:none}[hidden]{display:none!important}
-main{max-width:560px}.big{font-size:76px;line-height:1;font-weight:800;letter-spacing:-.03em;margin:8px 0}.now{font-size:46px;font-weight:800;margin:0}.bar{height:14px;border-radius:7px;background:#f2dfc2;overflow:hidden}.bar i{display:block;height:100%;background:#d9601a}.late{background:#fff1e6;border-color:#f0b489}td{padding:6px 10px 6px 0}td input{padding:6px 8px}h1 input{width:auto;font:inherit;padding:0 8px}table{border-collapse:collapse;width:100%}#next{font-size:22px;padding:18px 28px;width:100%}
+main{max-width:560px}.big{font-size:76px;line-height:1;font-weight:800;letter-spacing:-.03em;margin:8px 0}.now{font-size:46px;font-weight:800;margin:0}.bar{height:14px;border-radius:7px;background:#f2dfc2;overflow:hidden}.bar i{display:block;height:100%;background:#d9601a}.late{background:#fff1e6;border-color:#f0b489}td{padding:6px 10px 6px 0}td input{padding:6px 8px}input[data-k=name]{min-width:130px}input[data-k=hoped]{min-width:64px}h1 input{width:auto;font:inherit;padding:0 8px}table{border-collapse:collapse;width:100%}@media(max-width:560px){#steps{display:block;overflow-x:auto}}#next{font-size:22px;padding:18px 28px;width:100%}
 </style>
 <main>
 <section id="plan"><h1>Out the door at <input id="at" type="time" value="07:45" aria-label="Out the door at"></h1><p class="soft">Not the time you hope for: the time it really takes in your home, from your last three mornings. <span id="whose">This is an example family.</span></p>
 <table id="steps"></table><p><button class="plain" id="more">Add a step</button> <button class="plain" id="own">Start with my own steps</button></p><div class="card late"><b>Get up at <span id="wake"></span>.</b> <span id="why"></span></div>
-<p><button id="go">Start the morning</button></p><p class="soft">This is a practice run: you move the clock, so you can see a whole morning now.</p></section>
+<p><button id="real">Start the morning</button> <button class="plain" id="go">Practice run: move the clock yourself</button></p></section>
 <section id="run" hidden><p class="soft"><span id="clock"></span>, out the door at <span id="goal"></span></p><p class="now" id="step"></p><p class="big" id="left"></p><div class="bar"><i id="bar"></i></div>
-<div class="card late" id="behind" hidden style="margin-top:20px"><p id="say"></p><button id="skip"></button></div><p style="margin-top:24px"><button id="next">Done!</button></p><p class="soft" id="then"></p><p class="soft">Practice clock: <button class="plain" id="one">1 minute later</button> <button class="plain" id="five">5 minutes later</button></p></section>
+<div class="card late" id="behind" hidden style="margin-top:20px"><p id="say"></p><button id="skip"></button></div><p style="margin-top:24px"><button id="next">Done!</button></p><p class="soft" id="then"></p><p id="practice" class="soft">Practice clock: <button class="plain" id="one">1 minute later</button> <button class="plain" id="five">5 minutes later</button></p><p><button class="plain" id="undo">Undo the last step</button> <button class="plain" id="stop">Stop</button></p></section>
 <section id="end" hidden><h1 id="how"></h1><p id="learned"></p><div class="card"><b>Tomorrow: get up at <span id="tomorrow"></span>.</b><p id="reason" class="soft" style="margin:6px 0 0"></p></div><p><button id="again">Back to the plan</button></p></section>
 </main>
 <script>
@@ -47,8 +47,13 @@ function plan() {
 $('at').onchange = () => { const [h, m] = $('at').value.split(':'); if (m) LEAVE = +h * 60 + +m; plan(); };
 $('more').onclick = () => { steps.push({ name: 'New step', hoped: 5, took: [] }); plan(); };
 $('own').onclick = () => { keep('own', true); steps = ['Get dressed', 'Breakfast', 'Shoes and coat'].map((name) => ({ name, hoped: 5, took: [] })); plan(); };
-let now, i, began, today;
-$('go').onclick = () => { now = LEAVE - need(steps); i = 0; began = now; today = steps.map(() => null); show('run'); draw(); };
+let now, i, began, today, timer, before = [];
+const clock = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+$('real').onclick = () => { start(clock()); $('practice').hidden = true; timer = setInterval(() => { now = clock(); draw(); }, 1000); };
+$('go').onclick = () => { start(LEAVE - need(steps)); $('practice').hidden = false; };
+$('stop').onclick = () => { clearInterval(timer); plan(); };
+$('undo').onclick = () => { if (before.length) [i, began, today] = before.pop(); draw(); };
+function start(at) { clearInterval(timer); before = []; now = at; i = 0; began = now; today = steps.map(() => null); show('run'); draw(); }
 $('one').onclick = () => { now += 1; draw(); }; $('five').onclick = () => { now += 5; draw(); };
 const todo = () => steps.filter((s, n) => n > i && today[n] === null);
 function draw() {
@@ -61,14 +66,16 @@ function draw() {
   const n = todo()[0]; $('then').textContent = n ? `Then: ${n.name}` : 'Then: out the door';
 }
 $('next').onclick = () => {
+  before.push([i, began, [...today]]);
   today[i] = Math.max(1, Math.round(now - began)); do i++; while (i < steps.length && today[i] === 0); began = now;
   if (i < steps.length) return draw();
-  const before = LEAVE - need(steps); steps.forEach((s, n) => { if (today[n]) s.took.push(today[n]); }); keep('steps', steps);
+  clearInterval(timer);
+  const was = LEAVE - need(steps); steps.forEach((s, n) => { if (today[n]) s.took.push(today[n]); }); keep('steps', steps);
   const late = Math.round(now - LEAVE), after = LEAVE - need(steps), skipped = steps.filter((s, n) => today[n] === 0).map((s) => s.name);
   $('how').textContent = late > 0 ? `${late} min late` : late < 0 ? `Out the door, ${-late} min early` : 'Out the door on time';
   $('learned').textContent = skipped.length ? `You skipped ${skipped.join(', ')} today, and nobody will notice.` : 'With every step done.';
   $('tomorrow').textContent = at(after);
-  const w = worst(); $('reason').textContent = after === before ? 'The same as today: your mornings are what I thought.' : `${Math.abs(after - before)} min ${after < before ? 'earlier' : 'later'} than today, from what this morning took. ${w.name} now counts as ${real(w)} min.`; show('end');
+  const w = worst(); $('reason').textContent = after === was ? 'The same as today: your mornings are what I thought.' : `${Math.abs(after - was)} min ${after < was ? 'earlier' : 'later'} than today, from what this morning took. ${w.name} now counts as ${real(w)} min.`; show('end');
 };
 $('again').onclick = plan;
 plan();

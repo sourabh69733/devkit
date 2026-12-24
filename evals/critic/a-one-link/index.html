@@ -9,7 +9,7 @@ h1{font-size:40px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}h2{font-
 button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:12px 18px;background:#1b7f5c;color:#fff;cursor:pointer}button.plain{background:transparent;color:#1b7f5c;padding:12px 8px}
 input,textarea,select{font:inherit;box-sizing:border-box;width:100%;padding:11px 12px;border:1px solid #dcdad3;border-radius:10px;background:#fff;color:inherit}
 .card{background:#fff;border:1px solid #dcdad3;border-radius:14px;padding:18px;margin:0 0 12px}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row>button{flex:none}[hidden]{display:none!important}
-textarea{height:170px}.sum{font-size:44px;font-weight:700;letter-spacing:-.02em;margin:0}.link{font-family:ui-monospace,monospace;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#eef3f1;padding:12px;border-radius:10px}.phone{border:8px solid #1d2329;border-radius:28px;padding:22px;max-width:320px;background:#fff}
+textarea{height:170px}.by{margin:10px 0 0;font-size:14px}.by label{margin-right:12px;white-space:nowrap}.by input{width:auto}.sum{font-size:44px;font-weight:700;letter-spacing:-.02em;margin:0}.link{font-family:ui-monospace,monospace;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#eef3f1;padding:12px;border-radius:10px}.phone{border:8px solid #1d2329;border-radius:28px;padding:22px;max-width:320px;background:#fff}
 </style>
 <main>
 <section id="start"><h1>Paste the chat.<br>Nobody has to ask.</h1>
@@ -33,7 +33,8 @@ Cleo: I got the museum tickets, 24
 Dan: I owe you all a coffee
 Ana: also paid 60 for the taxi home`;
 const show = (id) => { for (const s of ['start', 'found', 'done', 'friend']) $(s).hidden = s !== id; scrollTo(0, 0); };
-const money = (c) => '$' + (c / 100).toFixed(2);
+let sign = '$';
+const money = (c) => sign + (c / 100).toFixed(2);
 const cents = (t) => Math.round(parseFloat(String(t).replace(',', '.')) * 100) || 0;
 let bills = [], people = [], pays = [];
 $('example').onclick = () => { $('chat').value = EXAMPLE; read(); };
@@ -45,7 +46,8 @@ function payment(who, text) {
   if (!sum || !/\b(paid|got|bought|covered|spent|booked|on me|picked up)\b/i.test(text)) return null;
   const rest = text.replace(sum[0], ' ').replace(/[,.!]+/g, ' ').replace(/\s+/g, ' ').trim();
   const what = rest.match(/\bfor (?:the |our |my )?(.+)$/i) || rest.match(/\b(?:paid|got|bought|covered|booked|picked up) (?:for )?(?:the |our |my )?(.+)$/i) || rest.match(/^(?:the )?(.+?) (?:was|is) on me/i);
-  return { who, cents: cents(sum[1]), what: what ? what[1] : 'something' };
+  const only = rest.match(/\b(?:just|only)\b(.*)/i);
+  return { who, cents: cents(sum[1]), what: (what ? what[1] : 'something').replace(/\s*\(?\b(?:just|only)\b.*/i, ''), only: only && only[1] };
 }
 function read() {
   bills = []; const names = new Set(), rest = [];
@@ -57,26 +59,43 @@ function read() {
     if (p) bills.push(p); else rest.push(line);
   }
   people = [...names];
+  sign = (($('chat').value.match(/[$\u20ac\u00a3]|euro|pound/i) || ['$'])[0]).toLowerCase().replace('euro', '\u20ac').replace('pound', '\u00a3');
+  for (const b of bills) {
+    const some = b.only ? people.filter((p) => (p === b.who && /\b(me|i|us)\b/i.test(b.only)) || b.only.toLowerCase().includes(p.toLowerCase())) : [];
+    b.by = some.length ? some : [...people];
+  }
   if (!bills.length) { $('oops').textContent = 'I found nobody who paid. A line like "Ana: I paid 120 for the train" works.'; return; }
   $('oops').textContent = ''; list();
   $('skipped').textContent = `${rest.length} lines were only chat`; $('rest').innerText = rest.join('\n');
   show('found');
 }
 function list() {
-  $('who').textContent = `${people.join(', ')}. ${bills.length} payments, ${money(bills.reduce((a, b) => a + b.cents, 0))} in all, shared by ${people.length}.`;
+  $('who').textContent = `${people.join(', ')}. ${bills.length} payments, ${money(bills.reduce((a, b) => a + b.cents, 0))} in all.`;
   $('bills').replaceChildren(...bills.map((b, i) => {
     const d = document.createElement('div'); d.className = 'card row';
     const s = document.createElement('span'); s.textContent = `${b.who} paid for ${b.what}`;
     const n = document.createElement('input'); n.value = (b.cents / 100).toFixed(2); n.setAttribute('aria-label', `Amount for ${b.what}`);
     n.onchange = () => { bills[i].cents = cents(n.value); list(); };
     const x = document.createElement('button'); x.className = 'plain'; x.textContent = 'Leave out'; x.onclick = () => { bills.splice(i, 1); list(); };
-    d.append(s, n, x); return d;
+    d.append(s, n, x);
+    const box = document.createElement('div'); box.className = 'card'; d.className = 'row'; box.append(d);
+    const by = document.createElement('p'); by.className = 'by soft'; by.append('Shared by ');
+    for (const p of people) {
+      const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = b.by.includes(p); c.setAttribute('aria-label', `${p} shares ${b.what}`);
+      c.onchange = () => { b.by = people.filter((o) => (o === p ? c.checked : b.by.includes(o))); if (!b.by.length) b.by = [p]; list(); };
+      l.append(c, ` ${p}`); by.append(l, ' ');
+    }
+    box.append(by); return box;
   }));
   $('make').disabled = !bills.length;
 }
+// What one person has to carry of one payment; the first ones take the cents that are left.
+function part(b, p) {
+  const i = b.by.indexOf(p);
+  return i < 0 ? 0 : Math.floor(b.cents / b.by.length) + (i < b.cents % b.by.length ? 1 : 0);
+}
 function share() {
-  const total = bills.reduce((a, b) => a + b.cents, 0), n = people.length;
-  const left = people.map((p, i) => ({ p, c: bills.filter((b) => b.who === p).reduce((a, b) => a + b.cents, 0) - Math.floor(total / n) - (i < total % n ? 1 : 0) }));
+  const left = people.map((p) => ({ p, c: bills.reduce((a, b) => a + (b.who === p ? b.cents : 0) - part(b, p), 0) }));
   pays = [];
   for (;;) {
     const from = left.reduce((a, b) => (b.c < a.c ? b : a)), to = left.reduce((a, b) => (b.c > a.c ? b : a));
@@ -87,7 +106,7 @@ function share() {
 const names = (to, where) => people.map((p) => { const b = document.createElement('button'); b.className = 'plain'; b.textContent = `I am ${p}`; b.onclick = () => see(p, where); return b; });
 $('make').onclick = () => {
   share();
-  $('link').textContent = `${location.origin}/#${encodeURIComponent(JSON.stringify([people, bills.map((b) => [b.who, b.cents, b.what])]))}`;
+  $('link').textContent = `${location.origin}/#${encodeURIComponent(JSON.stringify([people, bills.map((b) => [b.who, b.cents, b.what, b.by]), sign]))}`;
   $('count').textContent = `${people.length} friends, ${pays.length} payments`;
   $('names').replaceChildren(...names(people, 'phone')); $('phone').hidden = true; show('done');
 };
@@ -96,7 +115,7 @@ function see(p, where) {
   const out = pays.filter((x) => x.from === p), inn = pays.filter((x) => x.to === p), mine = bills.filter((b) => b.who === p), paid = kept('paid', []);
   const t = [];
   t.push(['p', `Hi ${p}! The trip is counted.`]);
-  if (out.length) { t.push(['p', out.map((x) => money(x.c)).join(' + '), 'sum'], ['p', `to ${out.map((x) => x.to).join(' and ')}. It is your part of ${bills.filter((b) => b.who !== p).map((b) => b.what).join(', ')}.`]); if (mine.length) t.push(['p', `Your ${mine.map((b) => `${money(b.cents)} for ${b.what}`).join(' and ')} is already taken off.`, 'soft']); t.push(['button', paid.includes(p) ? 'Thank you! Marked as paid' : 'I have paid']); }
+  if (out.length) { t.push(['p', out.map((x) => money(x.c)).join(' + '), 'sum'], ['p', `to ${out.map((x) => x.to).join(' and ')}. Your parts: ${bills.filter((b) => b.by.includes(p)).map((b) => `${b.what} ${money(part(b, p))}`).join(', ')}.`]); if (mine.length) t.push(['p', `Your ${mine.map((b) => `${money(b.cents)} for ${b.what}`).join(' and ')} is already taken off.`, 'soft']); t.push(['button', paid.includes(p) ? 'Thank you! Marked as paid' : 'I have paid']); }
   else t.push(['p', money(inn.reduce((a, x) => a + x.c, 0)), 'sum'], ['p', inn.length ? `comes back to you. ${inn.map((x) => `${x.from}: ${paid.includes(x.from) ? 'has paid' : 'not yet'}`).join(', ')}. You do not have to ask: each of them sees their own number here.` : 'You are even. Nothing to do.']);
   $(where).replaceChildren(...t.map(([k, s, c]) => { const e = document.createElement(k); e.textContent = s; if (c) e.className = c; if (k === 'button') { e.disabled = paid.includes(p); e.onclick = () => { keep('paid', [...paid, p]); see(p, where); }; } return e; }));
   $(where).hidden = false; $(where).scrollIntoView({ block: 'center' });
@@ -104,7 +123,7 @@ function see(p, where) {
 // Somebody opened the link: everything they need is in it.
 function opened() {
   if (location.hash.length < 3) return show('start');
-  try { const [p, b] = JSON.parse(decodeURIComponent(location.hash.slice(1))); people = p; bills = b.map(([who, c, what]) => ({ who, cents: c, what })); } catch { return show('start'); }
+  try { const [p, b, m] = JSON.parse(decodeURIComponent(location.hash.slice(1))); people = p; sign = m; bills = b.map(([who, c, what, by]) => ({ who, cents: c, what, by })); } catch { return show('start'); }
   share(); $('friends').replaceChildren(...names(people, 'mine')); $('mine').hidden = true; show('friend');
 }
 addEventListener('hashchange', opened);
