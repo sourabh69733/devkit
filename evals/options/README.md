@@ -89,19 +89,25 @@ About $2.95 in all, most of it on `claude-opus-5-6`.
 In `a-almost-there` the ask is a page, and the answers above mostly recommend a
 mail to the borrower. "Gives up" said that no page comes with it, but in the
 middle of the text, and "Yes takes the recommended one" would have built the
-mail. The review of this trial found it. Since then the options end in a line
-"As asked", and a bare "yes" is no pick when that line says "no".
+mail. The review of this trial found it. Runs after that, 25 Dec 2026, $0.57:
 
-| Run, 25 Dec 2026, after the fix | Result |
-|---|---|
-| `a`, twice on `opus` | both recommend the mail, say that it gives no page, and name the option that does |
-| `a`, twice on `haiku` | the same, one of them in 264 words |
-| `/devkit:feature` with `a` on `haiku`, answer "yes" | it recommended the mail and asked for a number. After "yes" it said that this is no pick, asked again, and wrote no spec |
-| the same run, answer "1" | the spec plans the page |
+| Wording | Run | Result |
+|---|---|---|
+| first: a line "As asked: yes" or "no" | `opus`, 2 answers | both recommend the mail, and say "no, it does not give" the page |
+| | `haiku`, 2 answers | the same |
+| | `/devkit:feature` on `haiku`, then "yes", then "1" | "yes" was no pick, it asked again. "1" gave a spec for the page |
+| | the same command, 3 more runs | 1 right; 1 wrote "As asked: yes, option 1 gives the owner page" and recommended 3, so "yes" would still swap; 1 never got to the options, see below |
+| final: "Gives what was asked: 1, 2" | `haiku`, 2 answers | both right: they recommend 3, not in the list, and say what it does not give |
+| | `/devkit:feature` on `haiku`, then "yes" | asked for a number, took "yes" for no pick, wrote no spec |
 
-In its second question that session also wrote that no option gives the page,
-and then named option 1 as the one that does. $0.48 for these runs.
-A "yes" to a recommendation that is what was asked was not run.
+- The final wording lists numbers, so the skill compares two of them and the
+  planner has no yes or no to get wrong. It was not run on `opus`.
+- In one run the spec forgot the options left out. The step names them now, and
+  the next 2 specs had them.
+- With a cap of $0.05, one session on `haiku` saw that the money was short,
+  skipped the options, the spec and the review, and built and committed at once.
+  The cap was ours, but the skill does not say to stop then. Not fixed.
+- Not run: a "yes" to a recommendation that is what was asked.
 
 These numbers are not a blind test. The first rounds showed faults, and the
 rules were changed after them: effects called "shown" that were guesses, long
