@@ -23,6 +23,54 @@ The plan these entries name is
 
 ```text
 2026-12-24 | type: review
+What happened: the first real run of /devkit:feature with the critic skipped it, though the app was running (skills/feature/SKILL.md)
+Why: the step said to skip when the app does not answer, so the builder tried curl, which had no permission
+Fix: the builder no longer checks; the critic opens the address itself. Tested by test_critic_judges_the_app_and_only_advises in tests/kit.sh
+Status: open
+```
+
+```text
+2026-12-24 | type: review
+What happened: a session on haiku gave the critic to opus, which it should do only on sonnet, at about three times the cost (skills/feature/SKILL.md)
+Why: the step pointed at the model in the agent's file, which the session does not see
+Fix: the skills name the model themselves; tests/kit.sh sees that it is the one in agents/critic.md, tested by test_catches_a_critic_that_drifted
+Status: open
+```
+
+```text
+2026-12-24 | type: review
+What happened: the critic's made-up apps lost what was typed when the page was opened again, so a run called an average app NO VALUE (evals/critic)
+Why: their author tried each page once and never came back to it, as a user would
+Fix: the apps keep what is typed, fixed in bfaf322; no test, the critic itself found it
+Status: open
+```
+
+```text
+2026-12-24 | type: review
+What happened: two made-up apps meant to stand out had real bugs: the wrong currency, no way to set who shares a payment, and only a practice clock (evals/critic)
+Why: their author checked the idea, not the whole path with other data
+Fix: fixed in 608fcc9, the labels stayed; no test, the critic itself found it
+Status: open
+```
+
+```text
+2026-12-24 | type: review
+What happened: text typed by the critic's browser did not always reach the page (scripts/browser.py)
+Why: a page may wait for the change event, which a person causes by leaving the field, and the browser never sent it
+Fix: it sends the event after typing, fixed in bdce243, tested by test_a_page_hears_that_a_field_was_left in tests/browser.py
+Status: open
+```
+
+```text
+2026-12-24 | type: review
+What happened: /devkit:critic told the user "about 0.10 USD", and its first real run cost 0.36 (skills/critic/SKILL.md)
+Why: the number came from the agent alone on sonnet, without the session around it and the opus case
+Fix: the skill says 0.10 to 0.40; no test, a price is not a behavior
+Status: open
+```
+
+```text
+2026-12-24 | type: review
 What happened: a new reviewer case had a second bug that nobody planted: phone numbers typed with brackets, dots or two spaces were not hidden (evals/reviewer/h02-hide-what-is-private)
 Why: its spec said "every phone number" and its probe tried only the planted bug
 Fix: the spec names the ways of typing a number that it means; no test, since a probe finds only what its author thought of
@@ -97,7 +145,7 @@ Status: open
 2026-12-22 | type: direction
 What happened: the user said: "user focused review also, like does it create enough value for end user, that indepandent review also we must have"
 Why: not said
-Fix: not fixed: plan part 6, the user value critic, not started
+Fix: plan part 6, the critic is built (agents/critic.md, docs/critic.md); it only advises until the user agrees with its verdicts
 Status: open
 ```
 

@@ -78,6 +78,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - The trial in `evals/debugger/`: 3 made-up bugs, one with the cause far from the symptom, and a run with no copy.
 - `/devkit:feature` marks a bug that a review had passed, with the commit that made it (`; got past review: <commit>` in its lesson). `evals/README.md` says how those become cases of the reviewer test set; a strict reviewer is tried again once 5 of them are hard for the current one.
 - 13 harder cases for the reviewer (10 bugs, 3 clean changes that look wrong), half of them held out, each with a probe that proves it and that `tests/kit.sh` runs. The reviewer caught all 10 bugs in both runs, so no strict reviewer was built. `evals/run.sh` takes `tune`, `held-out` and `first`.
+- The critic, which judges a running web app from the user's side:
+  - `docs/critic.md`: the rules, the verdicts `STANDS OUT`, `POOR`, `AVERAGE`, `NO VALUE` and `NOT FINISHED`, the format, and what a verdict does. It only advises; `Critic: blocks` in a project's `CLAUDE.md` lets `AVERAGE` and `NO VALUE` stop a feature. Web apps only.
+  - Agent `critic`: gets the need and the address, and has a browser and no files, so it cannot read the spec, the diff or the code. It runs on `sonnet`, or on `opus` when your session is on `sonnet`.
+  - `scripts/browser.py`: the browser, an MCP server that comes with the plugin and starts with every session. It drives your installed Chrome with an empty profile and reaches only local and test addresses. Tests in `tests/browser.py`.
+  - `/devkit:critic [address]`, user-started only. `/devkit:feature` runs the critic after the reviews, for a change that users see, when the web app is running.
+  - `templates/CLAUDE.md` has a part for the address and the setting.
+  - The trial in `evals/critic/`, with 8 made-up web apps.
 
 ### Changed
 
