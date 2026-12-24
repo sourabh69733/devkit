@@ -6,6 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
+- Two faults, being fixed on the user's word (worker local_19635355): `/devkit:feature` on Haiku once skipped the spec and the review when its money cap was nearly used, and built and committed; and the critic's browser can leave Chrome's lock folder behind on a very busy machine, which can make CI fail now and then. Then: ask the user for the push and 0.8.0.
 - Options and challenger at plan time: done, not pushed (7650793 to 2c091a6), diff read, full gate passes. `/devkit:feature` shows ways to build it before the spec; a plain "yes" no longer picks a way that is not what was asked. `/devkit:roadmap` has a fresh run challenge each item. On Opus the step finds little that the planner missed before and mostly gives the user the choice; on Haiku it finds better ways ([results](../evals/options/README.md)). Not proven: that a bolder pick moves a real number. Not tried: a real project, the last wording on Opus. 3.52 USD spent.
 - User value critic: built, committed (2481719 to 510960b) and pushed. `/devkit:critic` runs it, and `/devkit:feature` runs it after the reviews. It only advises. Trial, 8 made-up apps twice: Sonnet gave our label in 9 of 16 and was right on block or pass in 16 of 16; Haiku 10 and 13 of 16 ([results](../evals/critic/README.md)). Not a blind test. About 3.26 of 4 USD spent. Not tried: a real project, a sign-in, `Critic: blocks`, a feature run after the last fix to the model choice. Mobile is not covered.
 - Version 0.7.0 released 2026-12-25 (a323bf0), on the user's word: the critic, the debugger, research, learning, production readiness and the reviewer test set. GitHub Actions passed on it (run 51659436818).
@@ -23,7 +24,6 @@ its own doc, linked from the item.
 
 ## Next
 - Phase 6, the rest: `/reading`.
-- Two faults found in that work, not fixed: `/devkit:feature` on Haiku once skipped the spec and the review when its money cap was nearly used, and built and committed; and the critic's browser can leave Chrome's lock folder behind on a very busy machine, which can make CI fail now and then.
 - Rest of the plan: a read-only production check of the current projects.
 - Phase 3: check the saved Omiryn roadmap against the exit rule ([plan](plan.md)), then fix the kit flaws the test found.
 - Phase 4, the rest: `/release`, deploy and smoke steps.
@@ -32,7 +32,6 @@ its own doc, linked from the item.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
-- Fix the two faults under Next before the push? Recommended: yes, then push and release 0.8.0.
 - Critic: rate the 7 apps in `evals/out/critic-rate/rate.md` before opening `evals/critic/`. Your ratings decide whether its verdict may ever block.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
@@ -40,7 +39,7 @@ its own doc, linked from the item.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
-- local_19635355 "devkit phase 5: guard hook and stop hook": the worker for the plan; finished the options and the challenger; idle.
+- local_19635355 "devkit phase 5: guard hook and stop hook": the worker for the plan; fixing the two faults.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk, likely left the idea doc edit; no longer in the session list.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
