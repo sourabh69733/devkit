@@ -73,11 +73,13 @@ sys.exit(0 if ok else "%s must have a name and a version" % sys.argv[1])
 }
 
 # Tests: the template gate's tests, the tests for the agents, the
-# /devkit:feature skill and the flow formats, and the tests for the hooks.
+# /devkit:feature skill and the flow formats, the tests for the hooks, and
+# those for the critic's browser.
 stage_tests() {
   step tests/run.sh
   step tests/kit.sh
   step tests/hooks.sh
+  step python3 -I tests/browser.py
   finish
 }
 

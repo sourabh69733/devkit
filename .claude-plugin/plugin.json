@@ -5,5 +5,11 @@
     "name": "Sourabh"
   },
   "license": "MIT",
-  "description": "A small shared kit that helps AI agents write good code and release fast, built around one project gate: scripts/check.sh."
+  "description": "A small shared kit that helps AI agents write good code and release fast, built around one project gate: scripts/check.sh.",
+  "mcpServers": {
+    "browser": {
+      "command": "python3",
+      "args": ["-I", "${CLAUDE_PLUGIN_ROOT}/scripts/browser.py"]
+    }
+  }
 }
