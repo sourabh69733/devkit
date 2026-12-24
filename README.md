@@ -186,7 +186,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `scripts/guard-files.sh`, `scripts/stop-check.sh` | The hook scripts; `scripts/hook-json.sh` reads and writes JSON for both |
 | `skills/stop-check/SKILL.md` | `/devkit:stop-check`: switches the stop hook off or on for one session, user-started only |
 | `tests/hooks.sh` | Tests for the hooks, no model needed |
-| `tests/browser.py` | Tests for the critic's browser, no model needed; 4 of 6 need Chrome |
+| `tests/browser.py` | Tests for the critic's browser, no model needed; 5 of 8 need Chrome |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
 | `evals/` | By-hand trials that call a model: the reviewer cases, the debugger, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, `/devkit:research`, the critic, the options and the challenge, the growth skills, the hooks |
 | `tests/run.sh` | Tests for the template gate and the growth files |
@@ -440,7 +440,9 @@ From the project's root, with devkit [installed](#install), type, for example:
 ```
 
 It says the lane and why. Then it shows a plain, a simpler and a bolder way to
-build it, with what each costs and gives up, and you pick one. It skips that for
+build it, with what each costs and gives up, and you pick one. It may recommend
+another way than you asked for, but says so, and then a plain "yes" does not
+pick it. It skips that for
 a bug fix, or when you already said which way. The planner writes a spec for
 your pick to `docs/specs/`, and the run waits for your yes. When the spec hangs on an outside fact, like an API's limit,
 it looks that up first. Then it writes the tests first, the code, runs the full

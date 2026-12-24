@@ -87,7 +87,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - The trial in `evals/critic/`, with 8 made-up web apps.
 - Options before the spec, and a challenge of the roadmap:
   - `docs/options.md`: what a plain, a simpler and a bolder way are, the formats, when there are no options, and the rule of the challenge. Copies are kept in step by `tests/kit.sh`.
-  - `/devkit:feature`, normal and risky lanes: the planner shows two or three ways to build the ask with what each costs, gives up and may do for the need's number, or says that only one way makes sense. You pick, then it writes the spec. Not for a bug fix, nor when the ask says which way. The spec has a new line, "Options", with the pick and what was left out.
+  - `/devkit:feature`, normal and risky lanes: the planner shows two or three ways to build the ask with what each costs, gives up and may do for the need's number, or says that only one way makes sense. You pick, then it writes the spec. Not for a bug fix, nor when the ask says which way. The spec has a new line, "Options", with the pick and what was left out. When the recommended way is not what was asked, the line "As asked" says so, and a bare "yes" does not pick it.
   - `/devkit:roadmap`: a second, fresh run of the architect challenges each item before your yes. The run that wrote the items no longer judges them. A plain yes takes no challenge.
   - The trial in `evals/options/`.
 

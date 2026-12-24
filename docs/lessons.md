@@ -23,6 +23,14 @@ The plan these entries name is
 
 ```text
 2026-12-25 | type: review
+What happened: for an ask for a page, the planner recommended a mail instead, and "yes" would have taken it, so the user would get no page (skills/feature/SKILL.md, agents/planner.md)
+Why: the trial asked if the recommended way is better, not if somebody who says "yes" gets what they asked for
+Fix: a line "As asked" says what the recommended way does not give, and a bare "yes" is no pick then; tested by test_catches_options_that_drifted in tests/kit.sh
+Status: open
+```
+
+```text
+2026-12-25 | type: review
 What happened: in the first real run of /devkit:roadmap with the challenge, a session on haiku told it in its own words and left out the line "Further" (skills/roadmap/SKILL.md)
 Why: the step said "word for word" but did not name the lines
 Fix: the step names them; tests/kit.sh sees that it still says so, tested by test_the_user_picks_between_options_and_challenges
