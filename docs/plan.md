@@ -70,6 +70,10 @@ Updated 2026-12-17.
   smallest fix. `/devkit:feature` runs it for a bug, and when the full check
   has failed 3 times. Defined in [debugging.md](debugging.md), with a trial in
   `evals/debugger/`.
+- Critic, added on 2026-12-24: built, not used on a real project yet. It uses a
+  running web app as its user and says if it is worth using, for
+  `/devkit:critic` and `/devkit:feature`. Its verdict only advises. Defined in
+  [critic.md](critic.md), with a trial in `evals/critic/`.
 - Phase 6: the reviewer test is done, with 20 known bugs and 20 caught. The rest
   is not started.
 
@@ -102,10 +106,10 @@ A feature with no way to measure it is a review blocker.
 
 Shared, in devkit (a Claude Code plugin, with its own version tags):
 
-- 7 agents: architect, debugger, planner, production, researcher, reviewer,
-  security
-- 7 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/research`,
-  `/release`, `/reading`
+- 8 agents: architect, critic, debugger, planner, production, researcher,
+  reviewer, security
+- 8 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/research`,
+  `/critic`, `/release`, `/reading`
 - 2 hooks: block edits to protected files, fast check on stop
 - Templates for the project files
 
@@ -146,11 +150,12 @@ Three lanes keep small changes cheap:
 | Lane | For | What it gets |
 |---|---|---|
 | Tiny | a typo, copy text, one small file | fast check only; for a landed bug, also a test first and a lesson |
-| Normal | a feature or a bug fix | spec you approve, tests first, fast and full check, reviewer |
+| Normal | a feature or a bug fix | spec you approve, tests first, fast and full check, reviewer; the critic, for a change users see in a web app that is running |
 | Risky | login, private data, sharing, payments, database changes | all of normal, plus the security agent |
 
 No agent has an edit tool. Only the debugger has a shell, for a scratch copy of
-the project, and only the researcher has web tools. The main session is the
+the project, and only the researcher has web tools. The critic has a test
+browser and nothing else, so it cannot read the code. The main session is the
 builder and writes agent drafts to disk. Two writers never touch the same files.
 
 ## Guards

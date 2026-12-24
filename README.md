@@ -41,12 +41,14 @@ bug, and logs the lesson.
 
 Shared, in this repo:
 
-- 7 agents: architect, debugger, planner, production, researcher, reviewer,
-  security (all built)
-- 7 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/research`,
-  `/release`, `/reading` (the first five are built, as the skills
-  `/devkit:roadmap`, `/devkit:feature`, `/devkit:production`, `/devkit:learn`
-  and `/devkit:research`)
+- 8 agents: architect, critic, debugger, planner, production, researcher,
+  reviewer, security (all built)
+- 8 commands: `/roadmap`, `/feature`, `/production`, `/learn`, `/research`,
+  `/critic`, `/release`, `/reading` (the first six are built, as the skills
+  `/devkit:roadmap`, `/devkit:feature`, `/devkit:production`, `/devkit:learn`,
+  `/devkit:research` and `/devkit:critic`)
+- A test browser for the critic, which reaches only local and test addresses
+  (built)
 - 2 hooks: block edits to protected files, fast check when the agent stops
   (both built, see [The hooks](#the-hooks))
 - Templates for the project files below (built for all but the deploy and
@@ -168,20 +170,24 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `docs/learning.md` | The lesson format, its types, and how a lesson becomes a rule |
 | `docs/research.md` | How facts from outside are looked up: the format, the rules, the cost cap |
 | `docs/debugging.md` | How the cause of a bug is found: the rules, the scratch copy, the report |
+| `docs/critic.md` | How a running web app is judged from the user's side: the rules, the verdicts, the browser |
 | `docs/lessons.md` | devkit's own lessons |
-| `agents/` | `architect`, `debugger`, `planner`, `production`, `researcher`, `reviewer`, `security`: none has an edit tool; only the debugger has a shell, for a scratch copy, and only the researcher has web tools |
+| `agents/` | `architect`, `critic`, `debugger`, `planner`, `production`, `researcher`, `reviewer`, `security`: none has an edit tool; only the debugger has a shell, for a scratch copy, only the researcher has web tools, and the critic has only the test browser, no files |
 | `skills/feature/SKILL.md` | `/devkit:feature`: lane, cause of a bug, spec, trace check, tests first, check, review |
 | `skills/feature/scratch-copy.sh` | Makes, compares and deletes the debugger's copy of the project |
 | `skills/roadmap/SKILL.md` | `/devkit:roadmap`: vision and needs you sign off, architecture, measure check, go-live items, roadmap |
 | `skills/production/SKILL.md` | `/devkit:production`: checks what is still missing to go live, user-started only |
 | `skills/learn/SKILL.md` | `/devkit:learn`: records a direction, and turns repeated lessons into rules you approve, user-started only |
 | `skills/research/SKILL.md` | `/devkit:research`: answers one question from outside sources, with a link for every claim, user-started only |
+| `skills/critic/SKILL.md` | `/devkit:critic`: the critic uses your running web app as its user and says if it is worth using, user-started only |
+| `scripts/browser.py` | The critic's browser: an MCP server that drives your installed Chrome with an empty profile, on local and test addresses only |
 | `hooks/hooks.json` | Turns on the two hooks: the guard for secret files and the fast check at the end of a turn |
 | `scripts/guard-files.sh`, `scripts/stop-check.sh` | The hook scripts; `scripts/hook-json.sh` reads and writes JSON for both |
 | `skills/stop-check/SKILL.md` | `/devkit:stop-check`: switches the stop hook off or on for one session, user-started only |
 | `tests/hooks.sh` | Tests for the hooks, no model needed |
+| `tests/browser.py` | Tests for the critic's browser, no model needed; 4 of 6 need Chrome |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
-| `evals/` | By-hand trials that call a model: the reviewer cases, the debugger, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, `/devkit:research`, the growth skills, the hooks |
+| `evals/` | By-hand trials that call a model: the reviewer cases, the debugger, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, `/devkit:research`, the critic, the growth skills, the hooks |
 | `tests/run.sh` | Tests for the template gate and the growth files |
 
 ```text
@@ -189,26 +195,28 @@ devkit/
   .claude-plugin/plugin.json, marketplace.json
   .github/workflows/check.yml
   agents/
-    architect.md, debugger.md, planner.md, production.md, researcher.md,
-      reviewer.md, security.md
+    architect.md, critic.md, debugger.md, planner.md, production.md,
+      researcher.md, reviewer.md, security.md
   docs/
     feature-flow.md, trace.md
     production.md
     learning.md, lessons.md
     research.md
     debugging.md
+    critic.md
     gate-contract.md
     growth.md
     plan.md, plan.html
   evals/
     run.sh, score.py, README.md
     reviewer/base/ and a folder for each case
-    debugger/, feature/, roadmap/, production/, learn/, research/, growth/,
-      hooks/
+    debugger/, feature/, roadmap/, production/, learn/, research/, critic/,
+      growth/, hooks/
   hooks/hooks.json
-  scripts/check.sh, guard-files.sh, stop-check.sh, hook-json.sh
+  scripts/check.sh, guard-files.sh, stop-check.sh, hook-json.sh, browser.py
   skills/feature/SKILL.md, roadmap/SKILL.md, production/SKILL.md
-  skills/learn/SKILL.md, research/SKILL.md, stop-check/SKILL.md
+  skills/learn/SKILL.md, research/SKILL.md, critic/SKILL.md
+  skills/stop-check/SKILL.md
   skills/brand/SKILL.md, reach/SKILL.md, feedback/SKILL.md
   templates/
     CLAUDE.md
@@ -391,6 +399,33 @@ data out of them, but a model does that, so do not count on it for a secret.
 The rules are in [docs/research.md](docs/research.md), the trial in
 [evals/research/README.md](evals/research/README.md).
 
+## Try /devkit:critic on a project
+
+For a web app that runs on your machine. With a need in `docs/needs.md`, or it
+asks you for one:
+
+```text
+/devkit:critic http://localhost:3000
+```
+
+An agent that knows only the need and the address uses the app in a browser, as
+the user you wrote down. It says whether the pain is gone, where that user would
+leave, and whether the app is average, with what it saw at each step. The
+verdict is `STANDS OUT`, `POOR` (rough, but with something of its own),
+`AVERAGE` or `NO VALUE`. If it cannot finish, it says so and gives no verdict.
+
+It only advises. `/devkit:feature` runs it too, after the reviews, for a change
+that users see. To let `AVERAGE` and `NO VALUE` stop a feature, put
+`Critic: blocks` in the project's `CLAUDE.md`. Its taste is not proven, so first
+see if you agree with it on a few of your own screens.
+
+It needs Chrome, Chromium or Edge, and python3, on macOS or Linux. The browser
+has an empty profile and reaches only `localhost`, `*.test` and the hosts you
+put in `DEVKIT_TEST_HOSTS`. Your own server can still send a real mail, so run
+the app with test settings. Mobile and desktop apps are not covered. The rules
+are in [docs/critic.md](docs/critic.md), the trial in
+[evals/critic/README.md](evals/critic/README.md).
+
 ## Try /devkit:feature on a project
 
 The project needs the three files from above, with a full check that passes.
@@ -445,8 +480,10 @@ tried yet.
 templates with no model: their frontmatter, read-only tools, the template
 fields and sign-off line, the marketplace file, the workflow, and that every copy of a
 format matches `docs/feature-flow.md`, `docs/trace.md`, `docs/production.md`,
-`docs/learning.md`, `docs/research.md` or `docs/debugging.md`. `tests/hooks.sh`, also
-run by the gate, feeds the two hooks the JSON Claude Code would send. The
+`docs/learning.md`, `docs/research.md`, `docs/debugging.md` or
+`docs/critic.md`. `tests/hooks.sh`, also run by the gate, feeds the two hooks
+the JSON Claude Code would send. `tests/browser.py` drives the critic's browser
+on a page it serves itself. The
 trials call a model, so they run only by hand: see [evals/README.md](evals/README.md),
 [evals/debugger/README.md](evals/debugger/README.md),
 [evals/feature/README.md](evals/feature/README.md),
@@ -454,6 +491,7 @@ trials call a model, so they run only by hand: see [evals/README.md](evals/READM
 [evals/production/README.md](evals/production/README.md),
 [evals/learn/README.md](evals/learn/README.md),
 [evals/research/README.md](evals/research/README.md),
+[evals/critic/README.md](evals/critic/README.md),
 [evals/growth/README.md](evals/growth/README.md) and
 [evals/hooks/README.md](evals/hooks/README.md).
 
