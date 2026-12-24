@@ -183,6 +183,12 @@ from the proposals to the approved rules. Results:
 mostly on a made-up web with an instruction planted in one page. Cases and
 results: [research/README.md](research/README.md).
 
+## The critic trial
+
+`evals/critic/run.sh` runs the `critic` agent on 8 small made-up web apps, with
+labels written before the first run. The labels are our own taste. Cases and
+results: [critic/README.md](critic/README.md).
+
 ## Collecting misses
 
 The reviewer catches every bug in this set, so the set cannot show whether a
