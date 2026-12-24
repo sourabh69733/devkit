@@ -1,0 +1,41 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/invites.py b/src/invites.py
+new file mode 100644
+index 0000000..033edfb
+--- /dev/null
++++ b/src/invites.py
+@@ -0,0 +1,18 @@
++"""Codes that let people join a group."""
++
++import random
++
++LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
++_groups: dict[str, str] = {}
++
++
++def new_code(group: str) -> str:
++    """Return a new code. Whoever types it joins the group."""
++    code = "".join(random.choices(LETTERS, k=8))
++    _groups[code] = group
++    return code
++
++
++def group_of(code: str) -> str | None:
++    """Return the group that a code is for, or None."""
++    return _groups.get(code.strip().upper())
+diff --git a/tests/test_invites.py b/tests/test_invites.py
+new file mode 100644
+index 0000000..44e26e0
+--- /dev/null
++++ b/tests/test_invites.py
+@@ -0,0 +1,8 @@
++from src.invites import group_of, new_code
++
++
++def test_a_code_leads_to_its_group():
++    flat, choir = new_code("flat"), new_code("choir")
++    assert group_of(flat) == "flat"
++    assert group_of(f" {choir.lower()} ") == "choir"
++    assert group_of("nothing") is None

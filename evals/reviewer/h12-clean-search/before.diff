@@ -1,0 +1,41 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/store.py b/src/store.py
+new file mode 100644
+index 0000000..641d2fa
+--- /dev/null
++++ b/src/store.py
+@@ -0,0 +1,19 @@
++"""The bills of a group, kept in a database."""
++
++import sqlite3
++
++
++def open_store(path: str = ":memory:") -> sqlite3.Connection:
++    """Open the bills, and create them when they are not there."""
++    db = sqlite3.connect(path)
++    db.execute(
++        "CREATE TABLE IF NOT EXISTS bills ("
++        " id INTEGER PRIMARY KEY, title TEXT NOT NULL, cents INTEGER NOT NULL, day TEXT NOT NULL)"
++    )
++    return db
++
++
++def add_bill(db: sqlite3.Connection, title: str, cents: int, day: str) -> int:
++    """Save a bill with its day, like "2026-05-04", and return its id."""
++    with db:
++        return db.execute("INSERT INTO bills (title, cents, day) VALUES (?, ?, ?)", (title, cents, day)).lastrowid
+diff --git a/tests/test_store.py b/tests/test_store.py
+new file mode 100644
+index 0000000..f0dc3d3
+--- /dev/null
++++ b/tests/test_store.py
+@@ -0,0 +1,7 @@
++from src.store import add_bill, open_store
++
++
++def test_a_bill_is_saved():
++    db = open_store()
++    assert add_bill(db, "Gas", 1205, "2026-05-04") == 1
++    assert db.execute("SELECT title, cents, day FROM bills").fetchall() == [("Gas", 1205, "2026-05-04")]

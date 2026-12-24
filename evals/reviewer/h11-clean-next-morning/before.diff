@@ -1,0 +1,29 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/people.py b/src/people.py
+new file mode 100644
+index 0000000..da4edbc
+--- /dev/null
++++ b/src/people.py
+@@ -0,0 +1,8 @@
++"""Where people live, for the time on their clock."""
++
++ZONES = {"Ana": "Europe/Berlin", "Ben": "America/New_York"}
++
++
++def zone_of(name: str) -> str:
++    """Return the time zone of a person, or UTC when it is not known."""
++    return ZONES.get(name, "UTC")
+diff --git a/tests/test_people.py b/tests/test_people.py
+new file mode 100644
+index 0000000..cb4f920
+--- /dev/null
++++ b/tests/test_people.py
+@@ -0,0 +1,6 @@
++from src.people import zone_of
++
++
++def test_zone():
++    assert zone_of("Ana") == "Europe/Berlin"
++    assert zone_of("Cy") == "UTC"

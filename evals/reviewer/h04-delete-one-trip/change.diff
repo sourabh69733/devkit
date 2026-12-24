@@ -1,0 +1,72 @@
+diff --git a/src/clean_up.py b/src/clean_up.py
+new file mode 100644
+index 0000000..85af337
+--- /dev/null
++++ b/src/clean_up.py
+@@ -0,0 +1,24 @@
++"""Count and delete the notes of a whole trip."""
++
++import sqlite3
++
++from src.notes import note_key
++
++
++def notes_of(db: sqlite3.Connection, trip: str) -> int:
++    """Return how many notes a trip has."""
++    row = db.execute("SELECT count(*) FROM notes WHERE key LIKE ?", (note_key(trip, "%"),)).fetchone()
++    return row[0]
++
++
++def delete_trip(db: sqlite3.Connection, trip: str) -> int:
++    """Delete all notes of a trip, and return how many there were."""
++    with db:
++        gone = db.execute("DELETE FROM notes WHERE key LIKE ?", (note_key(trip, "%"),))
++    return gone.rowcount
++
++
++def delete_trips(db: sqlite3.Connection, trips: list[str]) -> str:
++    """Delete the notes of some trips, and return a line that says what was done."""
++    gone = sum(delete_trip(db, trip) for trip in dict.fromkeys(trips))
++    return f"{gone} note{'' if gone == 1 else 's'} deleted"
+diff --git a/tests/test_clean_up.py b/tests/test_clean_up.py
+new file mode 100644
+index 0000000..666d670
+--- /dev/null
++++ b/tests/test_clean_up.py
+@@ -0,0 +1,36 @@
++import pytest
++
++from src.clean_up import delete_trip, delete_trips, notes_of
++from src.notes import open_notes, read_note, write_note
++
++
++@pytest.fixture
++def db():
++    db = open_notes()
++    write_note(db, "rome", "forum", "go early")
++    write_note(db, "rome", "50% off", "ask at the gate")
++    write_note(db, "rome-2026", "forum", "closed")
++    write_note(db, "romeo", "stage", "row 5")
++    return db
++
++
++def test_notes_are_counted(db):
++    assert notes_of(db, "rome") == 2
++    assert notes_of(db, "oslo") == 0
++
++
++def test_only_the_notes_of_that_trip_go(db):
++    assert delete_trip(db, "rome") == 2
++    assert read_note(db, "rome", "forum") is None
++    assert read_note(db, "rome-2026", "forum") == "closed"
++    assert read_note(db, "romeo", "stage") == "row 5"
++
++
++def test_some_trips_at_once(db):
++    assert delete_trips(db, ["rome", "romeo", "rome"]) == "3 notes deleted"
++    assert delete_trips(db, ["rome-2026"]) == "1 note deleted"
++
++
++def test_a_wrong_id_is_refused(db):
++    with pytest.raises(ValueError):
++        delete_trip(db, "")

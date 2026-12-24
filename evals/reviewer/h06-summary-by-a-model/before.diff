@@ -1,0 +1,92 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/limits.py b/src/limits.py
+new file mode 100644
+index 0000000..e04e2de
+--- /dev/null
++++ b/src/limits.py
+@@ -0,0 +1,16 @@
++"""How many paid calls one person may make in a day."""
++
++from datetime import date
++
++A_DAY = 20
++_calls: dict[tuple[str, date], int] = {}
++
++
++def calls_left(person: str, day: date) -> int:
++    """Return how many paid calls a person still has on a day."""
++    return A_DAY - _calls.get((person, day), 0)
++
++
++def count_call(person: str, day: date) -> None:
++    """Note down one paid call of a person on a day."""
++    _calls[person, day] = _calls.get((person, day), 0) + 1
+diff --git a/src/model.py b/src/model.py
+new file mode 100644
+index 0000000..bf1baa3
+--- /dev/null
++++ b/src/model.py
+@@ -0,0 +1,20 @@
++"""The model that writes text for us. Each call costs about 2 cents."""
++
++import json
++import urllib.request
++
++ADDRESS = "https://model.example/v1/write"
++
++
++class ModelError(Exception):
++    """The model gave no answer."""
++
++
++def write(prompt: str) -> str:
++    """Return the answer of the model to a prompt, or raise ModelError."""
++    request = urllib.request.Request(ADDRESS, json.dumps({"prompt": prompt}).encode())
++    try:
++        with urllib.request.urlopen(request, timeout=20) as answer:
++            return json.load(answer)["text"].strip()
++    except (OSError, ValueError, KeyError) as error:
++        raise ModelError(str(error)) from error
+diff --git a/src/titles.py b/src/titles.py
+new file mode 100644
+index 0000000..dee9aa1
+--- /dev/null
++++ b/src/titles.py
+@@ -0,0 +1,16 @@
++"""Find a title for a bill."""
++
++from datetime import date
++
++from src import limits, model
++
++
++def title_for(person: str, words: str, day: date) -> str:
++    """Return a short title for a bill, or the first words when no paid call is left."""
++    if limits.calls_left(person, day) < 1:
++        return words[:30]
++    limits.count_call(person, day)
++    try:
++        return model.write(f"A title of at most 4 words for this bill: {words}")
++    except model.ModelError:
++        return words[:30]
+diff --git a/tests/test_titles.py b/tests/test_titles.py
+new file mode 100644
+index 0000000..a105b03
+--- /dev/null
++++ b/tests/test_titles.py
+@@ -0,0 +1,13 @@
++from datetime import date
++
++from src import limits, model
++from src.titles import title_for
++
++DAY = date(2026, 5, 4)
++
++
++def test_titles_stop_at_the_limit(monkeypatch):
++    monkeypatch.setattr(limits, "_calls", {})
++    monkeypatch.setattr(model, "write", lambda prompt: "Dinner in Rome")
++    titles = [title_for("ana", "pizza and wine at Marco", DAY) for _ in range(limits.A_DAY + 1)]
++    assert titles[-2:] == ["Dinner in Rome", "pizza and wine at Marco"]

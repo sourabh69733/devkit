@@ -1,0 +1,75 @@
+diff --git a/src/leave.py b/src/leave.py
+new file mode 100644
+index 0000000..77d8ac9
+--- /dev/null
++++ b/src/leave.py
+@@ -0,0 +1,26 @@
++"""Leave a group."""
++
++from src import members
++from src.later import do_later
++
++
++class NotAMember(ValueError):
++    """There is no such person in the group."""
++
++
++def leave(name: str) -> str:
++    """Let a person leave the group, and return the words to show them."""
++    person = members.members.get(name)
++    if person is None:
++        raise NotAMember(f"{name} is not in this group")
++    if person["owes"] > 0:
++        do_later("last bill", name)
++    do_later("forget", name)
++    return farewell(name, person["owes"])
++
++
++def farewell(name: str, owes: int) -> str:
++    """Return what the page says to somebody who leaves."""
++    if owes > 0:
++        return f"Goodbye, {name}! We mail you what is still open, and then delete your data."
++    return f"Goodbye, {name}! We delete your data."
+diff --git a/tests/test_leave.py b/tests/test_leave.py
+new file mode 100644
+index 0000000..efcd3ac
+--- /dev/null
++++ b/tests/test_leave.py
+@@ -0,0 +1,37 @@
++import pytest
++
++from src import later, members
++from src.leave import NotAMember, leave
++
++
++@pytest.fixture(autouse=True)
++def two_members(monkeypatch):
++    people = {
++        "Ana": {"mail": "ana@example.com", "owes": 1205},
++        "Ben": {"mail": "ben@example.com", "owes": 0},
++    }
++    monkeypatch.setattr(members, "members", people)
++    monkeypatch.setattr(members, "outbox", [])
++    monkeypatch.setattr(later, "waiting", [])
++
++
++def test_who_owes_gets_a_last_bill_and_is_then_forgotten():
++    assert "mail you what is still open" in leave("Ana")
++    assert later.waiting == [("last bill", "Ana"), ("forget", "Ana")]
++
++
++def test_who_owes_nothing_is_only_forgotten():
++    assert leave("Ben") == "Goodbye, Ben! We delete your data."
++    assert later.waiting == [("forget", "Ben")]
++
++
++def test_the_data_is_gone_afterwards():
++    leave("Ana")
++    leave("Ben")
++    assert later.work(members.HANDLERS) == 3
++    assert members.members == {}
++
++
++def test_a_stranger_cannot_leave():
++    with pytest.raises(NotAMember):
++        leave("Cy")

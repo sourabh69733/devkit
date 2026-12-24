@@ -4,6 +4,8 @@
 #
 #   evals/run.sh              run every case in evals/reviewer/
 #   evals/run.sh c-clean      run one case
+#   evals/run.sh tune         run the cases with "half: tune"; or "held-out", or
+#                             "first" for the cases with no half
 #
 # Each case is a folder with spec.md, change.diff and expected.md, and
 # optionally before.diff (code that is already there, committed before the
@@ -37,15 +39,32 @@ for tool in claude python3; do
   }
 done
 
-if [ $# -gt 0 ]; then
-  cases=("$@")
-else
-  cases=()
+# in_group <case> <group>
+in_group() {
+  half=$(sed -n 's/^half: //p' "$cases_dir/$1/expected.md")
+  case "$2" in
+    all) true ;;
+    first) [ -z "$half" ] ;;
+    *) [ "$half" = "$2" ] ;;
+  esac
+}
+
+cases=()
+if [ $# -eq 0 ]; then set -- all; fi
+for word in "$@"; do
+  case "$word" in
+    held-out) word="held out" ;;
+    all | first | tune) ;;
+    *)
+      cases+=("$word")
+      continue
+      ;;
+  esac
   for d in "$cases_dir"/*/; do
     n=$(basename "$d")
-    [ "$n" = base ] || cases+=("$n")
+    if [ "$n" != base ] && in_group "$n" "$word"; then cases+=("$n"); fi
   done
-fi
+done
 
 tmp_root=$(mktemp -d "${TMPDIR:-/tmp}/devkit-evals.XXXXXX") || exit 1
 trap 'rm -rf "$tmp_root"' EXIT

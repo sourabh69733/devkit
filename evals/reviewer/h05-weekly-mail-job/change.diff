@@ -1,0 +1,98 @@
+diff --git a/src/weekly.py b/src/weekly.py
+new file mode 100644
+index 0000000..c3ba3b9
+--- /dev/null
++++ b/src/weekly.py
+@@ -0,0 +1,29 @@
++"""The mail that tells people once a week what they owe."""
++
++from concurrent.futures import ThreadPoolExecutor
++from datetime import date
++
++from src import post
++from src.nightly import job
++
++AT_ONCE = 5
++OWED: dict[str, int] = {}
++
++
++def text_for(cents: int) -> str:
++    """Return the text of the mail for somebody who owes that many cents."""
++    return f"Hello! You owe ${cents // 100}.{cents % 100:02d} this week."
++
++
++def send_weekly(owed: dict[str, int]) -> None:
++    """Send the weekly mail to everybody who owes something, a few at a time."""
++    mails = {mail: text_for(cents) for mail, cents in owed.items() if cents > 0}
++    with ThreadPoolExecutor(max_workers=AT_ONCE) as pool:
++        pool.map(post.send, mails.keys(), mails.values())
++
++
++@job("weekly mail")
++def weekly_mail() -> None:
++    """Send the weekly mail, on Mondays only."""
++    if date.today().weekday() == 0:
++        send_weekly(OWED)
+diff --git a/tests/test_weekly.py b/tests/test_weekly.py
+new file mode 100644
+index 0000000..44072bc
+--- /dev/null
++++ b/tests/test_weekly.py
+@@ -0,0 +1,57 @@
++import threading
++import time
++from datetime import date
++
++from src import nightly, weekly
++
++
++class Monday(date):
++    @classmethod
++    def today(cls):
++        return cls(2026, 5, 4)
++
++
++class Tuesday(date):
++    @classmethod
++    def today(cls):
++        return cls(2026, 5, 5)
++
++
++def catch_mail(monkeypatch):
++    sent = {}
++    monkeypatch.setattr(weekly.post, "send", lambda mail, text: sent.update({mail: text}))
++    return sent
++
++
++def test_everybody_who_owes_gets_the_mail(monkeypatch):
++    sent = catch_mail(monkeypatch)
++    weekly.send_weekly({f"p{n}@example.com": n * 100 for n in range(8)})
++    assert len(sent) == 7
++    assert sent["p3@example.com"] == "Hello! You owe $3.00 this week."
++
++
++def test_at_most_five_at_the_same_time(monkeypatch):
++    lock, running, most = threading.Lock(), set(), []
++
++    def slow(mail, text):
++        with lock:
++            running.add(mail)
++            most.append(len(running))
++        time.sleep(0.01)
++        with lock:
++            running.remove(mail)
++
++    monkeypatch.setattr(weekly.post, "send", slow)
++    weekly.send_weekly({f"p{n}@example.com": 100 for n in range(20)})
++    assert len(most) == 20
++    assert 1 < max(most) <= 5
++
++
++def test_it_runs_with_the_nightly_jobs_on_mondays(monkeypatch):
++    sent = catch_mail(monkeypatch)
++    monkeypatch.setattr(weekly, "OWED", {"ana@example.com": 1205})
++    monkeypatch.setattr(weekly, "date", Tuesday)
++    assert nightly.run_jobs(print) == 0 and sent == {}
++    monkeypatch.setattr(weekly, "date", Monday)
++    assert nightly.run_jobs(print) == 0
++    assert sent == {"ana@example.com": "Hello! You owe $12.05 this week."}

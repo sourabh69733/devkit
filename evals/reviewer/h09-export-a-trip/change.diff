@@ -1,0 +1,73 @@
+diff --git a/src/export.py b/src/export.py
+new file mode 100644
+index 0000000..1c71e9c
+--- /dev/null
++++ b/src/export.py
+@@ -0,0 +1,29 @@
++"""Save the bills of a trip as a table that a spreadsheet opens."""
++
++import csv
++from pathlib import Path
++
++from src.names import file_name
++
++HEAD = ["title", "paid by", "amount"]
++
++
++def amount(cents: int) -> str:
++    """Return an amount in cents with a point, like "12.50"."""
++    return f"{cents // 100}.{cents % 100:02d}"
++
++
++def export_trip(folder: Path, trip: str, year: int, bills: list[tuple[str, str, int]]) -> Path:
++    """Save the bills of a trip in a folder, and return the path of the file."""
++    folder.mkdir(parents=True, exist_ok=True)
++    path = (folder / file_name(trip, year)).with_suffix(".csv")
++    with path.open("w", newline="", encoding="utf-8") as file:
++        table = csv.writer(file)
++        table.writerow(HEAD)
++        table.writerows([title, person, amount(cents)] for title, person, cents in bills)
++    return path
++
++
++def export_all(folder: Path, trips: dict[tuple[str, int], list[tuple[str, str, int]]]) -> list[Path]:
++    """Save every trip, by name and year, and return the paths."""
++    return [export_trip(folder, trip, year, bills) for (trip, year), bills in sorted(trips.items())]
+diff --git a/tests/test_export.py b/tests/test_export.py
+new file mode 100644
+index 0000000..cffd3c0
+--- /dev/null
++++ b/tests/test_export.py
+@@ -0,0 +1,32 @@
++import csv
++
++from src.export import amount, export_all, export_trip
++
++BILLS = [("Lift, 3 days", "Ana", 12000), ("Soup", "Ben", 850)]
++
++
++def rows(path):
++    with path.open(newline="", encoding="utf-8") as file:
++        return list(csv.reader(file))
++
++
++def test_amount_has_two_places():
++    assert amount(1205) == "12.05"
++
++
++def test_a_trip_is_saved_as_a_table(tmp_path):
++    path = export_trip(tmp_path / "new", "Ski week!", 2026, BILLS)
++    assert path.parent == tmp_path / "new"
++    assert path.suffix == ".csv"
++    assert rows(path) == [["title", "paid by", "amount"], ["Lift, 3 days", "Ana", "120.00"], ["Soup", "Ben", "8.50"]]
++
++
++def test_a_second_export_takes_the_place_of_the_first(tmp_path):
++    export_trip(tmp_path, "Ski week!", 2026, BILLS)
++    path = export_trip(tmp_path, "Ski week!", 2026, BILLS[:1])
++    assert len(rows(path)) == 2
++
++
++def test_every_trip_is_saved(tmp_path):
++    paths = export_all(tmp_path, {("Rome", 2026): BILLS, ("Ski week!", 2026): BILLS[:1]})
++    assert [len(rows(path)) for path in paths] == [3, 2]

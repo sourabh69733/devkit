@@ -1,0 +1,73 @@
+diff --git a/src/turns.py b/src/turns.py
+new file mode 100644
+index 0000000..60e39bc
+--- /dev/null
++++ b/src/turns.py
+@@ -0,0 +1,27 @@
++"""Who cooks on which day of a week."""
++
++import random
++from datetime import date, timedelta
++
++DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
++
++
++def monday_of(day: date) -> date:
++    """Return the Monday of the week that a day is in."""
++    return day - timedelta(days=day.weekday())
++
++
++def cooks(people: list[str], day: date) -> dict[str, str]:
++    """Return who cooks on each day of that week, in an order that is new each week."""
++    if not people:
++        raise ValueError("a plan needs at least one person")
++    order = sorted(people)
++    random.seed(monday_of(day).isoformat())
++    random.shuffle(order)
++    return {name: order[number % len(order)] for number, name in enumerate(DAYS)}
++
++
++def plan(people: list[str], day: date) -> str:
++    """Return the plan of a week as text, a line for each day."""
++    lines = [f"{name}  {person}" for name, person in cooks(people, day).items()]
++    return "\n".join([f"Week of {monday_of(day):%d.%m.%Y}", *lines])
+diff --git a/tests/test_turns.py b/tests/test_turns.py
+new file mode 100644
+index 0000000..ca0999f
+--- /dev/null
++++ b/tests/test_turns.py
+@@ -0,0 +1,34 @@
++from datetime import date, timedelta
++
++import pytest
++
++from src.turns import DAYS, cooks, plan
++
++PEOPLE = ["Vera", "Ben", "Ana", "Cy"]
++MONDAY = date(2026, 5, 4)
++
++
++def test_everybody_sees_the_same_plan_all_week():
++    plans = [cooks(people, MONDAY + timedelta(days=n)) for n in range(7) for people in (PEOPLE, PEOPLE[::-1])]
++    assert all(each == plans[0] for each in plans)
++
++
++def test_turns_are_shared_out():
++    turns = list(cooks(PEOPLE, MONDAY).values())
++    assert len(turns) == 7
++    assert {turns.count(person) for person in PEOPLE} == {1, 2}
++
++
++def test_the_order_changes_from_week_to_week():
++    orders = {tuple(cooks(PEOPLE, MONDAY + timedelta(weeks=n)).values()) for n in range(10)}
++    assert len(orders) > 3
++
++
++def test_nobody_to_cook():
++    with pytest.raises(ValueError):
++        cooks([], MONDAY)
++
++
++def test_the_plan_as_text():
++    lines = plan(["Ana"], MONDAY + timedelta(days=3)).split("\n")
++    assert lines == ["Week of 04.05.2026", *(f"{day}  Ana" for day in DAYS)]

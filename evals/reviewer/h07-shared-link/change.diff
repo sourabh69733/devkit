@@ -1,0 +1,80 @@
+diff --git a/src/shared.py b/src/shared.py
+new file mode 100644
+index 0000000..4aca778
+--- /dev/null
++++ b/src/shared.py
+@@ -0,0 +1,33 @@
++"""Show a bill to somebody who has a link to it."""
++
++import hmac
++import time
++
++from src.links import signature
++
++
++class LinkError(ValueError):
++    """A link that does not work, with the words to show."""
++
++
++def bill_of(token: str, key: bytes) -> int:
++    """Return the number of the bill that a token is for, or raise LinkError."""
++    text, _, given = token.rpartition(".")
++    if not hmac.compare_digest(given.encode(), signature(text, key).encode()):
++        raise LinkError("This link is not right.")
++    bill, ends = text.split(".")
++    if int(ends) < time.time():
++        raise LinkError("This link is too old. Ask for a new one.")
++    return int(bill)
++
++
++def shared_page(token: str, key: bytes, bills: dict[int, tuple[str, int]]) -> str:
++    """Return the page for a link: the bill, or why it cannot be shown."""
++    try:
++        number = bill_of(token, key)
++    except LinkError as error:
++        return str(error)
++    if number not in bills:
++        return "This bill is gone."
++    title, cents = bills[number]
++    return f"{title}: ${cents // 100}.{cents % 100:02d}"
+diff --git a/tests/test_shared.py b/tests/test_shared.py
+new file mode 100644
+index 0000000..e80ca05
+--- /dev/null
++++ b/tests/test_shared.py
+@@ -0,0 +1,35 @@
++import time
++
++import pytest
++
++from src.links import make_token, signature
++from src.shared import LinkError, bill_of, shared_page
++
++KEY = b"a key for the tests"
++BILLS = {7: ("Gas", 1205)}
++
++
++def token_that_ends(when):
++    text = f"7.{int(when)}"
++    return f"{text}.{signature(text, KEY)}"
++
++
++def test_a_link_shows_its_bill():
++    assert bill_of(make_token(7, KEY), KEY) == 7
++    assert shared_page(make_token(7, KEY), KEY, BILLS) == "Gas: $12.05"
++
++
++def test_an_old_link_is_refused():
++    with pytest.raises(LinkError, match="too old"):
++        bill_of(token_that_ends(time.time() - 60), KEY)
++    assert "too old" in shared_page(token_that_ends(time.time() - 60), KEY, BILLS)
++
++
++@pytest.mark.parametrize("token", ["", "7", "7.1.x", "8" + make_token(7, KEY)[1:], make_token(7, b"other")])
++def test_a_link_that_we_did_not_make_is_refused(token):
++    with pytest.raises(LinkError, match="not right"):
++        bill_of(token, KEY)
++
++
++def test_a_bill_that_is_gone():
++    assert shared_page(make_token(9, KEY), KEY, BILLS) == "This bill is gone."

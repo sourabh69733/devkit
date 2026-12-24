@@ -1,0 +1,88 @@
+diff --git a/src/hire.py b/src/hire.py
+new file mode 100644
+index 0000000..8caa84f
+--- /dev/null
++++ b/src/hire.py
+@@ -0,0 +1,36 @@
++"""What the hire of a bike costs."""
++
++from datetime import datetime, timedelta
++
++from src.stations import station_time
++
++HOUR_CENTS = 350
++FREE = timedelta(minutes=10)
++HOUR = timedelta(hours=1)
++
++
++def price(start: datetime, end: datetime) -> int:
++    """Return the cents for a hire: each hour that has begun, or 0 for a very short one."""
++    length = end - start
++    if length < timedelta(0):
++        raise ValueError("a bike cannot come back before it was picked up")
++    if length <= FREE:
++        return 0
++    return -(-length // HOUR) * HOUR_CENTS
++
++
++def money(cents: int) -> str:
++    """Return an amount in cents as euros, like "3.50 EUR"."""
++    return f"{cents // 100}.{cents % 100:02d} EUR"
++
++
++def receipt(picked_up: tuple[str, str], brought_back: tuple[str, str]) -> str:
++    """Return the receipt for a hire, from the station and the time of each end."""
++    start, end = station_time(*picked_up), station_time(*brought_back)
++    return "\n".join(
++        [
++            f"From {picked_up[0]}, {start:%d.%m. %H:%M}",
++            f"To {brought_back[0]}, {end:%d.%m. %H:%M}",
++            f"Price: {money(price(start, end))}",
++        ]
++    )
+diff --git a/tests/test_hire.py b/tests/test_hire.py
+new file mode 100644
+index 0000000..31f9c0e
+--- /dev/null
++++ b/tests/test_hire.py
+@@ -0,0 +1,40 @@
++import pytest
++
++from src.hire import money, price, receipt
++from src.stations import station_time
++
++
++def hire(start, end, to="Markt"):
++    return price(station_time("Hafen", start), station_time(to, end))
++
++
++def test_each_hour_that_has_begun_is_paid():
++    assert hire("2026-05-04 09:00", "2026-05-04 10:00") == 350
++    assert hire("2026-05-04 09:00", "2026-05-04 10:01") == 700
++
++
++def test_a_hire_over_night():
++    assert hire("2026-05-04 22:00", "2026-05-05 08:00") == 3500
++
++
++def test_ten_minutes_are_free():
++    assert hire("2026-05-04 09:00", "2026-05-04 09:10") == 0
++    assert hire("2026-05-04 09:00", "2026-05-04 09:11") == 350
++
++
++def test_the_other_station_may_have_another_clock():
++    assert hire("2026-05-04 09:00", "2026-05-04 09:00", to="Ribeira") == 350
++
++
++def test_an_end_before_the_start_is_refused():
++    with pytest.raises(ValueError):
++        hire("2026-05-04 09:00", "2026-05-04 08:59")
++
++
++def test_receipt():
++    assert money(1205) == "12.05 EUR"
++    assert receipt(("Hafen", "2026-05-04 09:00"), ("Markt", "2026-05-04 10:30")).split("\n") == [
++        "From Hafen, 04.05. 09:00",
++        "To Markt, 04.05. 10:30",
++        "Price: 7.00 EUR",
++    ]

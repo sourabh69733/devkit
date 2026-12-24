@@ -20,6 +20,7 @@ expected.md starts with these fields. The first two are always there:
     at:       the lines that are right for it, like "src/a.py:3-9, src/b.py:4"
     level:    the lowest level that is right for it
     also:     a regex for other blockers that are right too
+    half:     tune or held out, for the harder cases; not read here
 """
 
 import re

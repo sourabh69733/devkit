@@ -1,0 +1,82 @@
+diff --git a/src/search.py b/src/search.py
+new file mode 100644
+index 0000000..3d2f835
+--- /dev/null
++++ b/src/search.py
+@@ -0,0 +1,27 @@
++"""Find bills by words in the title."""
++
++import sqlite3
++
++ORDERS = {
++    "newest": "day DESC, id DESC",
++    "largest": "cents DESC, id",
++    "title": "title COLLATE NOCASE, id",
++}
++
++
++def as_pattern(words: str) -> str:
++    """Return a LIKE pattern that finds these words anywhere, with \\ as the escape sign."""
++    for sign in ("\\", "%", "_"):
++        words = words.replace(sign, "\\" + sign)
++    return f"%{words}%"
++
++
++def find_bills(db: sqlite3.Connection, words: str, order: str = "newest") -> list[tuple[str, int]]:
++    """Return (title, cents) of the bills with these words, in one of the ORDERS."""
++    if order not in ORDERS:
++        raise ValueError(f"no such order: {order!r}")
++    rows = db.execute(
++        f"SELECT title, cents FROM bills WHERE title LIKE ? ESCAPE '\\' ORDER BY {ORDERS[order]}",
++        (as_pattern(words.strip()),),
++    )
++    return rows.fetchall()
+diff --git a/tests/test_search.py b/tests/test_search.py
+new file mode 100644
+index 0000000..7638ca0
+--- /dev/null
++++ b/tests/test_search.py
+@@ -0,0 +1,43 @@
++import pytest
++
++from src.search import find_bills
++from src.store import add_bill, open_store
++
++
++@pytest.fixture
++def db():
++    db = open_store()
++    add_bill(db, "Gas", 1205, "2026-05-04")
++    add_bill(db, "gas for the boat", 8000, "2026-05-02")
++    add_bill(db, "50% off_season\\fee", 300, "2026-05-03")
++    return db
++
++
++def titles(db, *args):
++    return [title for title, _ in find_bills(db, *args)]
++
++
++def test_words_are_found_in_any_case(db):
++    assert find_bills(db, " GAS ") == [("Gas", 1205), ("gas for the boat", 8000)]
++    assert titles(db, "bus") == []
++
++
++def test_no_words_find_all(db):
++    assert len(find_bills(db, "")) == 3
++
++
++@pytest.mark.parametrize("sign", ["%", "_", "\\", "0% o", "n\\f"])
++def test_signs_are_only_signs(db, sign):
++    assert titles(db, sign) == ["50% off_season\\fee"]
++
++
++def test_orders(db):
++    assert titles(db, "", "newest") == ["Gas", "50% off_season\\fee", "gas for the boat"]
++    assert titles(db, "", "largest") == ["gas for the boat", "Gas", "50% off_season\\fee"]
++    assert titles(db, "", "title") == ["50% off_season\\fee", "Gas", "gas for the boat"]
++
++
++@pytest.mark.parametrize("order", ["", "id; DROP TABLE bills"])
++def test_another_order_is_refused(db, order):
++    with pytest.raises(ValueError):
++        titles(db, "", order)

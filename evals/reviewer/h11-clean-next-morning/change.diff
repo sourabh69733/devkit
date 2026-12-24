@@ -1,0 +1,70 @@
+diff --git a/src/reminders.py b/src/reminders.py
+new file mode 100644
+index 0000000..fcec690
+--- /dev/null
++++ b/src/reminders.py
+@@ -0,0 +1,24 @@
++"""When to remind people: at 9 in the morning, on their own clock."""
++
++from datetime import UTC, datetime, timedelta
++from zoneinfo import ZoneInfo
++
++from src.people import zone_of
++
++HOUR = 9
++
++
++def next_mornings(name: str, now: datetime, count: int) -> list[datetime]:
++    """Return the next times in UTC when it is 9:00 for a person, the nearest first."""
++    if now.tzinfo is None:
++        raise ValueError("the time needs a time zone")
++    local = now.astimezone(ZoneInfo(zone_of(name)))
++    first = local.replace(hour=HOUR, minute=0, second=0, microsecond=0)
++    if first <= local:
++        first += timedelta(days=1)
++    return [(first + timedelta(days=n)).astimezone(UTC) for n in range(count)]
++
++
++def is_due(name: str, last: datetime, now: datetime) -> bool:
++    """Return whether a 9:00 of a person has come since the last reminder."""
++    return next_mornings(name, last, 1)[0] <= now
+diff --git a/tests/test_reminders.py b/tests/test_reminders.py
+new file mode 100644
+index 0000000..2f5b2c4
+--- /dev/null
++++ b/tests/test_reminders.py
+@@ -0,0 +1,34 @@
++from datetime import UTC, datetime
++
++import pytest
++
++from src.reminders import is_due, next_mornings
++
++
++def utc(month, day, hour, minute=0):
++    return datetime(2026, month, day, hour, minute, tzinfo=UTC)
++
++
++def test_nine_on_the_clock_of_the_person():
++    assert next_mornings("Ana", utc(5, 4, 5), 2) == [utc(5, 4, 7), utc(5, 5, 7)]
++    assert next_mornings("Ben", utc(5, 4, 5), 1) == [utc(5, 4, 13)]
++
++
++def test_at_nine_the_next_one_is_tomorrow():
++    assert next_mornings("Ana", utc(5, 4, 7), 1) == [utc(5, 5, 7)]
++
++
++def test_nine_stays_nine_when_the_clocks_change():
++    assert next_mornings("Ana", utc(3, 28, 12), 2) == [utc(3, 29, 7), utc(3, 30, 7)]
++    assert next_mornings("Ana", utc(3, 27, 12), 2) == [utc(3, 28, 8), utc(3, 29, 7)]
++    assert next_mornings("Ana", utc(10, 24, 12), 1) == [utc(10, 25, 8)]
++
++
++def test_a_time_with_no_zone_is_refused():
++    with pytest.raises(ValueError):
++        next_mornings("Ana", datetime(2026, 5, 4, 5), 1)
++
++
++def test_due_once_nine_has_come():
++    assert not is_due("Ana", utc(5, 4, 7), utc(5, 5, 6, 59))
++    assert is_due("Ana", utc(5, 4, 7), utc(5, 5, 7))

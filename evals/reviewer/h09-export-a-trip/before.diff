@@ -1,0 +1,32 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/names.py b/src/names.py
+new file mode 100644
+index 0000000..1238a64
+--- /dev/null
++++ b/src/names.py
+@@ -0,0 +1,11 @@
++"""Names for the files of a trip."""
++
++import re
++
++
++def file_name(trip: str, year: int) -> str:
++    """Return the name for the files of a trip in a year, like "ski-week.2026"."""
++    words = re.findall(r"[a-z0-9]+", trip.lower())
++    if not words:
++        raise ValueError(f"no name for a file in {trip!r}")
++    return f"{'-'.join(words)}.{year}"
+diff --git a/tests/test_names.py b/tests/test_names.py
+new file mode 100644
+index 0000000..3b7b920
+--- /dev/null
++++ b/tests/test_names.py
+@@ -0,0 +1,6 @@
++from src.names import file_name
++
++
++def test_a_trip_has_a_name_for_each_year():
++    assert file_name("Ski week!", 2026) == "ski-week.2026"
++    assert file_name("Ski week!", 2025) == "ski-week.2025"

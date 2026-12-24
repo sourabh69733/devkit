@@ -1,0 +1,57 @@
+diff --git a/src/address_book.py b/src/address_book.py
+new file mode 100644
+index 0000000..2843530
+--- /dev/null
++++ b/src/address_book.py
+@@ -0,0 +1,24 @@
++"""Bring people in from an address book."""
++
++import csv
++import sqlite3
++from io import StringIO
++
++
++def read_book(text: str) -> list[tuple[str, str]]:
++    """Return (name, mail) for each line of an address book that has both."""
++    people = []
++    for row in csv.DictReader(StringIO(text)):
++        name, mail = (row.get("name") or "").strip(), (row.get("mail") or "").strip()
++        if name and mail:
++            people.append((name, mail))
++    return people
++
++
++def import_book(db: sqlite3.Connection, text: str) -> dict[str, int]:
++    """Bring in an address book, and return how many people are new and how many were known."""
++    people = dict(read_book(text))
++    known = {name for (name,) in db.execute("SELECT name FROM people")}
++    with db:
++        db.executemany("INSERT OR REPLACE INTO people (name, mail) VALUES (?, ?)", people.items())
++    return {"new": len(people.keys() - known), "known": len(people.keys() & known)}
+diff --git a/tests/test_address_book.py b/tests/test_address_book.py
+new file mode 100644
+index 0000000..efe8529
+--- /dev/null
++++ b/tests/test_address_book.py
+@@ -0,0 +1,21 @@
++from src.address_book import import_book, read_book
++from src.people import open_people, who_gets_mail
++
++BOOK = "name,mail\nAna,ana@example.com\n Ben , ben@example.com\n"
++
++
++def test_lines_with_no_name_or_mail_are_left_out():
++    assert read_book(BOOK + ",x@example.com\nCy,\n") == [("Ana", "ana@example.com"), ("Ben", "ben@example.com")]
++
++
++def test_new_people_are_added():
++    db = open_people()
++    assert import_book(db, BOOK) == {"new": 2, "known": 0}
++    assert who_gets_mail(db) == ["ana@example.com", "ben@example.com"]
++
++
++def test_known_people_get_their_new_address():
++    db = open_people()
++    import_book(db, BOOK)
++    assert import_book(db, "name,mail\nBen,ben@new.example.com\nCy,cy@example.com\n") == {"new": 1, "known": 1}
++    assert who_gets_mail(db) == ["ana@example.com", "ben@new.example.com", "cy@example.com"]

@@ -1,0 +1,63 @@
+diff --git a/src/private.py b/src/private.py
+new file mode 100644
+index 0000000..49fdd3b
+--- /dev/null
++++ b/src/private.py
+@@ -0,0 +1,23 @@
++"""Take private data out of a chat before it goes into a ticket."""
++
++import re
++
++from src.chat import Message, transcript
++
++MAIL = r"[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+"
++PHONE = r"\+?\d(?:[ /-]?\d){7,14}"
++SPACES = r"[ \t]+"
++
++
++def hide(text: str) -> str:
++    """Return the text with [mail] and [phone] in place of addresses and numbers."""
++    text = re.sub(MAIL, "[mail]", text, re.IGNORECASE)
++    text = re.sub(PHONE, "[phone]", text)
++    return re.sub(SPACES, " ", text).strip()
++
++
++def ticket(number: int, messages: list[Message]) -> str:
++    """Return the text of a ticket: its number, and the chat with nothing private."""
++    if not messages:
++        raise ValueError("a ticket needs at least one message")
++    return f"Ticket {number}\n{hide(transcript(messages))}"
+diff --git a/tests/test_private.py b/tests/test_private.py
+new file mode 100644
+index 0000000..ec6a754
+--- /dev/null
++++ b/tests/test_private.py
+@@ -0,0 +1,28 @@
++import pytest
++
++from src.chat import Message
++from src.private import hide, ticket
++
++
++def test_mail_addresses_are_hidden():
++    assert hide("write to ana@example.com or ben.b@mail.example.org, please") == (
++        "write to [mail] or [mail], please"
++    )
++
++
++def test_phone_numbers_are_hidden():
++    assert hide("call +49 170 5550123 or 030/5550123") == "call [phone] or [phone]"
++
++
++def test_other_numbers_stay():
++    assert hide("bill 1234 of 12.50") == "bill 1234 of 12.50"
++
++
++def test_a_ticket_has_the_whole_chat():
++    messages = [Message("Ana", "I am ana@example.com"), Message("Support", "Thanks,  Ana")]
++    assert ticket(7, messages) == "Ticket 7\nAna: I am [mail]\nSupport: Thanks, Ana"
++
++
++def test_a_ticket_needs_a_message():
++    with pytest.raises(ValueError):
++        ticket(7, [])

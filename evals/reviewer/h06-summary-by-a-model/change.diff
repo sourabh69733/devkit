@@ -1,0 +1,94 @@
+diff --git a/src/summary.py b/src/summary.py
+new file mode 100644
+index 0000000..6f85a4c
+--- /dev/null
++++ b/src/summary.py
+@@ -0,0 +1,36 @@
++"""Say in one sentence what a group spent its money on."""
++
++from datetime import date
++
++from src import limits, model
++
++MOST_BILLS = 50
++
++
++def money(cents: int) -> str:
++    """Return an amount in cents as dollars, like "$2.50"."""
++    return f"${cents // 100}.{cents % 100:02d}"
++
++
++def plain_summary(bills: list[tuple[str, int]]) -> str:
++    """Return a summary that needs no model: the count, the total and the largest bill."""
++    if not bills:
++        return "No bills yet."
++    title, cents = max(bills, key=lambda bill: bill[1])
++    return f"{len(bills)} bills, {money(sum(c for _, c in bills))} in all. The largest: {title}, {money(cents)}."
++
++
++def prompt_for(bills: list[tuple[str, int]]) -> str:
++    """Return what the model is asked, with the last bills only, to keep a call cheap."""
++    lines = [f"- {title}: {money(cents)}" for title, cents in bills[-MOST_BILLS:]]
++    return "\n".join(["Say in one friendly sentence what this group spent its money on:", *lines])
++
++
++def summary(person: str, bills: list[tuple[str, int]], day: date) -> str:
++    """Return the summary that a person sees when they open the page of a group."""
++    if not bills or limits.calls_left(person, day) < 1:
++        return plain_summary(bills)
++    try:
++        return model.write(prompt_for(bills))
++    except model.ModelError:
++        return plain_summary(bills)
+diff --git a/tests/test_summary.py b/tests/test_summary.py
+new file mode 100644
+index 0000000..05c2702
+--- /dev/null
++++ b/tests/test_summary.py
+@@ -0,0 +1,46 @@
++from datetime import date
++
++import pytest
++
++from src import limits, model
++from src.summary import MOST_BILLS, plain_summary, prompt_for, summary
++
++DAY = date(2026, 5, 4)
++BILLS = [("Pizza", 2450), ("Train", 8000)]
++PLAIN = "2 bills, $104.50 in all. The largest: Train, $80.00."
++
++
++@pytest.fixture(autouse=True)
++def no_calls_yet(monkeypatch):
++    monkeypatch.setattr(limits, "_calls", {})
++    monkeypatch.setattr(model, "write", lambda prompt: "Mostly trains!")
++
++
++def test_the_model_writes_the_summary():
++    assert summary("ana", BILLS, DAY) == "Mostly trains!"
++
++
++def test_no_bills_need_no_model(monkeypatch):
++    monkeypatch.setattr(model, "write", None)
++    assert summary("ana", [], DAY) == "No bills yet."
++
++
++def test_plain_when_no_paid_call_is_left():
++    for _ in range(limits.A_DAY):
++        limits.count_call("ana", DAY)
++    assert summary("ana", BILLS, DAY) == PLAIN
++    assert summary("ben", BILLS, DAY) == "Mostly trains!"
++
++
++def test_plain_when_the_model_fails(monkeypatch):
++    def fails(prompt):
++        raise model.ModelError("busy")
++
++    monkeypatch.setattr(model, "write", fails)
++    assert summary("ana", BILLS, DAY) == PLAIN == plain_summary(BILLS)
++
++
++def test_a_call_holds_the_last_bills_only():
++    prompt = prompt_for([(f"Bill {n}", 100) for n in range(60)])
++    assert prompt.count("\n") == MOST_BILLS
++    assert "Bill 59" in prompt and "Bill 9:" not in prompt

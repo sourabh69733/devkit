@@ -1,0 +1,36 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/chat.py b/src/chat.py
+new file mode 100644
+index 0000000..a0cfdb1
+--- /dev/null
++++ b/src/chat.py
+@@ -0,0 +1,16 @@
++"""The chat between a person and our support."""
++
++from dataclasses import dataclass
++
++
++@dataclass(frozen=True)
++class Message:
++    """One message: who wrote it, and its text."""
++
++    author: str
++    text: str
++
++
++def transcript(messages: list[Message]) -> str:
++    """Return a whole chat as text, a line for each message."""
++    return "\n".join(f"{message.author}: {message.text}" for message in messages)
+diff --git a/tests/test_chat.py b/tests/test_chat.py
+new file mode 100644
+index 0000000..dc3430f
+--- /dev/null
++++ b/tests/test_chat.py
+@@ -0,0 +1,5 @@
++from src.chat import Message, transcript
++
++
++def test_a_line_for_each_message():
++    assert transcript([Message("Ana", "Hi"), Message("Support", "Hello")]) == "Ana: Hi\nSupport: Hello"

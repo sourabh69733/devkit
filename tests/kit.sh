@@ -881,7 +881,18 @@ test_review_cases_are_whole() {
       if [ -f "$d/before.diff" ]; then git apply "$d/before.diff" || exit 1; fi
       git apply "$d/change.diff"
     ) >/dev/null 2>&1 || oops "$c: its diffs do not apply"
-    if [ "$(sed -n 's/^expect: //p' "$d/expected.md")" = PASS ]; then
+    want=$(sed -n 's/^expect: //p' "$d/expected.md")
+    # A probe runs the changed code: it fails on a bug and passes on a clean
+    # change, so a case is not a matter of opinion.
+    if [ -f "$d/probe.py" ]; then
+      sed -n 's/^half: //p' "$d/expected.md" | grep -qxE 'tune|held out' || oops "$c: it is in no half"
+      if (cd "$p" && PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$p" python3 "$d/probe.py" >"$p.probe" 2>&1); then got=PASS; else got=BLOCKED; fi
+      [ "$got" = "$want" ] || oops "$c: the probe says $got: $(tail -n 1 "$p.probe")"
+      if [ "$got" = BLOCKED ]; then
+        tail -n 1 "$p.probe" | grep -q '^AssertionError' || oops "$c: the probe did not run: $(tail -n 1 "$p.probe")"
+      fi
+    fi
+    if [ "$want" = PASS ]; then
       clean=$((clean + 1))
       continue
     fi

@@ -1,0 +1,79 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/nightly.py b/src/nightly.py
+new file mode 100644
+index 0000000..885d85c
+--- /dev/null
++++ b/src/nightly.py
+@@ -0,0 +1,27 @@
++"""The jobs that run every night."""
++
++from collections.abc import Callable
++
++JOBS: dict[str, Callable[[], None]] = {}
++
++
++def job(name: str) -> Callable:
++    """Add a function to the nightly jobs under a name."""
++
++    def add(function: Callable[[], None]) -> Callable[[], None]:
++        JOBS[name] = function
++        return function
++
++    return add
++
++
++def run_jobs(tell_owner: Callable[[str], None]) -> int:
++    """Run every job, tell the owner about each one that raises, and return how many did."""
++    failed = 0
++    for name, function in JOBS.items():
++        try:
++            function()
++        except Exception as error:
++            failed += 1
++            tell_owner(f"The job {name} failed: {error}")
++    return failed
+diff --git a/src/post.py b/src/post.py
+new file mode 100644
+index 0000000..6446bee
+--- /dev/null
++++ b/src/post.py
+@@ -0,0 +1,20 @@
++"""Send mail through the post service."""
++
++import json
++import urllib.request
++
++ADDRESS = "https://post.example/send"
++
++
++class PostError(Exception):
++    """The post service did not take a mail."""
++
++
++def send(mail: str, text: str) -> None:
++    """Send one mail, or raise PostError."""
++    data = json.dumps({"to": mail, "text": text}).encode()
++    request = urllib.request.Request(ADDRESS, data, {"Content-Type": "application/json"})
++    try:
++        urllib.request.urlopen(request, timeout=10).close()
++    except OSError as error:
++        raise PostError(f"mail not sent: {error}") from error
+diff --git a/tests/test_nightly.py b/tests/test_nightly.py
+new file mode 100644
+index 0000000..d6e7307
+--- /dev/null
++++ b/tests/test_nightly.py
+@@ -0,0 +1,11 @@
++from src import nightly
++
++
++def test_the_owner_hears_of_a_job_that_failed(monkeypatch):
++    def broken():
++        raise RuntimeError("no disk")
++
++    monkeypatch.setattr(nightly, "JOBS", {"a": broken, "b": lambda: None})
++    told = []
++    assert nightly.run_jobs(told.append) == 1
++    assert told == ["The job a failed: no disk"]

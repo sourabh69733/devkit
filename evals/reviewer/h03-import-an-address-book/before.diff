@@ -1,0 +1,47 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/people.py b/src/people.py
+new file mode 100644
+index 0000000..3221a1f
+--- /dev/null
++++ b/src/people.py
+@@ -0,0 +1,24 @@
++"""The people who get our weekly mail."""
++
++import sqlite3
++
++
++def open_people(path: str = ":memory:") -> sqlite3.Connection:
++    """Open the list of people, and create it when it is not there."""
++    db = sqlite3.connect(path)
++    db.execute(
++        "CREATE TABLE IF NOT EXISTS people ("
++        " name TEXT PRIMARY KEY, mail TEXT NOT NULL, wants_mail INTEGER NOT NULL DEFAULT 1)"
++    )
++    return db
++
++
++def stop_mail(db: sqlite3.Connection, name: str) -> None:
++    """Send no more mail to a person, who asked for that."""
++    with db:
++        db.execute("UPDATE people SET wants_mail = 0 WHERE name = ?", (name,))
++
++
++def who_gets_mail(db: sqlite3.Connection) -> list[str]:
++    """Return the addresses that the weekly mail goes to."""
++    return [mail for (mail,) in db.execute("SELECT mail FROM people WHERE wants_mail = 1 ORDER BY name")]
+diff --git a/tests/test_people.py b/tests/test_people.py
+new file mode 100644
+index 0000000..ddea377
+--- /dev/null
++++ b/tests/test_people.py
+@@ -0,0 +1,8 @@
++from src.people import open_people, stop_mail, who_gets_mail
++
++
++def test_nobody_gets_mail_who_asked_to_stop():
++    db = open_people()
++    db.execute("INSERT INTO people (name, mail) VALUES ('Ana', 'ana@example.com'), ('Ben', 'ben@example.com')")
++    stop_mail(db, "Ana")
++    assert who_gets_mail(db) == ["ben@example.com"]

@@ -1,0 +1,55 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/notes.py b/src/notes.py
+new file mode 100644
+index 0000000..90f7a61
+--- /dev/null
++++ b/src/notes.py
+@@ -0,0 +1,32 @@
++"""Notes about the places of a trip."""
++
++import re
++import sqlite3
++
++TRIP = re.compile(r"[a-z0-9]+(?:[_-][a-z0-9]+)*")
++
++
++def open_notes(path: str = ":memory:") -> sqlite3.Connection:
++    """Open the notes, and create them when they are not there."""
++    db = sqlite3.connect(path)
++    db.execute("CREATE TABLE IF NOT EXISTS notes (key TEXT PRIMARY KEY, text TEXT NOT NULL)")
++    return db
++
++
++def note_key(trip: str, place: str) -> str:
++    """Return the key of a note, like "rome-2026/forum"."""
++    if not TRIP.fullmatch(trip):
++        raise ValueError(f"not the id of a trip: {trip!r}")
++    return f"{trip}/{place}"
++
++
++def write_note(db: sqlite3.Connection, trip: str, place: str, text: str) -> None:
++    """Write the note about a place, in place of the old one."""
++    with db:
++        db.execute("INSERT OR REPLACE INTO notes VALUES (?, ?)", (note_key(trip, place), text))
++
++
++def read_note(db: sqlite3.Connection, trip: str, place: str) -> str | None:
++    """Return the note about a place, or None."""
++    row = db.execute("SELECT text FROM notes WHERE key = ?", (note_key(trip, place),)).fetchone()
++    return row[0] if row else None
+diff --git a/tests/test_notes.py b/tests/test_notes.py
+new file mode 100644
+index 0000000..014e1d8
+--- /dev/null
++++ b/tests/test_notes.py
+@@ -0,0 +1,8 @@
++from src.notes import open_notes, read_note, write_note
++
++
++def test_a_note_is_written_and_read():
++    db = open_notes()
++    write_note(db, "ski_2026", "hut", "bring cash")
++    assert read_note(db, "ski_2026", "hut") == "bring cash"
++    assert read_note(db, "ski_2026", "lift") is None

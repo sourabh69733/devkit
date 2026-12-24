@@ -1,0 +1,42 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/links.py b/src/links.py
+new file mode 100644
+index 0000000..e332b27
+--- /dev/null
++++ b/src/links.py
+@@ -0,0 +1,20 @@
++"""Links that show one bill to somebody with no account."""
++
++import hashlib
++import hmac
++import time
++from datetime import timedelta
++
++LIFE = timedelta(days=7)
++
++
++def signature(text: str, key: bytes) -> str:
++    """Return the signature of a text, which only we can make."""
++    return hmac.new(key, text.encode(), hashlib.sha256).hexdigest()
++
++
++def make_token(bill: int, key: bytes) -> str:
++    """Return the token of a link to a bill. The link works for 7 days."""
++    ends = time.time_ns() // 1_000_000 + LIFE // timedelta(milliseconds=1)
++    text = f"{bill}.{ends}"
++    return f"{text}.{signature(text, key)}"
+diff --git a/tests/test_links.py b/tests/test_links.py
+new file mode 100644
+index 0000000..4561bfe
+--- /dev/null
++++ b/tests/test_links.py
+@@ -0,0 +1,7 @@
++from src.links import make_token, signature
++
++
++def test_a_token_is_signed():
++    text, _, sign = make_token(7, b"key").rpartition(".")
++    assert text.startswith("7.")
++    assert sign == signature(text, b"key")

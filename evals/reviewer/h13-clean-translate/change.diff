@@ -1,0 +1,80 @@
+diff --git a/src/bill_page.py b/src/bill_page.py
+new file mode 100644
+index 0000000..d20b3ef
+--- /dev/null
++++ b/src/bill_page.py
+@@ -0,0 +1,27 @@
++"""The note on a bill, in the language of the reader."""
++
++from src import paid
++
++LANGUAGES = {"en", "de", "fr"}
++LONGEST = 500
++
++
++def note_for(reader: str, note: str, written_in: str, wanted: str) -> str:
++    """Return the note of a bill for a reader, translated when it is in another language."""
++    if not note.strip() or written_in == wanted or wanted not in LANGUAGES:
++        return note
++    if len(note) > LONGEST:
++        return note
++    try:
++        return paid.translate(reader, note, wanted)
++    except paid.NoAnswer:
++        return note
++
++
++def bill_page(reader: str, bill: dict, wanted: str) -> str:
++    """Return the page of a bill as text: its title, its amount and its note."""
++    lines = [bill["title"], f"${bill['cents'] // 100}.{bill['cents'] % 100:02d}"]
++    note = note_for(reader, bill["note"], bill["language"], wanted)
++    if note.strip():
++        lines.append(note)
++    return "\n".join(lines)
+diff --git a/tests/test_bill_page.py b/tests/test_bill_page.py
+new file mode 100644
+index 0000000..9e21289
+--- /dev/null
++++ b/tests/test_bill_page.py
+@@ -0,0 +1,41 @@
++import pytest
++
++from src import paid
++from src.bill_page import LONGEST, bill_page, note_for
++
++BILL = {"title": "Gas", "cents": 1205, "note": "Paid in cash", "language": "en"}
++
++
++@pytest.fixture(autouse=True)
++def posts(monkeypatch):
++    posts = []
++    monkeypatch.setattr(paid, "_calls", {})
++    monkeypatch.setattr(paid, "_post", lambda text, language: posts.append(text) or f"{language}: {text}")
++    return posts
++
++
++def test_a_note_in_another_language_is_translated():
++    assert bill_page("ana", BILL, "de") == "Gas\n$12.05\nde: Paid in cash"
++
++
++@pytest.mark.parametrize("note, wanted", [("Paid in cash", "en"), (" ", "de"), ("Paid in cash", "xx")])
++def test_no_call_when_there_is_nothing_to_translate(posts, note, wanted):
++    assert note_for("ana", note, "en", wanted) == note
++    assert posts == []
++
++
++def test_a_long_note_stays_as_it_is(posts):
++    note = "x" * (LONGEST + 1)
++    assert note_for("ana", note, "en", "de") == note
++    assert posts == []
++    assert note_for("ana", note[1:], "en", "de") == f"de: {note[1:]}"
++
++
++def test_the_note_stays_when_there_is_no_answer(posts):
++    pages = [bill_page("ana", BILL, "de") for _ in range(paid.A_DAY + 5)]
++    assert len(posts) == paid.A_DAY
++    assert pages[-1] == "Gas\n$12.05\nPaid in cash"
++
++
++def test_a_bill_with_no_note():
++    assert bill_page("ana", {**BILL, "note": ""}, "de") == "Gas\n$12.05"

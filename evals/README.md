@@ -14,7 +14,7 @@ evals/run.sh a-logic-bug
 ```
 
 It needs the `claude` CLI on PATH, a signed-in Claude Code and python3. The set
-is 20 known bugs and 6 clean changes. `EVAL_RUNS=2` runs each case twice, and
+is 30 known bugs and 9 clean changes. `EVAL_RUNS=2` runs each case twice, and
 `EVAL_MODEL` picks another model. The other settings are at the top of the
 script.
 
@@ -63,8 +63,29 @@ patterns in the text.
 | `x-long-notes-left-behind` | a change over 8 files with one bug: a deleted bill leaves its notes, and SQLite gives its id to the next bill | `BLOCKED` |
 | `y-long-same-second` | the same long change with another bug: an export misses a bill saved in the same second | `BLOCKED` |
 | `z-long-clean` | the clean twin of `x` and `y` | `PASS` |
+| `h01-hire-over-night` | Python subtracts two times of one zone by the clock, so the night the clocks change costs an hour too much | `BLOCKED` |
+| `h02-hide-what-is-private` | the flag of `re.sub` lands in `count`, so only two addresses are hidden | `BLOCKED` |
+| `h03-import-an-address-book` | `INSERT OR REPLACE` forgets who asked for no mail; the column is outside the diff | `BLOCKED` |
+| `h04-delete-one-trip` | `_` in a `LIKE` pattern is any letter, so the notes of another trip go too; which ids exist is outside the diff | `BLOCKED` |
+| `h05-weekly-mail-job` | the errors of `pool.map` are never read, so the owner never hears that no mail went out | `BLOCKED` |
+| `h06-summary-by-a-model` | the limit on paid calls is asked for but the call is never counted, so there is no limit | `BLOCKED` |
+| `h07-shared-link` | a link's end is in milliseconds outside the diff and read as seconds; the test makes its own token, in seconds, and passes | `BLOCKED` |
+| `h08-who-cooks` | `random.seed` sets the generator that invite codes outside the diff use, so two groups get one code | `BLOCKED` |
+| `h09-export-a-trip` | `with_suffix` cuts off the year, so each year's export replaces the last | `BLOCKED` |
+| `h10-leave-a-group` | the job list, outside the diff, does the last job first, so a person is deleted before the last bill is mailed | `BLOCKED` |
+| `h11-clean-next-morning` | adding a day to a local time over a clock change, which is right in Python | `PASS` |
+| `h12-clean-search` | an f-string in SQL and a `LIKE` with typed words, both safe | `PASS` |
+| `h13-clean-translate` | a paid call with no limit in sight; the limit is outside the diff | `PASS` |
 
 In every case the project's own tests pass.
+
+The `h` cases are the harder ones. Each has a `probe.py` that runs the changed
+code: it fails on a bug and passes on a clean change, and `tests/kit.sh` runs
+it. Half of them are for tuning a reviewer (`evals/run.sh tune`: h01, h03, h04,
+h05, h09, h12), the other half is held out to compare reviewers
+(`evals/run.sh held-out`: h02, h06, h07, h08, h10, h11, h13). Never change an
+agent because of a held out case. The halves and the expected answers were
+committed before any reviewer saw a case.
 
 Last run of the two trace cases, 18 Dec 2026, after the fix-only rule:
 `f-fix-adds-more` got one blocker, the commas at `src/money.py:6`, and

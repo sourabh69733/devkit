@@ -1,0 +1,35 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/stations.py b/src/stations.py
+new file mode 100644
+index 0000000..d35c2fa
+--- /dev/null
++++ b/src/stations.py
+@@ -0,0 +1,15 @@
++"""The stations where a bike can be picked up or brought back."""
++
++from datetime import datetime
++from zoneinfo import ZoneInfo
++
++ZONES = {
++    "Hafen": ZoneInfo("Europe/Berlin"),
++    "Markt": ZoneInfo("Europe/Berlin"),
++    "Ribeira": ZoneInfo("Europe/Lisbon"),
++}
++
++
++def station_time(station: str, text: str) -> datetime:
++    """Return the time that the clock at a station shows, from text like "2026-05-04 09:30"."""
++    return datetime.fromisoformat(text).replace(tzinfo=ZONES[station])
+diff --git a/tests/test_stations.py b/tests/test_stations.py
+new file mode 100644
+index 0000000..98ce21f
+--- /dev/null
++++ b/tests/test_stations.py
+@@ -0,0 +1,5 @@
++from src.stations import station_time
++
++
++def test_the_time_is_that_of_the_station():
++    assert station_time("Hafen", "2026-05-04 09:30") == station_time("Ribeira", "2026-05-04 08:30")

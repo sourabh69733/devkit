@@ -1,0 +1,83 @@
+diff --git a/src/__init__.py b/src/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/later.py b/src/later.py
+new file mode 100644
+index 0000000..40ee9e2
+--- /dev/null
++++ b/src/later.py
+@@ -0,0 +1,20 @@
++"""Jobs that are done after the page was shown."""
++
++from collections.abc import Callable
++
++waiting: list[tuple[str, str]] = []
++
++
++def do_later(kind: str, name: str) -> None:
++    """Note down a job for a person."""
++    waiting.append((kind, name))
++
++
++def work(handlers: dict[str, Callable[[str], None]]) -> int:
++    """Do the jobs that are waiting, and return how many there were."""
++    done = 0
++    while waiting:
++        kind, name = waiting.pop()
++        handlers[kind](name)
++        done += 1
++    return done
+diff --git a/src/members.py b/src/members.py
+new file mode 100644
+index 0000000..6a9abc3
+--- /dev/null
++++ b/src/members.py
+@@ -0,0 +1,21 @@
++"""The people of a group, and what can be done for one of them later."""
++
++members: dict[str, dict] = {}
++outbox: list[tuple[str, str]] = []
++
++
++def mail_last_bill(name: str) -> None:
++    """Mail a person what they still owe. Somebody whose data is gone gets nothing."""
++    person = members.get(name)
++    if person is None:
++        return
++    cents = person["owes"]
++    outbox.append((person["mail"], f"You still owe ${cents // 100}.{cents % 100:02d}."))
++
++
++def forget(name: str) -> None:
++    """Delete all that we keep about a person."""
++    members.pop(name, None)
++
++
++HANDLERS = {"last bill": mail_last_bill, "forget": forget}
+diff --git a/tests/test_members.py b/tests/test_members.py
+new file mode 100644
+index 0000000..be2ca9d
+--- /dev/null
++++ b/tests/test_members.py
+@@ -0,0 +1,21 @@
++import pytest
++
++from src import later, members
++
++
++@pytest.fixture(autouse=True)
++def one_member(monkeypatch):
++    monkeypatch.setattr(members, "members", {"Ana": {"mail": "ana@example.com", "owes": 1205}})
++    monkeypatch.setattr(members, "outbox", [])
++
++
++def test_a_last_bill_is_mailed():
++    later.do_later("last bill", "Ana")
++    assert later.work(members.HANDLERS) == 1
++    assert members.outbox == [("ana@example.com", "You still owe $12.05.")]
++
++
++def test_a_person_is_forgotten():
++    later.do_later("forget", "Ana")
++    later.work(members.HANDLERS)
++    assert members.members == {}
