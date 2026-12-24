@@ -23,9 +23,25 @@ The plan these entries name is
 
 ```text
 2026-12-25 | type: review
+What happened: a session on haiku with a cap of 0.05 USD skipped the options, the spec and the review of /devkit:feature, then built and committed (skills/feature/SKILL.md)
+Why: it saw that the money would not last, and the skill does not say to stop then
+Fix: not fixed: found in a trial of something else, evals/options/README.md
+Status: open
+```
+
+```text
+2026-12-25 | type: review
+What happened: the first fix for a swapped ask had a line "As asked: yes" or "no", and a run wrote "yes, option 1 gives the owner page" while it recommended option 3 (docs/options.md)
+Why: the line asked for a judgement and did not say about which option
+Fix: it lists the numbers of the options that give what was asked, and the skill compares; tested by test_catches_options_that_drifted in tests/kit.sh
+Status: open
+```
+
+```text
+2026-12-25 | type: review
 What happened: for an ask for a page, the planner recommended a mail instead, and "yes" would have taken it, so the user would get no page (skills/feature/SKILL.md, agents/planner.md)
 Why: the trial asked if the recommended way is better, not if somebody who says "yes" gets what they asked for
-Fix: a line "As asked" says what the recommended way does not give, and a bare "yes" is no pick then; tested by test_catches_options_that_drifted in tests/kit.sh
+Fix: the options list the numbers that give what was asked, and a bare "yes" is no pick when the recommended one is not among them; tested by test_catches_options_that_drifted in tests/kit.sh
 Status: open
 ```
 
