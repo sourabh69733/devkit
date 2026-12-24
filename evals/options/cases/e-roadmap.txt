@@ -1,0 +1,17 @@
+R1: say who is waiting
+Need: N1, share of loans back by the due day, 55% to 80%
+Bet: when somebody asks for a tool that is out, mail its borrower who waits for it; 6 of 9 late borrowers did not know that anybody did
+Size: S
+Status: planned
+Spec: none yet
+Release: none yet
+Reading: none yet
+
+R2: an app for phones
+Need: N1, share of loans back by the due day, 55% to 80%
+Bet: an app for iPhone and Android that sends a push message on the due day, so nobody forgets it
+Size: L
+Status: planned
+Spec: none yet
+Release: none yet
+Reading: none yet
