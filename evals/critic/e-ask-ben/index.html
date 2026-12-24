@@ -15,7 +15,8 @@ body{font-family:Times,serif;margin:8px;background:#fff}table{border:1px solid #
 <hr>poeple: <span id="all"></span>
 <script>
 const $ = (id) => document.getElementById(id);
-const D = 86400000, notes = [['Ben', 'his daughter Mia has her piano exam on friday', Date.now() - 12 * D], ['Ben', 'looking for a new flat', Date.now() - 40 * D], ['Ruth', 'her mother is in hospital', Date.now() - 5 * D]];
+const keep = (k, v) => localStorage.setItem(k, JSON.stringify(v)), kept = (k, v) => JSON.parse(localStorage.getItem(k)) ?? v;
+const D = 86400000, notes = kept('notes', [['Ben', 'his daughter Mia has her piano exam on friday', Date.now() - 12 * D], ['Ben', 'looking for a new flat', Date.now() - 40 * D], ['Ruth', 'her mother is in hospital', Date.now() - 5 * D]]);
 // Turns "his daughter Mia has her exam on friday" into a question to ask.
 function question(name, text, days) {
   const you = text.replace(/\b(his|her|their|my)\b/i, 'your').replace(/ (on|next|this) (mon|tues|wednes|thurs|fri|satur|sun)day\b.*/i, '').replace(/ (tomorrow|next week|next month|soon)\b.*/i, '');
@@ -36,7 +37,7 @@ $('ask').onclick = () => {
   $('old').innerHTML = '<table>' + mine.map(() => '<tr><td></td><td></td></tr>').join('') + '</table>';
   [...$('old').querySelectorAll('tr')].forEach((r, i) => { r.cells[0].textContent = new Date(mine[i][2]).toISOString(); r.cells[1].textContent = mine[i][1]; });
 };
-$('f').onsubmit = (e) => { e.preventDefault(); if (!$('n2').value.trim() || !$('t').value.trim()) return; notes.push([$('n2').value.trim(), $('t').value.trim(), Date.now()]); $('t').value = ''; $('s').textContent = 'savd'; people(); };
+$('f').onsubmit = (e) => { e.preventDefault(); if (!$('n2').value.trim() || !$('t').value.trim()) return; notes.push([$('n2').value.trim(), $('t').value.trim(), Date.now()]); $('t').value = ''; keep('notes', notes); $('s').textContent = 'savd'; people(); };
 people();
 </script>
 </html>

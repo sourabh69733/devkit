@@ -19,8 +19,10 @@ li{list-style:none;display:flex;gap:12px;align-items:center;padding:12px 0;borde
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-let tasks = [{ what: 'Buy milk', when: '', done: true }, { what: 'Pay the rent', when: '2026-12-31', done: false }], filter = 'all';
+const keep = (k, v) => localStorage.setItem(k, JSON.stringify(v)), kept = (k, v) => JSON.parse(localStorage.getItem(k)) ?? v;
+let tasks = kept('tasks', [{ what: 'Buy milk', when: '', done: true }, { what: 'Pay the rent', when: '2026-12-31', done: false }]), filter = 'all';
 function draw() {
+  keep('tasks', tasks);
   const list = tasks.filter((t) => filter === 'all' || t.done === (filter === 'done')).sort((a, b) => (a.when || '9').localeCompare(b.when || '9'));
   $('list').replaceChildren(...list.map((t) => {
     const li = document.createElement('li'); li.className = t.done ? 'done' : '';

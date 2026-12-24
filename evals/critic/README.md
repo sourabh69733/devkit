@@ -4,7 +4,8 @@ Does the critic tell a product that stands out from an average one, and does it
 say the same thing twice? Each case is a small made-up web app of one page, with
 three files:
 
-- `index.html`: the app. It keeps nothing: a reload starts again.
+- `index.html`: the app. What you type stays in the browser, like in a real
+  app, and each critic starts with an empty one.
 - `need.txt`: who the app is for, the pain and the number, in the format of
   `docs/needs.md`. The critic gets the who, the pain and the number.
 - `label.txt`: the verdict we expect, and why. The critic never gets it, and

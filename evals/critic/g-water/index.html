@@ -20,9 +20,10 @@ input,textarea,select{font:inherit;box-sizing:border-box;width:100%;padding:11px
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
-let n = 2;
+const keep = (k, v) => localStorage.setItem(k, JSON.stringify(v)), kept = (k, v) => JSON.parse(localStorage.getItem(k)) ?? v;
+let n = kept('glasses', 2); $('want').value = kept('want', 8);
 function draw() {
-  const want = +$('want').value || 8;
+  const want = +$('want').value || 8; keep('glasses', n); keep('want', want);
   $('n').textContent = n; $('goal').textContent = `of ${want} glasses today`;
   $('row').textContent = '\u25CF'.repeat(Math.min(n, want)) + '\u25CB'.repeat(Math.max(0, want - n));
   $('well').textContent = n >= want ? 'Well done, you reached your goal!' : '';

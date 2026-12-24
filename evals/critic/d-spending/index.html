@@ -13,21 +13,27 @@ input,textarea,select{font:inherit;box-sizing:border-box;width:100%;padding:11px
 </style>
 <main>
 <p class="soft">December</p><p class="total" id="total"></p><p class="soft" id="left"></p>
+<div class="card row"><label for="budget">Budget for the month</label><input id="budget" inputmode="decimal"></div>
 <form class="card" id="add"><h2 style="margin-top:0">Add an expense</h2><div class="row"><input id="what" aria-label="What" placeholder="What"><input id="much" aria-label="Amount" placeholder="0.00" inputmode="decimal"><select id="kind" aria-label="Category"><option>Food</option><option>Going out</option><option>Transport</option><option>Home</option><option>Other</option></select><button>Add</button></div><p id="oops" role="alert" style="margin:8px 0 0"></p></form>
 <h2>By category</h2><div id="kinds"></div><h2>Expenses</h2><table id="all"></table>
 </main>
 <script>
-const $ = (id) => document.getElementById(id), BUDGET = 90000;
-const spent = [['Groceries', 6240, 'Food'], ['Bus pass', 4900, 'Transport'], ['Cinema', 1450, 'Going out'], ['Lunch', 1280, 'Food']];
+const $ = (id) => document.getElementById(id);
+const keep = (k, v) => localStorage.setItem(k, JSON.stringify(v)), kept = (k, v) => JSON.parse(localStorage.getItem(k)) ?? v;
+let budget = kept('budget', 90000);
+const spent = kept('spent', [['Groceries', 6240, 'Food'], ['Bus pass', 4900, 'Transport'], ['Cinema', 1450, 'Going out'], ['Lunch', 1280, 'Food']]);
+const cents = (t) => Math.round(parseFloat(String(t).replace(',', '.')) * 100);
 const money = (c) => '$' + (c / 100).toFixed(2);
 function draw() {
+  keep('spent', spent); keep('budget', budget); $('budget').value = (budget / 100).toFixed(2);
   const total = spent.reduce((a, s) => a + s[1], 0), kinds = {};
   for (const [, c, k] of spent) kinds[k] = (kinds[k] || 0) + c;
-  $('total').textContent = `${money(total)} spent`; $('left').textContent = `${money(BUDGET - total)} left of your budget of ${money(BUDGET)}`;
-  $('kinds').innerHTML = Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, c]) => `<p style="margin:0">${k} <span class="soft">${money(c)}, ${Math.round((c / total) * 100)}%</span></p><div class="bar" style="margin-bottom:12px"><i style="width:${(c / total) * 100}%"></i></div>`).join('');
-  $('all').replaceChildren(...[...spent].reverse().map(([w, c, k]) => { const r = document.createElement('tr'); for (const t of [w, k, money(c)]) { const d = document.createElement('td'); d.textContent = t; r.append(d); } return r; }));
+  $('total').textContent = `${money(total)} spent`; $('left').textContent = `${money(budget - total)} left of your budget of ${money(budget)}`;
+  $('kinds').innerHTML = Object.entries(kinds).sort((a, b) => b[1] - a[1]).map(([k, c]) => `<p style="margin:0">${k} <span class="soft">${money(c)}, ${total ? Math.round((c / total) * 100) : 0}%</span></p><div class="bar" style="margin-bottom:12px"><i style="width:${(c / total) * 100}%"></i></div>`).join('');
+  $('all').replaceChildren(...[...spent].reverse().map(([w, c, k]) => { const r = document.createElement('tr'); for (const t of [w, k, money(c)]) { const d = document.createElement('td'); d.textContent = t; r.append(d); } const d = document.createElement('td'), x = document.createElement('button'); x.className = 'plain'; x.textContent = 'Delete'; x.onclick = () => { spent.splice(spent.findIndex((o) => o[0] === w && o[1] === c && o[2] === k), 1); draw(); }; d.append(x); r.append(d); return r; }));
 }
-$('add').onsubmit = (e) => { e.preventDefault(); const c = Math.round(parseFloat($('much').value) * 100); if (!$('what').value.trim() || !(c > 0)) { $('oops').textContent = 'Fill in what it was and an amount.'; return; } $('oops').textContent = ''; spent.push([$('what').value.trim(), c, $('kind').value]); $('what').value = $('much').value = ''; draw(); };
+$('add').onsubmit = (e) => { e.preventDefault(); const c = cents($('much').value); if (!$('what').value.trim() || !(c > 0)) { $('oops').textContent = 'Fill in what it was and an amount.'; return; } $('oops').textContent = ''; spent.push([$('what').value.trim(), c, $('kind').value]); $('what').value = $('much').value = ''; draw(); };
+$('budget').onchange = () => { budget = cents($('budget').value) || budget; draw(); };
 draw();
 </script>
 </html>
