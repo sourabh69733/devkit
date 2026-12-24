@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-24 16:55
+Updated: 2026-12-24 17:20
 
 Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
@@ -27,11 +27,10 @@ its own doc, linked from the item.
 - Phase 4, the rest: `/release`, deploy and smoke steps.
 
 ## Blocked
-- CI on `main` fails on Linux (run 51572813251); the same check passes on this Mac. Lint: `shellcheck`, not installed here, flags `tests/kit.sh` lines 1017, 1052 and 1523. Tests: all 6 in `tests/browser.py` pass, then the cleanup finds the temp folder not empty. The critic's browser may leave its Chrome profile behind on Linux, because `scripts/browser.py` ignores errors when it deletes it; not proven. No one is on the fix yet.
+- CI on `main` fails on Linux (run 51572813251); the same check passes on this Mac. Lint: `shellcheck`, not installed here, flags `tests/kit.sh` lines 1017, 1052 and 1523. Tests: all 6 in `tests/browser.py` pass, then the cleanup finds the temp folder not empty. The critic's browser may leave its Chrome profile behind on Linux, because `scripts/browser.py` ignores errors when it deletes it; not proven. The user said yes to the fix; "Internal Tooling" runs it with worker local_0e03f1c5, and pushes it.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
-- CI: say yes to the fix. The question is open in "Internal Tooling" (local_326b78be); a yes there or here is enough, not both. Recommended: yes, then push the fix.
 - Critic: rate the 7 apps in `evals/out/critic-rate/rate.md` before opening `evals/critic/`. Your ratings decide whether its verdict may ever block.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
@@ -44,8 +43,8 @@ its own doc, linked from the item.
 - local_8d1d9804 "Single brain session update": brain set-up talk, likely left the idea doc edit; no longer in the session list.
 - local_c817472a "User acquisition and product validation strategy": growth system planning, started the growth trial; idle.
 - local_fb0741fb "Growth kit: skills move and real-run test": growth trial, committed and checked; done.
-- local_326b78be "Internal Tooling": the user's own devkit session. Pushed the 64 commits today and watched CI; idle since 16:43, waiting on the user's answer about the CI fix.
-- local_0e03f1c5 "Devkit phase 3: need to roadmap": phase 3 kit side, then active again on 2026-12-17; idle.
+- local_326b78be "Internal Tooling": the user's own devkit session. Pushed the 64 commits today and watched CI; now runs the CI fix through local_0e03f1c5.
+- local_0e03f1c5 "Devkit phase 3: need to roadmap": phase 3 kit side; since 17:18 on 2026-12-24 it fixes CI (`tests/kit.sh`, `tests/browser.py`, maybe `scripts/browser.py`).
 - local_8723bd48 "Devkit phase 2: agents and /feature flow": phase 2 kit side, version 0.2.x; done.
 - local_a994b96b "devkit: give recently in /devkit:reach a number": worker for the reach age limit; done.
 - local_0e8c3bd3 "Devkit phase 1" and local_eb77b22f "Growth stage 1: devkit kit side": idle since 2026-12-11.
