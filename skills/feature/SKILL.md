@@ -161,9 +161,11 @@ debug: RESULT NOT REPRODUCED
    found: in a CI run, in live or released use, by reading the code, or had it
    not landed yet?" Then stop and wait for the answer.
 4. Run `scripts/check.sh --since <base>`.
-5. Commit, only as the project's `CLAUDE.md` allows.
-6. Report: what changed, the gate's `check:` lines, the lessons you added, or
-   why a landed bug has none, done or not. Stop here.
+5. Try it, as in step 8. If it finds a fault, fix it and do steps 4 and 5 again,
+   at most twice.
+6. Commit, only as the project's `CLAUDE.md` allows.
+7. Report: first the line from `try-rule`, then what changed, the gate's
+   `check:` lines, the lessons you added, or why a landed bug has none. Stop here.
 
 ## 4. Options and spec (normal and risky)
 
@@ -488,6 +490,30 @@ for more features. It never makes a shipped bug smaller.
 At most 2 fix rounds. If blockers are still left after the second, stop and
 report what is left.
 
+### Try it
+
+Once the reviews have passed, in every lane:
+
+<!-- devkit:try-rule -->
+```text
+Try the finished change the way the user will use it: the same page or command,
+device, data and server, as far as this session can. For a bug fix, replay the
+user's own complaint. Green tests, made-up data and a test page are not a try.
+A try never sends, publishes, pays, deletes, changes live data, or uses a real
+account or key without the user's yes. It installs nothing, and starts the app
+only as the project's CLAUDE.md says. What this leaves out is not tried. Neither
+is motion judged from stills, or sound that nobody heard.
+The report's first line is one of these two, never both, as plain text:
+Tried: <what was done, on what, and what was seen>
+Built, not tried on: <what, and why>. To try it: <the one step for the user>
+It is the second one when only a part was tried. Then the report never says
+ready, done, works or fixed. A try that failed is a "Tried" line that says so.
+```
+
+A fault that the try finds is a blocker: fix it as above, with a test first where
+a test can catch it, as one of the 2 fix rounds, and try again. With no round
+left, stop, and let the first line say what was seen.
+
 ### Is it worth using?
 
 Once the reviews have passed, for a change that users see, let the critic use
@@ -501,7 +527,8 @@ when one of these holds:
 
 Do not start the app yourself, unless that file says how. Do not check first
 whether it runs either: the critic opens the address and says so when nothing
-answers. That is "Critic: not run, the app does not answer".
+answers. That is "Critic: not run, the app does not answer". The critic judges
+the worth: it does not replace the try.
 
 Else run `devkit:critic` in the foreground with only these lines. Add nothing
 about the spec, the diff or what you built:
@@ -624,7 +651,9 @@ what there was.
 
 ## 10. Report
 
-End with a short report, then ask the user to accept:
+End with a short report, then ask the user to accept. Its first line, with nothing
+before it, is one of the two from `try-rule` in step 8, also when the run stopped
+early after the build began. Then:
 
 - Lane, spec path, and what was built in one or two lines.
 - Options: the spec's "Options" line.
@@ -645,9 +674,8 @@ End with a short report, then ask the user to accept:
   that got past a review, with its commit.
 - Findings fixed, and findings still open with their level and `file:line`.
 - The files the review diff left out, or "none".
-- Each check the user let be proven by hand, marked "not verified" until
-  someone has done it.
-- Anything not done or not checked.
+- Anything else not done or not checked, with each check the user let be
+  proven by hand, marked "not verified" unless the try did it.
 
 Ask: "Accept this change?" Do not push, merge or tag.
 

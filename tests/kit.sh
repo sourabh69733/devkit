@@ -192,7 +192,7 @@ check_skill() {
   # shellcheck disable=SC2016 # literal backticks are meant
   { grep -qF 'start "Risks" with `Risky:`' "$1/agents/planner.md" && grep -qF '"Risks" starts with `Risky:`' "$f"; } ||
     oops "the planner's Risky: line and the skill's lane check do not match"
-  grep -qF 'proven by hand, marked "not verified"' "$f" ||
+  has_words "$f" 'proven by hand, marked "not verified"' ||
     oops "$skill does not report checks proven by hand as not verified"
   grep -qF "Never write, guess or summarize" "$f" ||
     oops "$skill does not forbid making up an agent's answer"
@@ -208,6 +208,30 @@ check_skill() {
   # shellcheck disable=SC2016 # literal backticks are meant
   grep -qF '`scripts/check.sh --since <base>` instead to see them fail and pass' "$f" ||
     oops "$skill has no fallback when the command for one test is denied"
+}
+
+# check_try <root>: nothing is called ready before it was used the way the user
+# will, in every lane, and the report opens with what was tried or not.
+check_try() {
+  b="$tmp_root/try"
+  block "$1/$flow_doc" try-rule >"$b"
+  { grep -q '^Tried: <' "$b" && grep -q '^Built, not tried on: <.*To try it: <' "$b"; } ||
+    oops "$flow_doc: the try rule has not both first lines"
+  for w in 'the way the user will use it' "replay the user's own complaint" 'a test page are not a try' \
+    "without the user's yes" 'It installs nothing' 'when only a part was tried' \
+    'never says ready, done, works or fixed' 'never both' 'A try that failed is a "Tried" line'; do
+    has_words "$b" "$w" || oops "$flow_doc: the try rule has no '$w'"
+  done
+  section "$1/$skill" 3 >"$b"
+  has_words "$b" 'Try it, as in step 8' || oops "$skill: the tiny lane does not try the change"
+  # shellcheck disable=SC2016 # literal backticks are meant
+  has_words "$b" 'first the line from `try-rule`' || oops "$skill: the tiny lane's report hides what was not tried"
+  section "$1/$skill" 8 >"$b"
+  has_words "$b" 'as one of the 2 fix rounds, and try again' || oops "$skill: a fault the try finds has no limit"
+  section "$1/$skill" 10 >"$b"
+  # shellcheck disable=SC2016 # literal backticks are meant
+  has_words "$b" 'Its first line, with nothing before it, is one of the two from `try-rule`' ||
+    oops "$skill: the report does not start with what was tried"
 }
 
 # check_result_lines <root> <file> <prefix...>: the file has each doc result
@@ -241,7 +265,8 @@ check_result_lines() {
 
 # check_formats <root>: every copy of a format matches docs/feature-flow.md.
 check_formats() {
-  for b in spec-format spec-limits spec-tests risky-rule bug-lesson-rule finding-format level-rule result-lines; do
+  for b in spec-format spec-limits spec-tests risky-rule bug-lesson-rule finding-format level-rule result-lines \
+    try-rule; do
     [ -n "$(block "$1/$flow_doc" "$b")" ] || oops "$flow_doc has no devkit:$b block"
   done
   same_block "$1" spec-format agents/planner.md
@@ -260,6 +285,7 @@ check_formats() {
   same_block "$1" level-rule agents/security.md
   same_block "$1" level-rule "$skill"
   same_block "$1" result-lines "$skill"
+  same_block "$1" try-rule "$skill"
 
   check_result_lines "$1" agents/reviewer.md review
   check_result_lines "$1" agents/security.md security
@@ -1223,6 +1249,7 @@ test_skill_saves_the_diff_with_the_script() {
 
 test_agents_have_valid_frontmatter_and_read_only_tools() { check_agent_set "$kit_root"; }
 test_skill_has_frontmatter_and_argument_hint() { check_skill "$kit_root"; }
+test_nothing_is_called_ready_untried() { check_try "$kit_root"; }
 test_formats_match_the_flow_doc() { check_formats "$kit_root"; }
 test_a_landed_bug_is_logged_in_every_lane() { check_bug_lessons "$kit_root"; }
 test_flow_files_have_no_dashes() { check_no_dashes "$kit_root"; }
@@ -1294,6 +1321,7 @@ test_an_unbroken_copy_passes() {
   broken_copy "$1"
   check_agent_set "$1"
   check_skill "$1"
+  check_try "$1"
   check_formats "$1"
   check_bug_lessons "$1"
   check_trace "$1"
@@ -1338,6 +1366,25 @@ test_catches_a_skill_that_drops_steps() {
   broken_copy "$1/b"
   edit "$1/b/$skill" 's/^  not that yes\.$/  that yes too./'
   expect_caught "flow that takes a pick for the yes to the spec" check_skill "$1/b"
+}
+
+test_catches_a_report_that_says_ready_untried() {
+  broken_copy "$1"
+  for f in "$flow_doc" "$skill"; do
+    edit "$1/$f" '/^Built, not tried on: </d'
+  done
+  expect_caught "report with no line for what was not tried" check_try "$1"
+  broken_copy "$1/b"
+  edit "$1/b/$skill" 's/^5\. Try it, as in step 8\./5. Read it once more./'
+  expect_caught "tiny lane that tries nothing" check_try "$1/b"
+  broken_copy "$1/c"
+  for f in "$flow_doc" "$skill"; do
+    edit "$1/c/$f" "s/ without the user's yes\\. It installs/. It installs/"
+  done
+  expect_caught "try that may send for real" check_try "$1/c"
+  broken_copy "$1/d"
+  edit "$1/d/$skill" 's/ Its first line, with nothing$/ Its last line, with nothing/'
+  expect_caught "report that does not open with the try" check_try "$1/d"
 }
 
 test_catches_a_spec_field_that_drifted() {

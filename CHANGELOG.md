@@ -90,6 +90,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `/devkit:feature`, normal and risky lanes: the planner shows two or three ways to build the ask with what each costs, gives up and may do for the need's number, or says that only one way makes sense. You pick, then it writes the spec. Not for a bug fix, nor when the ask says which way. The spec has a new line, "Options", with the pick and what was left out. When the recommended way is not what was asked, the planner says what it does not give, and a bare "yes" does not pick it.
   - `/devkit:roadmap`: a second, fresh run of the architect challenges each item before your yes. The run that wrote the items no longer judges them. A plain yes takes no challenge.
   - The trial in `evals/options/`.
+- `/devkit:feature` tries the finished change the way you will use it, in all three lanes (coming version). Its report opens with "Tried: ..." or with "Built, not tried on: ..." and the one step to try it yourself; without a real try it never says ready, done, works or fixed. A try never sends, pays, deletes or touches live data without your yes, and a fault it finds uses the 2 fix rounds there already are. The rule is the shared block `try-rule` in `docs/feature-flow.md`, the trial is `evals/try/`.
 
 ### Changed
 

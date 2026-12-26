@@ -36,6 +36,7 @@ Which steps each lane runs:
 | Full check, `scripts/check.sh` | | yes | yes |
 | Reviewer | | yes | yes |
 | Security | | | yes |
+| Try the change the way you will use it | yes | yes | yes |
 | Critic, for a change users see, when the web app is running | | yes | yes |
 | A landed bug the ask fixes goes into `docs/lessons.md` | yes | yes | yes |
 | Your corrections and directions go into `docs/lessons.md` | yes | yes | yes |
@@ -314,12 +315,35 @@ security: RESULT BLOCKED (<n> blockers)
   even for 1, so one pattern matches every case:
   `^(review|security): RESULT (PASS|BLOCKED \([0-9]+ blockers\))$`.
 
+## Trying the change
+
+Tests run on made-up data, so a change can pass them and still fail for you.
+Before the critic and the report, the builder uses the change as you will:
+
+<!-- devkit:try-rule -->
+```text
+Try the finished change the way the user will use it: the same page or command,
+device, data and server, as far as this session can. For a bug fix, replay the
+user's own complaint. Green tests, made-up data and a test page are not a try.
+A try never sends, publishes, pays, deletes, changes live data, or uses a real
+account or key without the user's yes. It installs nothing, and starts the app
+only as the project's CLAUDE.md says. What this leaves out is not tried. Neither
+is motion judged from stills, or sound that nobody heard.
+The report's first line is one of these two, never both, as plain text:
+Tried: <what was done, on what, and what was seen>
+Built, not tried on: <what, and why>. To try it: <the one step for the user>
+It is the second one when only a part was tried. Then the report never says
+ready, done, works or fixed. A try that failed is a "Tried" line that says so.
+```
+
+A fault found this way is a blocker, and its fix is one of the 2 fix rounds.
+
 ## The critic
 
-After the reviews pass, the `critic` agent uses the running app as the user of
-the need that "Serves" names, and says whether it is worth using. It never sees
-the spec, the diff or the code. Its verdict only advises, unless the project's
-`CLAUDE.md` has the line `Critic: blocks`. It is skipped with one line for a
+After the reviews pass and the change was tried, the `critic` agent uses the
+running app as the user of the need that "Serves" names, and says whether it is
+worth using. It never sees the spec, the diff or the code. Its verdict only
+advises, unless the project's `CLAUDE.md` has the line `Critic: blocks`. It is skipped with one line for a
 change that users do not see, a `bug fix:`, a spec with no need, a project with
 no web app, and a project whose `CLAUDE.md` has no address for it. When the app
 is not running, the critic finds that out and gives no verdict. The rules, the
@@ -348,6 +372,6 @@ read it without a permission prompt.
 
 - Full check fails: fix and run again, at most 3 tries, then the debugger runs
   once and its fix gets one more try, then stop and report.
-- Review blockers: fix, run the full check and the review again, at most 2
-  rounds, then stop and report what is left.
+- Review blockers and faults the try finds: fix, run the full check and the
+  review again, at most 2 rounds in all, then stop and report what is left.
 - The gate is never weakened or edited to make it pass.
