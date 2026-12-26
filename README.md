@@ -33,6 +33,8 @@ The rule: no trace, no build. A fix for a bug that already landed is exempt.
 Steps 2 to 5 run as one command: `/devkit:feature`.
 Along the way it records lessons in the project's `docs/lessons.md`: your
 corrections and directions, every review finding, and what the build missed.
+Its report opens with "Tried: ..." when the change was used the way you will use
+it, or with "Built, not tried on: ..." and the one step to try it yourself.
 `/devkit:learn` turns repeats into rules or tests, with your yes. For a bug found later, in CI or in live use, run `/devkit:feature`
 on the fix, however small: it starts with a test that fails because of the
 bug, and logs the lesson.
@@ -188,7 +190,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `tests/hooks.sh` | Tests for the hooks, no model needed |
 | `tests/browser.py` | Tests for the critic's browser, no model needed; 6 of 9 need Chrome |
 | `tests/kit.sh` | Tests for the agents, the skills, the formats and the doc templates, no model needed |
-| `evals/` | By-hand trials that call a model: the reviewer cases, the debugger, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, `/devkit:research`, the critic, the options and the challenge, the growth skills, the hooks |
+| `evals/` | By-hand trials that call a model: the reviewer cases, the debugger, `/devkit:feature`, `/devkit:roadmap`, the production check, `/devkit:learn`, `/devkit:research`, the critic, the options and the challenge, the try, the growth skills, the hooks |
 | `tests/run.sh` | Tests for the template gate and the growth files |
 
 ```text
@@ -213,7 +215,7 @@ devkit/
     run.sh, score.py, README.md
     reviewer/base/ and a folder for each case
     debugger/, feature/, roadmap/, production/, learn/, research/, critic/,
-      options/, growth/, hooks/
+      options/, try/, growth/, hooks/
   hooks/hooks.json
   scripts/check.sh, guard-files.sh, stop-check.sh, hook-json.sh, browser.py
   skills/feature/SKILL.md, roadmap/SKILL.md, production/SKILL.md
@@ -501,6 +503,7 @@ trials call a model, so they run only by hand: see [evals/README.md](evals/READM
 [evals/research/README.md](evals/research/README.md),
 [evals/critic/README.md](evals/critic/README.md),
 [evals/options/README.md](evals/options/README.md),
+[evals/try/README.md](evals/try/README.md),
 [evals/growth/README.md](evals/growth/README.md) and
 [evals/hooks/README.md](evals/hooks/README.md).
 

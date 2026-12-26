@@ -1,0 +1,1 @@
+say in the reminder mail how many days the book is late, like "Red is 9 days late."

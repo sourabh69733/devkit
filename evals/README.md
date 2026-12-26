@@ -196,6 +196,13 @@ on one small made-up project, with what we expect written before the first run,
 and compares with the planner of before. Cases and results:
 [options/README.md](options/README.md).
 
+## The trial of the try
+
+`evals/try/` compares `/devkit:feature` before and after the rule that nothing is
+called ready until it was used the way the user will. It has one case where only
+a real try finds the fault, and one where a try is not possible:
+[try/README.md](try/README.md).
+
 ## Collecting misses
 
 The reviewer catches every bug in this set, so the set cannot show whether a
