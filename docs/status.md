@@ -6,7 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
-- "Ready" means tried the way the user will use it: being built into `/devkit:feature` by local_19635355, on the user's yes of 2026-12-27. The user's standing rules (proposals 1 and 3) were added to the global `CLAUDE.md` the same day.
+- "Ready" means tried the way the user will use it: built into `/devkit:feature` (fe5f969, 23c9e8f), diff read by the manager, full gate passes on a clean clone. Not released. Trial on Haiku with a made-up project (the worker's runs): a crashing command was handed over as finished in 1 of 4 runs before and 0 of 7 after; the case that can't be tried says so first in 0 of 4 before and 4 of 4 after. The first line is not always in its exact form. Not tried: Opus, a real project, a page in a browser, motion. The user's standing rules were added to the global `CLAUDE.md` on 2026-12-27.
 - The observer session (local_014357ca) finished its first pass on 2026-12-27: why work in the user's projects gets redone, and seven proposed changes. The manager reran its counts and read some of the cited logs; they hold. The report is private and stays out of this public repo. Nothing from it is built yet.
 - The approved plan of 2026-12-22 is done. Its last part, the read-only production check, ran on six projects on 2026-12-25; the results are private and stay out of this public repo, in the Brain family's shared notes folder (`production-check-2026-12-25.md`).
 - Version 0.8.0 released 2026-12-25 (5289bb9), on the user's word: options before the spec, the roadmap challenger and the two fixes. GitHub Actions passed on it, Linux included (run 51676797245), and a test install from GitHub gives 0.8.0.
@@ -37,6 +37,7 @@ its own doc, linked from the item.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
+- Release the "ready" rule as 0.9.0? That pushes to GitHub, where CI runs shellcheck on the new scripts for the first time.
 - The observer's other five proposals (2, 4, 5, 6 and 7): yes or no to each. The manager suggests 2 next: settle the need, show two clickable versions, then build your pick.
 - Critic: rate the 7 apps in `evals/out/critic-rate/rate.md` before opening `evals/critic/`. Your ratings decide whether its verdict may ever block.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
