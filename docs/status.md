@@ -6,7 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
-- An observer session (local_014357ca) studies how the user's projects were built, why work gets redone, and what to change in devkit, in the instructions or in how we work. Read only, started 2026-12-27 on the user's word. Its report stays out of this public repo; the user picks what gets built.
+- The observer session (local_014357ca) finished its first pass on 2026-12-27: why work in the user's projects gets redone, and seven proposed changes. The manager reran its counts and read some of the cited logs; they hold. The report is private and stays out of this public repo. Nothing from it is built yet.
 - The approved plan of 2026-12-22 is done. Its last part, the read-only production check, ran on six projects on 2026-12-25; the results are private and stay out of this public repo, in the Brain family's shared notes folder (`production-check-2026-12-25.md`).
 - Version 0.8.0 released 2026-12-25 (5289bb9), on the user's word: options before the spec, the roadmap challenger and the two fixes. GitHub Actions passed on it, Linux included (run 51676797245), and a test install from GitHub gives 0.8.0.
 - Two faults fixed, in 0.8.0 (3053da5 to f7fbf29), diff read, full gate passes. The critic's browser deletes its lock folder also when Chrome is killed while quitting; I saw the new test fail on the old code. `/devkit:feature` has a rule to stop when money, turns, time or context run short: on Haiku no run built before the yes to the spec (8 of 8), but of the 4 runs that were really short, 1 still committed with its reviews not run, and said so. A rule in the text does not fully hold on Haiku.
@@ -36,6 +36,7 @@ its own doc, linked from the item.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
+- The observer's seven proposals: yes or no to each. The manager suggests 1 ("ready" means tried the way you will use it) and 3 (standing rules in your global `CLAUDE.md`) first.
 - Critic: rate the 7 apps in `evals/out/critic-rate/rate.md` before opening `evals/critic/`. Your ratings decide whether its verdict may ever block.
 - Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
@@ -43,7 +44,7 @@ its own doc, linked from the item.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
-- local_014357ca: Observer. Running, started 2026-12-27.
+- local_014357ca: Observer. First pass done 2026-12-27, idle, stays for the next pass.
 - local_19635355 "devkit phase 5: guard hook and stop hook": the worker for the plan; all its parts are released; idle.
 - local_ea433c53 "Omiryn: vision, needs and roadmap" (Omiryn folder): runs the phase 3 real test; waiting on you.
 - local_8d1d9804 "Single brain session update": brain set-up talk, likely left the idea doc edit; no longer in the session list.
