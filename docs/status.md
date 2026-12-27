@@ -6,8 +6,8 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
-- "Ready" means tried the way the user will use it: built into `/devkit:feature` (fe5f969, 23c9e8f), diff read by the manager, full gate passes on a clean clone. Not released. Trial on Haiku with a made-up project (the worker's runs): a crashing command was handed over as finished in 1 of 4 runs before and 0 of 7 after; the case that can't be tried says so first in 0 of 4 before and 4 of 4 after. The first line is not always in its exact form. Not tried: Opus, a real project, a page in a browser, motion. The user's standing rules were added to the global `CLAUDE.md` on 2026-12-27.
-- The observer session (local_014357ca) finished its first pass on 2026-12-27: why work in the user's projects gets redone, and seven proposed changes. The manager reran its counts and read some of the cited logs; they hold. The report is private and stays out of this public repo. Nothing from it is built yet.
+- "Ready" means tried the way the user will use it: built into `/devkit:feature` (fe5f969, 23c9e8f), diff read by the manager, full gate passes on a clean clone. Released as 0.9.0 on 2026-12-27 (3f45002), on the user's word: GitHub Actions passed, Linux included (run 52070484464), and a test install from GitHub gave 0.9.0. Trial on Haiku with a made-up project (the worker's runs): a crashing command was handed over as finished in 1 of 4 runs before and 0 of 7 after; the case that can't be tried says so first in 0 of 4 before and 4 of 4 after. The first line is not always in its exact form. Not tried: Opus, a real project, a page in a browser, motion. The user's standing rules were added to the global `CLAUDE.md` on 2026-12-27.
+- The observer session (local_014357ca) finished its first pass on 2026-12-27: why work in the user's projects gets redone, and seven proposed changes. The manager reran its counts and read some of the cited logs; they hold. The report is private and stays out of this public repo. Proposals 1 and 3 are done.
 - The approved plan of 2026-12-22 is done. Its last part, the read-only production check, ran on six projects on 2026-12-25; the results are private and stay out of this public repo, in the Brain family's shared notes folder (`production-check-2026-12-25.md`).
 - Version 0.8.0 released 2026-12-25 (5289bb9), on the user's word: options before the spec, the roadmap challenger and the two fixes. GitHub Actions passed on it, Linux included (run 51676797245), and a test install from GitHub gives 0.8.0.
 - Two faults fixed, in 0.8.0 (3053da5 to f7fbf29), diff read, full gate passes. The critic's browser deletes its lock folder also when Chrome is killed while quitting; I saw the new test fail on the old code. `/devkit:feature` has a rule to stop when money, turns, time or context run short: on Haiku no run built before the yes to the spec (8 of 8), but of the 4 runs that were really short, 1 still committed with its reviews not run, and said so. A rule in the text does not fully hold on Haiku.
@@ -37,10 +37,9 @@ its own doc, linked from the item.
 - Phase 3 exit, in part: needs N2 and N3 have no goal number and cannot be measured yet, so no roadmap item under them can pass. N1 can; N4 is a draft on purpose.
 
 ## Need you
-- Release the "ready" rule as 0.9.0? That pushes to GitHub, where CI runs shellcheck on the new scripts for the first time.
-- The observer's other five proposals (2, 4, 5, 6 and 7): yes or no to each. The manager suggests 2 next: settle the need, show two clickable versions, then build your pick.
+- Install devkit for one project only, vote-better, and use it there for two weeks (the observer's proposal 4)?
+- The observer's other proposals (2, 5, 6 and 7): yes or no to each. The manager suggests 2 next: settle the need, show two clickable versions, then build your pick.
 - Critic: rate the 7 apps in `evals/out/critic-rate/rate.md` before opening `evals/critic/`. Your ratings decide whether its verdict may ever block.
-- Install devkit with the two commands in the README; the first `/devkit:feature` after that is the test of the installed copy.
 - Phase 3 test: in session "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it will ask for your yes on each.
 - `docs/ideas/brain-and-managers.md` has an uncommitted edit (brain set-up date and decisions), likely from local_8d1d9804: commit it or drop it? It holds a home folder path that must come out before it goes public.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
