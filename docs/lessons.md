@@ -22,6 +22,14 @@ The plan these entries name is
 2026-12-22 are in [CHANGELOG.md](../CHANGELOG.md).
 
 ```text
+2026-12-28 | type: correction
+What happened: "why deleting my project replies?": a clean-up session listed the owner's own product links next to junk, and one yes to three groups deleted them too
+Why: the question named the groups by code only, so it did not say that one of them was the owner's own work
+Fix: from now on a question before a delete says in plain words what each group holds, and the owner's own work is never in a group to delete; not tested
+Status: open
+```
+
+```text
 2026-12-25 | type: bug | found in: CI
 What happened: the critic's browser left a folder com.google.Chrome.<six letters> behind when it was killed while quitting; the gate caught it on a busy Mac, not on GitHub (scripts/browser.py)
 Why: a Chrome that quits deletes the link to its lock folder about 30 ms before the folder, and the script read that link only after the kill, so it found nothing to delete
