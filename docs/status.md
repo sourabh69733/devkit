@@ -6,7 +6,7 @@ Only the manager edits this file. One line per item. Longer detail goes in
 its own doc, linked from the item.
 
 ## Now
-- A CI file for projects (phase 4): built 2026-12-29 (ed06462, f44287b), diff read by the manager. It runs the project's gate on its deploy branches and on pull requests only, and fails while a stage is still to fill in. The worker's kit tests pass (60). Not done: the full gate, which waits until this Mac is charging. Never run on GitHub: that needs a push and a project that uses it.
+- A CI file for projects (phase 4): built 2026-12-29 (ed06462, f44287b), diff read by the manager. It runs the project's gate on its deploy branches and on pull requests only, and fails while a stage is still to fill in. The full gate's parts pass on a clean clone (c3ecccd), but for shellcheck, which only CI has. Never run on GitHub: that needs a push and a project that uses it.
 - Released: 0.9.0 on 2026-12-27 (3f45002), GitHub Actions passed, test install gives 0.9.0. What each version holds is in the [changelog](../CHANGELOG.md).
 - "Ready" means tried the way the user will use it: in 0.9.0. Haiku trial on a made-up project ([results](../evals/try/README.md)): the case that can't be tried says so first in 4 of 4 runs, 0 of 4 before. The first line is not always in its exact form. Not tried: Opus, a real project, a page in a browser, motion.
 - Observer (local_014357ca): first pass done 2026-12-27, seven proposals. 1 and 3 are done (the ready rule, the user's standing rules in the global `CLAUDE.md`). The report is private.
@@ -37,7 +37,7 @@ Known limits, from the trials:
 - Critic: rate the 7 apps in `evals/out/critic-rate/rate.md` before opening `evals/critic/`. Your ratings decide whether its verdict may ever block.
 - Phase 3 test: in "Omiryn: vision, needs and roadmap" (local_ea433c53), say to go on with the architecture and roadmap; it asks for your yes on each.
 - `docs/ideas/brain-and-managers.md` has an uncommitted edit (brain set-up date and decisions), likely from local_8d1d9804: commit it or drop it? It holds a home folder path that must come out before it goes public.
-- Push: the commits after 0.9.0 (status, one lesson, the CI file) are local. The full gate runs first, once this Mac is charging. Say when.
+- Push: the commits after 0.9.0 (status, one lesson, the CI file) are local. The gate passes and the commits are scanned. Say when.
 - Finished sessions you may archive: local_fb0741fb, local_8723bd48, local_a994b96b.
 
 ## Sessions
