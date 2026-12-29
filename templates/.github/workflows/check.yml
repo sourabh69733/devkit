@@ -1,0 +1,43 @@
+# Runs this project's gate, scripts/check.sh, on GitHub: on pushes to the deploy
+# branches and on pull requests into them. Other branches rely on the local gate.
+# It may only read the repo, needs no key, and releases nothing.
+# Fill in the two places marked FILL IN. Leave the rest as it is.
+name: check
+on:
+  push:
+    # FILL IN: the deploy branches. This one list also holds for pull requests.
+    # Put a pattern in quotes, like [main, "release/**"].
+    branches: &deploy_branches [main]
+  pull_request:
+    branches: *deploy_branches
+
+permissions:
+  contents: read
+
+# A newer push to the same branch stops the older run.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # FILL IN: the tools that scripts/check.sh needs, such as the language in
+      # the project's version, and then the project's packages. Pin each action
+      # to a full commit, like the one above. Delete this comment after that.
+
+      # A stage nobody filled in reports SKIP, and the gate can still pass. For a
+      # stage this project does not have, write why: skip # no types here
+      - name: No stage of the gate is still to fill in
+        run: |
+          if grep -n 'skip # FILL IN' scripts/check.sh; then
+            echo "Fill in these stages of scripts/check.sh, or say why there is none."
+            exit 1
+          fi
+      - run: scripts/check.sh

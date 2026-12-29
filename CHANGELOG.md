@@ -91,6 +91,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   - `/devkit:roadmap`: a second, fresh run of the architect challenges each item before your yes. The run that wrote the items no longer judges them. A plain yes takes no challenge.
   - The trial in `evals/options/`.
 - `/devkit:feature` tries the finished change the way you will use it, in all three lanes (version 0.9.0). Its report opens with "Tried: ..." or with "Built, not tried on: ..." and the one step to try it yourself; without a real try it never says ready, done, works or fixed. A try never sends, pays, deletes or touches live data without your yes, and a fault it finds uses the 2 fix rounds there already are. The rule is the shared block `try-rule` in `docs/feature-flow.md`, the trial is `evals/try/`.
+- A GitHub check for projects, `templates/.github/workflows/check.yml` (coming version). It runs the project's own `scripts/check.sh` in full on pushes to the deploy branches and on pull requests into them. You fill in the branches and the tools. It fails while a stage of the gate still says `skip # FILL IN`, may only read the repo, needs no secret and never deploys.
 
 ### Changed
 

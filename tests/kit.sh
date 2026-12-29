@@ -39,6 +39,7 @@ critic_doc=docs/critic.md
 critic_skill=skills/critic/SKILL.md
 options_doc=docs/options.md
 workflow=.github/workflows/check.yml
+ci_template=templates/.github/workflows/check.yml
 doc_templates="vision needs architecture roadmap production"
 
 # The field names of a need and a roadmap item, in order ("N" is the id line).
@@ -925,36 +926,70 @@ check_marketplace() {
   fi
 }
 
-# check_workflow <root>: the GitHub Actions check runs the whole gate on pushes
-# to main and pull requests into it, and on no other branch. It may only read the repo, gets no secrets, and uses only GitHub's own
-# actions at a full commit. Reads lines, not YAML, so it wants them as written.
+# check_workflow <root>: devkit's own GitHub Actions check runs on pushes to main
+# and pull requests into it, and on no other branch.
 check_workflow() {
-  w="$1/$workflow"
-  [ -f "$w" ] || {
-    oops "missing $workflow"
-    return
-  }
-  runs_on=$(awk '/^[^ ]/ { on = ($0 == "on:"); next } on && NF' "$w")
-  [ "$runs_on" = "  push:
+  check_workflow_file "$1" "$workflow" "  push:
     branches: [main]
   pull_request:
-    branches: [main]" ] ||
-    oops "$workflow must run on pushes to main and pull requests into main, and nothing else"
-  grep -qxE ' +- run: scripts/check\.sh' "$w" || oops "$workflow does not run the full gate"
+    branches: [main]"
+}
+
+# check_ci_template <root>: the one for projects has a single list of deploy
+# branches and one place for the tools, stops on a stage nobody filled in, and
+# has no step beyond that, so it cannot release anything.
+check_ci_template() {
+  check_workflow_file "$1" "$ci_template" "  push:
+    branches: &deploy_branches [main]
+  pull_request:
+    branches: *deploy_branches"
+  w="$1/$ci_template"
+  [ -f "$w" ] || return
+  [ "$(grep -c '^ *# FILL IN: ' "$w")" -eq 2 ] || oops "$ci_template has not two places to fill in"
+  { [ "$(grep -cE '^ +(- )?(uses|run):' "$w")" -eq 3 ] && [ "$(grep -c '^      - ' "$w")" -eq 3 ]; } ||
+    oops "$ci_template has a step beyond the checkout, the look at the stages and the gate"
+  if grep -q '^ *environment:' "$w"; then oops "$ci_template releases to an environment"; fi
+  # The look at the stages, run for real on the template gate and on a full one.
+  awk '/^        run: [|]$/ { on = 1; next } on && !/^          / { exit } on' "$w" >"$tmp_root/look"
+  p="$tmp_root/ci-project"
+  mkdir -p "$p/scripts"
+  cp "$kit_root/templates/scripts/check.sh" "$p/scripts/check.sh"
+  if (cd "$p" && bash -e "$tmp_root/look") >/dev/null 2>&1; then
+    oops "$ci_template passes a gate with stages still to fill in"
+  fi
+  sed 's/skip # FILL IN: .*/skip # none in this project/' "$p/scripts/check.sh" >"$p/full" && mv "$p/full" "$p/scripts/check.sh"
+  (cd "$p" && bash -e "$tmp_root/look") >/dev/null 2>&1 || oops "$ci_template refuses a gate with every stage decided"
+}
+
+# check_workflow_file <root> <file> <when it runs>: a workflow runs the whole
+# gate, only when it should. It may only read the repo, gets no secrets, and uses
+# only GitHub's own actions at a full commit. Reads lines, not YAML, so it wants
+# them as written.
+check_workflow_file() {
+  w="$1/$2"
+  [ -f "$w" ] || {
+    oops "missing $2"
+    return
+  }
+  runs_on=$(awk '/^[^ ]/ { on = ($0 == "on:"); next } on && NF && !/^ *#/' "$w")
+  [ "$runs_on" = "$3" ] || oops "$2 must run on pushes to its deploy branches and pull requests into them, and nothing else"
+  grep -qxE ' +- run: scripts/check\.sh' "$w" || oops "$2 does not run the full gate"
   # A way to skip the gate or to pass when it fails.
   if grep -qE 'continue-on-error|[|][|]|^[ -]*if:' "$w"; then
-    oops "$workflow can pass without a passing gate"
+    oops "$2 can pass without a passing gate"
   fi
   allowed=$(awk '/^[^ ]/ { on = ($0 == "permissions:"); next } on' "$w")
   if [ "$allowed" != "  contents: read" ] || [ "$(grep -c 'permissions:' "$w")" != 1 ]; then
-    oops "$workflow: the permissions must be 'contents: read' and nothing else"
+    oops "$2: the permissions must be 'contents: read' and nothing else"
   fi
-  if grep -qiE 'secrets|github[._]token' "$w"; then oops "$workflow uses a secret"; fi
-  grep -qx ' *persist-credentials: false' "$w" || oops "$workflow leaves the token in the checkout"
+  if grep -qiE 'secrets|github[._]token' "$w"; then oops "$2 uses a secret"; fi
+  grep -qx ' *persist-credentials: false' "$w" || oops "$2 leaves the token in the checkout"
   grep 'uses:' "$w" | grep -vE '^ +- uses: actions/[a-z-]+@[0-9a-f]{40} # v[0-9.]+$' >"$tmp_root/uses"
   while IFS= read -r l; do
-    oops "$workflow: not one of GitHub's own actions at a full commit, with its version: $l"
+    oops "$2: not one of GitHub's own actions at a full commit, with its version: $l"
   done <"$tmp_root/uses"
+  grep -qE '^    timeout-minutes: [0-9]+$' "$w" || oops "$2 has no time limit"
+  grep -qx '  cancel-in-progress: true' "$w" || oops "$2: a newer push does not stop the older run"
 }
 
 # check_no_dashes <root>: no em dash or en dash in the flow files.
@@ -1266,6 +1301,7 @@ test_skills_have_no_dollar_before_a_digit() { check_no_dollar_digits "$kit_root"
 test_switch_skill_is_for_the_user_only() { check_switch_skill "$kit_root"; }
 test_marketplace_lists_the_plugin_without_a_version() { check_marketplace "$kit_root"; }
 test_workflow_runs_the_gate_and_can_only_read() { check_workflow "$kit_root"; }
+test_ci_template_runs_the_gate_and_releases_nothing() { check_ci_template "$kit_root"; }
 
 # ---------------------------------------------------------------------------
 # Tests that the checks catch a broken kit
@@ -1296,6 +1332,7 @@ broken_copy() {
   cp "$kit_root/templates/docs/lessons.md" "$1/templates/docs/lessons.md"
   cp -R "$kit_root/.claude-plugin" "$1/.claude-plugin"
   cp -R "$kit_root/.github" "$1/.github"
+  cp -R "$kit_root/templates/.github" "$1/templates/.github"
   for n in $doc_templates; do
     cp "$kit_root/templates/docs/$n.md" "$1/templates/docs/$n.md"
   done
@@ -1336,6 +1373,7 @@ test_an_unbroken_copy_passes() {
   check_options "$1"
   check_marketplace "$1"
   check_workflow "$1"
+  check_ci_template "$1"
 }
 
 test_catches_an_agent_with_a_shell() {
@@ -1721,18 +1759,22 @@ test_catches_a_broken_marketplace() {
   expect_caught "marketplace file that is not JSON" check_marketplace "$1/c"
 }
 
-test_catches_a_workflow_that_is_weaker_or_can_do_more() {
+# break_workflow <dir> <file> <check>: each line on stdin, "<what>|<sed change>",
+# must be caught by the check.
+break_workflow() {
   i=0
   while IFS='|' read -r what change; do
     i=$((i + 1))
     broken_copy "$1/$i"
-    edit "$1/$i/$workflow" "$change"
-    if cmp -s "$1/$i/$workflow" "$kit_root/$workflow"; then oops "the edit changed nothing: $what"; fi
-    expect_caught "workflow $what" check_workflow "$1/$i"
-  done <<'EOF'
-that runs on pushes to every branch|/^  push:$/,/branches/s/branches: .*/branches: ["**"]/
-that never runs on a pull request|/^  pull_request:$/,/branches/d
-that never runs on a push to main|/^  push:$/,/branches/d
+    edit "$1/$i/$2" "$change"
+    if cmp -s "$1/$i/$2" "$kit_root/$2"; then oops "the edit changed nothing: $what"; fi
+    expect_caught "$2 $what" "$3" "$1/$i"
+  done
+}
+
+# The ways to break that both workflows share.
+weaker_workflows() {
+  cat <<'EOF'
 that runs pull request code with more rights|s/^  pull_request:$/  pull_request_target:/
 that runs the fast check|s/check\.sh$/check.sh --fast/
 that goes on after a fail|s/^    runs-on: .*/&, continue-on-error: true/
@@ -1743,7 +1785,40 @@ that uses a secret|s/^name: .*/name: ${{ secrets.NAME }}/
 that keeps the token in the checkout|s/persist-credentials: false/persist-credentials: true/
 with an action pinned to a tag|s/@[0-9a-f]* # v/@v/
 with an action from someone else|s/uses: actions\//uses: someone\//
+with no time limit|/timeout-minutes/d
+that lets older runs go on|s/cancel-in-progress: true/cancel-in-progress: false/
 EOF
+}
+
+test_catches_a_workflow_that_is_weaker_or_can_do_more() {
+  {
+    weaker_workflows
+    cat <<'EOF'
+that runs on pushes to every branch|/^  push:$/,/branches/s/branches: .*/branches: ["**"]/
+that never runs on a pull request|/^  pull_request:$/,/branches/d
+that never runs on a push to main|/^  push:$/,/branches/d
+EOF
+  } >"$tmp_root/ways"
+  break_workflow "$1" "$workflow" check_workflow <"$tmp_root/ways"
+}
+
+test_catches_a_ci_template_that_is_weaker_or_can_do_more() {
+  {
+    weaker_workflows
+    cat <<'EOF'
+that runs on pushes to every branch|s/ \[main\]$/ ["**"]/
+that never runs on a pull request|/^  pull_request:$/,/branches/d
+that never runs on a push|/^  push:$/,/branches/d
+with a second list of branches|s/\*deploy_branches/[main]/
+with no place for the tools|/FILL IN: the tools/d
+that deploys after the gate|s/^      - run: .*/&; .\/deploy.sh/
+that deploys in a step of its own|s/^        with:$/      - run: .\/deploy.sh/
+that releases to an environment|s/^    runs-on: .*/    environment: production/
+that lets a stage nobody filled in look green|s/exit 1/exit 0/
+that looks for the wrong mark|s/'skip # FILL IN'/'skip # TODO'/
+EOF
+  } >"$tmp_root/ways"
+  break_workflow "$1" "$ci_template" check_ci_template <"$tmp_root/ways"
 }
 
 # ---------------------------------------------------------------------------
