@@ -162,7 +162,7 @@ The six layers, the three stages and the rules: [docs/growth.md](docs/growth.md)
 | `.github/workflows/check.yml` | Runs the gate on GitHub on pushes to `main` and pull requests into it, without the plugin check |
 | `docs/gate-contract.md` | The `scripts/check.sh` contract |
 | `docs/growth.md` | The growth system: layers, stages, rules, project files |
-| `templates/` | The project files, in the folders they land in: rules, gate, lessons, vision, needs, architecture, roadmap, production |
+| `templates/` | The project files, in the folders they land in: rules, gate, the check on GitHub, lessons, vision, needs, architecture, roadmap, production |
 | `templates/docs/growth/` | Growth templates: `founder.md`, `brand.md`, `aim.md` |
 | `skills/brand/`, `skills/reach/`, `skills/feedback/` | `/devkit:brand`, `/devkit:reach`, `/devkit:feedback`: the growth skills, draft only |
 | `scripts/check.sh` | devkit's own gate, built from the template |
@@ -224,7 +224,7 @@ devkit/
   skills/brand/SKILL.md, reach/SKILL.md, feedback/SKILL.md
   templates/
     CLAUDE.md
-    scripts/check.sh
+    scripts/check.sh, .github/workflows/check.yml
     docs/lessons.md, vision.md, needs.md, architecture.md, roadmap.md
     docs/production.md
     docs/growth/founder.md, brand.md, aim.md
@@ -300,6 +300,21 @@ chmod +x scripts/check.sh
    A project with an older `docs/lessons.md` can keep it: old entries still
    count. To show the new format there, copy the "Entry format" part.
 4. Run `scripts/check.sh` until the last line is `check: RESULT PASS (full)`.
+5. If the project is on GitHub, let it run the same gate there, on pushes to the
+   deploy branches and on pull requests into them:
+
+   ```bash
+   mkdir -p .github/workflows
+   cp -n "$DEVKIT/templates/.github/workflows/check.yml" .github/workflows/check.yml
+   ```
+
+   Fill in the two places marked `FILL IN`: the deploy branches (`main` as it
+   comes) and the tools the gate needs, such as Node or Python and the
+   project's packages. The run fails while a stage of `scripts/check.sh` still
+   says `skip # FILL IN`. For a stage the project does not have, write why, like
+   `skip # no types here`. It may only read the repo, needs no secret and never
+   deploys. On a private repo each run uses GitHub Actions minutes, so keep the
+   list of branches short.
 
 Then the four product docs: `docs/vision.md`, `docs/needs.md`,
 `docs/architecture.md` and `docs/roadmap.md`. Let `/devkit:roadmap` draft them

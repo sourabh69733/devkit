@@ -48,9 +48,10 @@ Updated 2026-12-25.
 - Phase 4: started. `.github/workflows/check.yml` runs devkit's own gate on
   Linux on pushes to `main` and on pull requests into it, without the plugin
   check, since the `claude` CLI is not installed there. It passes on GitHub on
-  a push, with `shellcheck`; a pull request run is not tried yet. Still to do:
-  `/release`, the deploy and smoke steps, and a CI file for
-  projects, which runs on their deploy branches only.
+  a push, with `shellcheck`; a pull request run is not tried yet. The CI file
+  for projects is built, `templates/.github/workflows/check.yml`: it runs on
+  their deploy branches and on pull requests into them, and is not tried on
+  GitHub yet. Still to do: `/release`, and the deploy and smoke steps.
 - Production readiness, added on 2026-12-22: built, not used on a real project
   yet. One checklist in [production.md](production.md), the read-only
   `production` agent, a go-live step in `/devkit:roadmap`, and
